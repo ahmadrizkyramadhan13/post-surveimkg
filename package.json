@@ -5,13 +5,15 @@
   "description": "BMKG Post-Survey Telemetry & Reporting System (v5.1 Standalone)",
   "scripts": {
     "dev": "tsx watch src/server/index.ts",
+    "dev:all": "tsx scripts/dev-all.ts",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
-    "db:generate-csv": "tsx scripts/generate-sample-csv.ts"
+    "db:generate-csv": "tsx scripts/generate-sample-csv.ts",
+    "db:generate-pdfs": "tsx scripts/pregenerate-seed-pdfs.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

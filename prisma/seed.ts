@@ -109,7 +109,7 @@ async function main() {
       fieldNotes:
         "Pengambilan data interkomparasi sensor suhu dan tekanan udara dilakukan selama 72 jam penuh (4.320 titik data per menit). Kondisi cuaca cerah berawan dan aliran telemetri datalogger berjalan stabil.",
       status: SurveyStatus.PROCESSED,
-      pdfReportUrl: "/storage/reports/Laporan_Pasca_Survei_SRV-2026-001.pdf",
+      pdfReportUrl: "/storage/reports/Laporan_SRV-2026-001.pdf",
       pdfGeneratedAt: new Date("2026-03-05T03:00:00Z"),
       createdById: userKevin.id,
     },
@@ -252,7 +252,7 @@ async function main() {
       teamSummary: "Johanes Kevin, S.Tr.Inst (Ketua Tim), Ahmad Fauzi",
       fieldNotes: "Pengolahan data sensor kecepatan angin dan suhu udara maritim pasca-survei selesai dan terverifikasi.",
       status: SurveyStatus.VERIFIED,
-      pdfReportUrl: "/storage/reports/Laporan_Pasca_Survei_SRV-2026-002.pdf",
+      pdfReportUrl: "/storage/reports/Laporan_SRV-2026-002.pdf",
       pdfGeneratedAt: new Date("2026-02-13T04:00:00Z"),
       verificationNote: "Data mentah dan laporan PDF lengkap sesuai standar dokumentasi survei.",
       createdById: userKevin.id,
