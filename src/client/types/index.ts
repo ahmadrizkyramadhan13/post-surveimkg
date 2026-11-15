@@ -20,14 +20,48 @@ export interface PhotoItem {
   sortOrder: number;
 }
 
+export interface TimeSeriesPoint {
+  timestamp: string;
+  timestampRaw?: string;
+  standardValue: number;
+  sensorValue: number;
+  standard_value: number;
+  sensor_value: number;
+}
+
+export interface BlandAltmanPoint {
+  mean: number;
+  diff: number;
+  timestamp?: string;
+}
+
+export interface TopSampleRow {
+  no: number;
+  timestamp: string;
+  timestampRaw?: string;
+  standardValue: number;
+  sensorValue: number;
+  standard_value: number;
+  sensor_value: number;
+  diff: number;
+}
+
+export interface TelemetryChartPayload {
+  timeSeries: TimeSeriesPoint[];
+  blandAltman: BlandAltmanPoint[];
+  topSamples: TopSampleRow[];
+}
+
 export interface DatasetItem {
   id: number;
+  surveyId?: number;
   parameterId: number;
   parameterCode: string;
   parameterName: string;
   unit: string;
   equipmentCode: string | null;
   instrumentName: string | null;
+  standardName?: string;
   originalFileName: string;
   rawFileUrl: string;
   fileSizeByte: number;
@@ -36,12 +70,22 @@ export interface DatasetItem {
   droppedRowCount: number;
   isConstantSeries: boolean;
   pearsonR: number | null;
+  mae?: number;
   maeValue: number;
+  rmse?: number;
   rmseValue: number;
+  meanBias?: number;
   baMeanBias: number;
+  stdDevDiff?: number;
   baSdDiff: number;
+  loaUpper?: number;
   baUpperLoa: number;
+  loaLower?: number;
   baLowerLoa: number;
+  chartPayload?: TelemetryChartPayload;
+  timeSeries?: TimeSeriesPoint[];
+  blandAltman?: BlandAltmanPoint[];
+  topSamples?: TopSampleRow[];
   processedAtWib: string;
 }
 

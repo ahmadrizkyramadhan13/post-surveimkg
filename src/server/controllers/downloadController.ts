@@ -4,10 +4,7 @@ import * as crypto from "crypto";
 import type { Request, Response } from "express";
 import { prisma } from "../utils/db";
 import { formatWibDateTime } from "../utils/date";
-
-function resolveStorageRoot(): string {
-  return path.resolve(process.cwd(), process.env.STORAGE_DIR || "./storage");
-}
+import { findSurveyByIdOrCode, resolveStorageRoot } from "../services/surveyService";
 
 function escapePdfText(text: string): string {
   return text
@@ -58,24 +55,6 @@ function buildFallbackSurveyPdfBuffer(lines: string[]): Buffer {
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
 
   return Buffer.from(pdf, "utf-8");
-}
-
-async function findSurveyByIdOrCode(idOrCode: string) {
-  const numericId = Number(idOrCode);
-  return prisma.survey.findFirst({
-    where: !Number.isNaN(numericId) && /^\d+$/.test(idOrCode)
-      ? { id: numericId }
-      : { surveyCode: idOrCode },
-    include: {
-      createdBy: true,
-      verifiedBy: true,
-      photos: { orderBy: { sortOrder: "asc" } },
-      datasets: {
-        include: { parameter: true },
-        orderBy: { id: "asc" },
-      },
-    },
-  });
 }
 
 /**

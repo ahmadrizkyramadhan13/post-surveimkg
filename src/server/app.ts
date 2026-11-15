@@ -22,6 +22,20 @@ import {
   downloadSurveyPdf,
   downloadSurveyRawCsv,
 } from "./controllers/downloadController";
+import { createSurvey, updateSurvey } from "./controllers/surveyController";
+import { handlePhotoUpload } from "./middlewares/uploadPhoto";
+import {
+  deleteSurveyPhoto,
+  updateSurveyPhoto,
+  uploadSurveyPhotos,
+} from "./controllers/photoController";
+import { handleCsvUpload } from "./middlewares/uploadCsv";
+import {
+  deleteDataset,
+  markSurveyProcessed,
+  recomputeDataset,
+  uploadSurveyDataset,
+} from "./controllers/datasetController";
 
 dotenv.config();
 
@@ -123,8 +137,21 @@ export function createApp() {
     showSurveyWorkspacePage(req, res, "Survey/LaporanVerifikasi")
   );
 
-  // API Daftar Survei & Unduhan
+  // API Daftar Survei, Kegiatan Survei (Fase 3), Multi-Upload Foto, & Unduhan
   app.get("/api/surveys", requireAuth, listSurveysApi);
+  app.post("/api/surveys", requireAuth, createSurvey);
+  app.put("/api/surveys/:id", requireAuth, updateSurvey);
+
+  app.post("/api/surveys/:id/photos", requireAuth, handlePhotoUpload, uploadSurveyPhotos);
+  app.put("/api/photos/:photoId", requireAuth, updateSurveyPhoto);
+  app.delete("/api/photos/:photoId", requireAuth, deleteSurveyPhoto);
+
+  // API Repositori Multi-Dataset Raw CSV & Komputasi Statistik Python (Fase 4)
+  app.post("/api/surveys/:id/datasets", requireAuth, handleCsvUpload, uploadSurveyDataset);
+  app.post("/api/datasets/:datasetId/recompute", requireAuth, recomputeDataset);
+  app.delete("/api/datasets/:datasetId", requireAuth, deleteDataset);
+  app.post("/api/surveys/:id/mark-processed", requireAuth, markSurveyProcessed);
+
   app.get("/api/datasets/:id/download", requireAuth, downloadDatasetCsv);
   app.get("/api/surveys/:id/download-raw", requireAuth, downloadSurveyRawCsv);
   app.get("/api/surveys/:id/download-raw-all", requireAuth, downloadSurveyRawCsv);
