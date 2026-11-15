@@ -1,0 +1,159 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Hanya 2 peran sesuai keputusan konsultasi Pak Najib
+enum Role {
+  USER
+  ADMIN
+}
+
+// Siklus status laporan pasca-survei (v5.1)
+enum SurveyStatus {
+  DRAFT
+  PROCESSED
+  REVISION
+  VERIFIED
+}
+
+model User {
+  id              Int        @id @default(autoincrement())
+  name            String
+  nip             String     @unique
+  email           String     @unique
+  passwordHash    String
+  role            Role       @default(USER)
+  unitKerja       String     @default("Tim Kalibrasi & Instrumentasi BMKG")
+  isActive        Boolean    @default(true)
+  createdSurveys  Survey[]   @relation("SurveyCreator")
+  verifiedSurveys Survey[]   @relation("SurveyVerifier")
+  auditLogs       AuditLog[]
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+}
+
+model StationMaster {
+  id          Int      @id @default(autoincrement())
+  stationCode String   @unique // Contoh: WMO-96745
+  stationName String
+  latitude    Float
+  longitude   Float
+  address     String?  @db.Text
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ParameterMaster {
+  id            Int          @id @default(autoincrement())
+  parameterCode String       @unique // SUHU_UDARA, KELEMBABAN, TEKANAN, KECEPATAN_ANGIN, RADIASI_SURYA
+  parameterName String
+  unit          String       // °C, %, hPa, m/s, W/m²
+  description   String?      @db.Text
+  isActive      Boolean      @default(true)
+  datasets      RawDataset[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+model Survey {
+  id                Int           @id @default(autoincrement())
+  surveyCode        String        @unique // Atribut jembatan bersama Pra-Survei (contoh: SRV-2026-001)
+  title             String
+  locationName      String        // Nama lokasi/stasiun pelaksanaan survei
+  stationCode       String?       // Opsional: Kode WMO / Stasiun referensi (mis. WMO-96745)
+  latitude          Float         // WGS-84 Latitude
+  longitude         Float         // WGS-84 Longitude
+  plannedDeparture  DateTime?     // Opsional: Referensi tanggal rencana berangkat dari Pra-Survei (UTC)
+  plannedReturn     DateTime?     // Opsional: Referensi tanggal rencana kembali dari Pra-Survei (UTC)
+  actualDeparture   DateTime      // Wajib: Waktu berangkat aktual (disimpan UTC, tampil WIB)
+  actualReturn      DateTime      // Wajib: Waktu kembali aktual (disimpan UTC, tampil WIB)
+  durationDays      Int           // Dihitung otomatis di server: (DATE(actualReturn) - DATE(actualDeparture)) + 1
+  teamSummary       String        @db.Text // Ringkasan ketua & anggota tim pelaksana
+  fieldNotes        String?       @db.Text // Catatan kegiatan & narasi histori survei
+  status            SurveyStatus  @default(DRAFT)
+  pdfReportUrl      String?       // Path file PDF laporan hasil generate
+  pdfGeneratedAt    DateTime?
+  revisionNote      String?       @db.Text // Catatan koreksi dari Admin jika status = REVISION
+  verificationNote  String?       @db.Text // Catatan pengesahan dari Admin jika status = VERIFIED
+  createdById       Int
+  verifiedById      Int?          // Wajib berlaku aturan di server: verifiedById != createdById
+  verifiedAt        DateTime?
+  createdBy         User          @relation("SurveyCreator", fields: [createdById], references: [id])
+  verifiedBy        User?         @relation("SurveyVerifier", fields: [verifiedById], references: [id])
+  photos            SurveyPhoto[]
+  datasets          RawDataset[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([status])
+  @@index([stationCode])
+  @@index([actualDeparture, actualReturn])
+}
+
+model SurveyPhoto {
+  id           Int      @id @default(autoincrement())
+  surveyId     Int
+  photoUrl     String
+  caption      String   @db.VarChar(300) // Wajib diisi untuk keterangan foto di PDF & Portal Histori
+  fileSizeByte Int
+  mimeType     String
+  sortOrder    Int      @default(0)
+  uploadedAt   DateTime @default(now())
+  survey       Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@index([surveyId])
+}
+
+model RawDataset {
+  id               Int             @id @default(autoincrement())
+  surveyId         Int
+  parameterId      Int
+  equipmentCode    String?         // Opsional: Kode alat uji (mis. CAL-TH-01)
+  instrumentName   String?         // Opsional: Nama & SN instrumen (mis. Vaisala HMP155 • SN: 2021-99812)
+  originalFileName String
+  rawFileUrl       String          // Path file CSV mentah untuk fitur "Unduh Raw Data"
+  fileSizeByte     Int
+  sha256Checksum   String          @db.VarChar(64) // Hash integritas file CSV mentah
+  rowCount         Int             // Jumlah baris valid yang dianalisis Python
+  droppedRowCount  Int             @default(0) // Jumlah baris kosong/NaN yang dibersihkan otomatis
+  isConstantSeries Boolean         @default(false) // True jika varians data = 0 (SD = 0)
+  pearsonR         Float?          // Null jika isConstantSeries == true
+  maeValue         Float
+  rmseValue        Float
+  baMeanBias       Float           // Bland-Altman Mean Difference (sensor - standard)
+  baSdDiff         Float           // Standar deviasi selisih
+  baUpperLoa       Float           // Mean Bias + 1.96 * SD
+  baLowerLoa       Float           // Mean Bias - 1.96 * SD
+  timeSeriesJson   Json            // Data deret waktu untuk grafik perbandingan
+  blandAltmanJson  Json            // Titik koordinat (mean, diff) untuk Bland-Altman plot
+  topSamplesJson   Json            // 5 baris pertama CSV (timestamp, standard_value, sensor_value, diff)
+  processedAt      DateTime        @default(now())
+  createdAt        DateTime        @default(now())
+  survey           Survey          @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  parameter        ParameterMaster @relation(fields: [parameterId], references: [id])
+
+  @@index([surveyId])
+  @@index([parameterId])
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  actorId   Int
+  action    String   // CREATE_SURVEY, UPLOAD_RAW_CSV, GENERATE_PDF, SUBMIT_VERIFICATION, VERIFY_SURVEY, REQUEST_REVISION
+  entity    String   // Survey, RawDataset, SurveyPhoto, StationMaster, ParameterMaster
+  entityId  String
+  before    Json?
+  after     Json?
+  ipAddress String?
+  at        DateTime @default(now()) // Disimpan UTC, ditampilkan WIB
+  actor     User     @relation(fields: [actorId], references: [id])
+
+  @@index([entity, entityId])
+  @@index([actorId])
+}

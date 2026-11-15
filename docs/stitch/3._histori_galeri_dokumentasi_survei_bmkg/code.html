@@ -1,0 +1,478 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"surface-container-high":"#e7e8ea","primary-fixed-dim":"#c3c0ff","secondary-fixed-dim":"#c3c6d4","inverse-surface":"#2e3132","on-secondary-container":"#5f626f","outline-variant":"#c7c4d8","surface":"#f8f9fb","on-tertiary-fixed":"#002109","on-primary":"#ffffff","surface-container":"#edeef0","on-surface-variant":"#464555","on-secondary":"#ffffff","on-tertiary-container":"#63f889","primary-container":"#4f46e5","tertiary-container":"#007030","surface-bright":"#f8f9fb","surface-container-highest":"#e1e2e4","on-primary-fixed":"#0f0069","secondary-fixed":"#e0e2f0","surface-container-low":"#f2f4f6","tertiary":"#005523","on-tertiary-fixed-variant":"#005321","surface-container-lowest":"#ffffff","inverse-on-surface":"#f0f1f3","on-surface":"#191c1e","outline":"#777587","on-error":"#ffffff","primary":"#3525cd","secondary-container":"#dddfee","surface-dim":"#d9dadc","error-container":"#ffdad6","on-primary-fixed-variant":"#3323cc","secondary":"#5b5e6a","error":"#ba1a1a","on-primary-container":"#dad7ff","surface-tint":"#4d44e3","on-secondary-fixed-variant":"#434652","on-background":"#191c1e","on-secondary-fixed":"#181b26","tertiary-fixed":"#6bff8f","primary-fixed":"#e2dfff","inverse-primary":"#c3c0ff","background":"#f8f9fb","tertiary-fixed-dim":"#4ae176","on-tertiary":"#ffffff","on-error-container":"#93000a","surface-variant":"#e1e2e4"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{gutter:"1.25rem","margin-mobile":"1rem","gutter-sm":"0.75rem","space-md":"0.875rem","space-sm":"0.5rem","space-lg":"1.25rem","space-xl":"1.75rem","gutter-lg":"1.5rem",margin:"1.75rem","space-xs":"0.25rem"},fontFamily:{"headline-lg":["Plus Jakarta Sans"],"display-xl":["Plus Jakarta Sans"],"body-md":["Inter"],"metric-number":["Plus Jakarta Sans"],"display-xl-mobile":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"label-md":["Plus Jakarta Sans"],"body-lg":["Inter"],"headline-md":["Plus Jakarta Sans"],"label-lg":["Plus Jakarta Sans"],"body-sm":["Inter"],"label-sm":["Plus Jakarta Sans"]},fontSize:{"headline-lg":["30px",{lineHeight:"36px",letterSpacing:"-0.025em",fontWeight:"700"}],"display-xl":["40px",{lineHeight:"48px",letterSpacing:"-0.03em",fontWeight:"700"}],"body-md":["13px",{lineHeight:"19px",letterSpacing:"-0.005em",fontWeight:"400"}],"metric-number":["34px",{lineHeight:"40px",letterSpacing:"-0.035em",fontWeight:"700"}],"display-xl-mobile":["32px",{lineHeight:"40px",letterSpacing:"-0.025em",fontWeight:"700"}],"headline-sm":["17px",{lineHeight:"24px",letterSpacing:"-0.015em",fontWeight:"600"}],"label-md":["12px",{lineHeight:"16px",letterSpacing:"0.01em",fontWeight:"600"}],"body-lg":["15px",{lineHeight:"22px",letterSpacing:"-0.01em",fontWeight:"400"}],"headline-md":["22px",{lineHeight:"28px",letterSpacing:"-0.02em",fontWeight:"600"}],"label-lg":["14px",{lineHeight:"18px",letterSpacing:"-0.01em",fontWeight:"600"}],"body-sm":["12px",{lineHeight:"16px",letterSpacing:"0em",fontWeight:"400"}],"label-sm":["10px",{lineHeight:"12px",letterSpacing:"0.06em",fontWeight:"700"}]}}}};</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 w-full z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-[68px] w-full px-gutter lg:px-margin flex items-center justify-between gap-gutter whitespace-nowrap"><div class="flex items-center gap-space-md shrink-0 max-w-[220px]"><div class="w-9 h-9 rounded-full bg-primary-container flex items-center justify-center text-on-primary font-headline-sm text-headline-sm font-bold shadow-[0_4px_12px_rgba(79,70,229,0.2)]"><span class="material-symbols-outlined text-[20px]">radar</span></div><div class="flex flex-col truncate"><span class="font-headline-sm text-sm font-bold text-slate-900 tracking-tight leading-none">BMKG PASCA-SURVEI</span><span class="font-body-sm text-xs text-slate-500 font-medium leading-tight mt-0.5">db_postsurvei v5.1</span></div></div><nav class="hidden md:flex items-center space-x-1 bg-slate-100/80 p-1 rounded-full whitespace-nowrap"><a class="text-slate-600 hover:text-slate-900 px-4 py-2 text-xs font-medium rounded-full transition-all" data-path="dashboard" href="#">Dashboard</a><a class="text-slate-600 hover:text-slate-900 px-4 py-2 text-xs font-medium rounded-full transition-all" data-path="survey-input" href="#">Input Survei</a><a class="text-slate-600 hover:text-slate-900 px-4 py-2 text-xs font-medium rounded-full transition-all" data-path="report-preview" href="#">Evaluasi &amp; PDF</a><a aria-current="page" class="bg-indigo-600 text-white font-medium px-4 py-2 rounded-full text-xs shadow-sm transition-all" data-path="history" href="#">Arsip Histori</a></nav><div class="flex items-center gap-space-md shrink-0"><div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 text-xs rounded-full border border-emerald-200 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Python Online</span></div><div class="flex items-center gap-space-sm pl-space-xs"><div class="flex flex-col text-right hidden sm:flex"><span class="text-xs font-semibold text-slate-800 leading-tight">Ahmad Rizky Ramadhan</span><div class="flex justify-end"><span class="text-[10px] text-indigo-600 font-medium leading-tight">Role: ADMIN</span></div></div><div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center shrink-0 text-white shadow-sm"><span class="material-symbols-outlined text-[18px]">person</span></div></div></div></div></header><main class="w-full bg-surface pt-[68px]"><div class="flex flex-col w-full">
+<div class="px-gutter lg:px-margin py-gutter-lg flex flex-col gap-gutter-lg max-w-[1720px] mx-auto w-full">
+<!-- Header / Editorial Masthead Row -->
+<div class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter pb-space-lg">
+<div class="flex flex-col max-w-3xl">
+<div class="flex items-center gap-space-sm mb-space-xs">
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm uppercase tracking-wider font-bold">Resmi db_postsurvei</span>
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Repository WMO &amp; BMKG Standard</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">Portal Histori &amp; Galeri Arsip Pasca-Survei BMKG</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant mt-1">Repositori publik dan dokumentasi resmi kegiatan survei lapangan yang telah diverifikasi dan terkunci di db_postsurvei.</p>
+</div>
+<!-- Stat Pills Strip -->
+<div class="flex flex-wrap items-center gap-space-sm shrink-0">
+<div class="flex items-center gap-space-sm px-space-md py-2 rounded-full bg-surface-container-lowest shadow-sm">
+<div class="w-2.5 h-2.5 rounded-full bg-tertiary-container animate-pulse"></div>
+<div class="flex flex-col leading-none">
+<span class="font-label-lg text-label-lg font-bold text-on-surface">18 Kegiatan</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Terverifikasi &amp; Terkunci</span>
+</div>
+</div>
+<div class="flex items-center gap-space-sm px-space-md py-2 rounded-full bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-primary-container">database</span>
+<div class="flex flex-col leading-none">
+<span class="font-label-lg text-label-lg font-bold text-on-surface">42 Dataset Raw CSV</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">SHA-256 Validated</span>
+</div>
+</div>
+<div class="flex items-center gap-space-sm px-space-md py-2 rounded-full bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-secondary">photo_library</span>
+<div class="flex flex-col leading-none">
+<span class="font-label-lg text-label-lg font-bold text-on-surface">128 Foto Dokumentasi</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Geotagged &amp; Timestamped</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Search, Filters & View Toggle Bar -->
+<div class="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-space-md">
+<!-- Keyword Input -->
+<div class="relative flex-1 min-w-[280px]">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full pl-11 pr-4 py-2.5 rounded-full bg-surface-container-low font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:bg-surface-container-lowest focus:shadow-[0_0_0_2px_rgba(79,70,229,0.3)] transition-all" placeholder="Cari judul survei, kode, lokasi, atau personel tim..." type="text">
+</div>
+<!-- Filter Controls -->
+<div class="flex flex-wrap items-center gap-space-xs">
+<!-- Stasiun Dropdown Filter -->
+<div class="relative">
+<button class="px-space-md py-2 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px] text-secondary">location_on</span>
+<span>Semua Stasiun / Lokasi</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+</div>
+<!-- Date Filter -->
+<div class="relative">
+<button class="px-space-md py-2 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px] text-secondary">calendar_today</span>
+<span>Rentang Tanggal Pelaksanaan (WIB)</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+</div>
+<!-- Parameter Filter -->
+<div class="relative">
+<button class="px-space-md py-2 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px] text-secondary">thermostat</span>
+<span>Parameter (Suhu, Tekanan, Angin)</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+</div>
+<!-- Status Pill -->
+<div class="px-space-md py-1.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center gap-1 font-label-sm text-label-sm font-bold tracking-tight">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+<span>VERIFIED ONLY</span>
+</div>
+<div class="hidden xl:block w-px h-6 bg-surface-container mx-1"></div>
+<!-- View Switcher -->
+<div class="flex items-center p-0.5 rounded-full bg-surface-container-low">
+<button class="px-space-md py-1.5 rounded-full bg-primary-container text-on-primary font-label-sm text-label-sm font-semibold flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">grid_view</span>
+<span>Grid Artikel</span>
+</button>
+<button class="px-space-md py-1.5 rounded-full text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm font-semibold flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px]">table_rows</span>
+<span>Tabel Ringkas</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Editorial Magazine News Grid: 3 Articles -->
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-gutter items-stretch">
+<!-- Card 1: Featured Editorial Article (SRV-2026-001 - Kemayoran) -->
+<article class="flex flex-col bg-surface-container-lowest rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+<!-- Cover Banner Image -->
+<div class="relative w-full h-64 overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover transition-transform duration-500 hover:scale-105" data-alt="BMKG weather station meteorological 10-meter tower mast located at Kemayoran Jakarta with certified calibrator technicians in high-visibility vests inspecting multi-level temperature and barometer sensors under realistic midday sunlight, clear blue sky, technical scientific expedition aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvfT8_dX_8HNcBbR8fa15OBcK9m3KAkJpzRcwAoehf5AFA_BxtL2fdo5RPb79HcNGYsI2hq6mPPy2W3qe2LToItqI5ZjhfvkCY_yEB9eiY5EbWjFlnT2yp4h0HLI14T6ddGdSM7AUvwHphlAEK9Xzi3ejzWAimhcwSWwgJS_x23DTP9aIHuk7ZFDq40isH9hTLsWeUKVRrXoorp4d5bwT1q6niLV2sUHleTm9ss5n1">
+<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/80 via-inverse-surface/20 to-transparent"></div>
+<!-- Top Badges Floating -->
+<div class="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-2.5 py-1 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm font-bold flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">lock</span>
+                VERIFIED &amp; TERKUNCI
+              </span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-on-surface font-label-sm text-label-sm font-semibold">
+                Meteorologi - Darat
+              </span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-primary font-label-sm text-label-sm font-bold tracking-wider">
+              WMO-96745
+            </span>
+</div>
+<!-- Bottom Image Metadata -->
+<div class="absolute bottom-3 left-4 right-4 flex items-center justify-between text-on-primary">
+<span class="font-label-sm text-label-sm font-semibold bg-inverse-surface/60 backdrop-blur-md px-2.5 py-0.5 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">photo_camera</span>
+              6 Foto Dokumentasi
+            </span>
+<span class="font-label-sm text-label-sm font-bold tracking-widest text-primary-fixed bg-inverse-surface/60 backdrop-blur-md px-2.5 py-0.5 rounded-full">
+              CODE: SRV-2026-001
+            </span>
+</div>
+</div>
+<!-- Article Content Body -->
+<div class="p-space-lg flex flex-col flex-1">
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface leading-snug tracking-tight hover:text-primary transition-colors cursor-pointer">
+            Survei &amp; Kalibrasi Interkomparasi Sensor AWS Stasiun Meteorologi Kemayoran
+          </h2>
+<!-- Detailed Metadata Subheader -->
+<div class="flex flex-col gap-1 mt-space-sm pb-space-sm border-b border-surface-container-low">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-primary">event_available</span>
+<span class="font-semibold text-on-surface">01 Mar 2026 – 04 Mar 2026</span>
+<span class="text-secondary">(Durasi: 4 Hari Penuh)</span>
+</div>
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-secondary">group</span>
+<span class="truncate">Tim: Johanes Kevin, S.Tr.Inst, Ahmad Fauzi, Siti Rahmawati</span>
+</div>
+<div class="flex items-center gap-1.5 text-tertiary font-label-sm text-label-sm mt-0.5">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span>Diverifikasi: 04 Mar 2026 15:05 WIB oleh Admin Ahmad Rizky</span>
+</div>
+</div>
+<!-- Narrative Excerpt -->
+<p class="font-body-md text-body-md text-on-surface-variant mt-space-sm line-clamp-3 leading-relaxed">
+            Telah selesai dilaksanakan pengambilan sampel dan interkomparasi continuous 72-jam sensor suhu dan tekanan AWS Kemayoran terhadap sensor acuan BMKG Pusat dengan integritas data 100% tanpa missing telemetry record.
+          </p>
+<!-- Statistical Highlight Box -->
+<div class="mt-space-md p-space-md rounded-2xl bg-surface-container-low flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold text-primary">Metrik Kalibrasi Python 3.11</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Statistik Deskriptif Python</span>
+</div>
+<!-- Temperature metric -->
+<div class="bg-surface-container-lowest p-2.5 rounded-xl flex flex-col gap-1">
+<div class="flex items-center justify-between text-on-surface">
+<span class="font-label-sm text-label-sm font-bold">Suhu (CAL-TH-01)</span>
+<span class="font-label-sm text-label-sm font-bold text-tertiary">r = 0.9985</span>
+</div>
+<div class="grid grid-cols-3 gap-1 text-[11px] text-on-surface-variant pt-1 border-t border-surface-container">
+<div>MAE: <span class="font-semibold text-on-surface">0.12 °C</span></div>
+<div>RMSE: <span class="font-semibold text-on-surface">0.15 °C</span></div>
+<div>Bias: <span class="font-semibold text-tertiary">+0.04 °C</span></div>
+</div>
+</div>
+<!-- Pressure metric -->
+<div class="bg-surface-container-lowest p-2.5 rounded-xl flex flex-col gap-1">
+<div class="flex items-center justify-between text-on-surface">
+<span class="font-label-sm text-label-sm font-bold">Tekanan (BAR-02-DIG)</span>
+<span class="font-label-sm text-label-sm font-bold text-tertiary">r = 0.9991</span>
+</div>
+<div class="grid grid-cols-2 gap-1 text-[11px] text-on-surface-variant pt-1 border-t border-surface-container">
+<div>MAE: <span class="font-semibold text-on-surface">0.08 hPa</span></div>
+<div>RMSE: <span class="font-semibold text-on-surface">0.11 hPa</span></div>
+</div>
+</div>
+</div>
+<!-- Mini Photo Gallery Strip (4 Thumbnails) -->
+<div class="mt-space-md flex flex-col gap-1.5">
+<span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-on-surface-variant">Dokumentasi Lapangan Terlampir</span>
+<div class="grid grid-cols-4 gap-2">
+<div class="h-14 rounded-lg overflow-hidden relative group cursor-pointer bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform" data-alt="Close-up calibrated thermometer screen showing digital temperature readouts inside solar radiation shield on AWS tower." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCQ4g6JjfwL1H2V_8Im2e1JtWVsrQxT4fMozVVib8mQrL-MvDShVHrz8IzJuHIhBzekzjUDwaPybVbIO7aUV5tKWBd51nIRTYn5qPZGlve3pNj2W-2O_aQ-d2_UAofaIIGx0f_H0SG3LfkHuiKdE7s-1xiVQL7Or5R6Pl7x5fkJrgtEGx-N4chJnzkP3O8c3v6SGxmezvcqfVLQuK46T3RVHXDuIr4DMCzYkSC6VgHq">
+</div>
+<div class="h-14 rounded-lg overflow-hidden relative group cursor-pointer bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform" data-alt="BMKG field engineer in helmet using rugged laptop connected via serial RS485 cable to datalogger enclosure." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB06k9YKN7E2LNdGg5ePAaGr9Dah2N8TAsvxqmeTZp0zEILOili1D_WBjOcqozRkmRa8sNdsM27IBSt8qTbvB3Q840n1Xbij5v7nTwQL6DWqvK47UIlTbmT1dVZ93AJx7NIwchJjRRVHjp9QZiCDm-6dsIL28q6yGmKYPOh-kBqZ6CgM0qG_cAk9YzmEHDH_-ul4hg_hBBj5Q-K8hIUkCXbYOeJLHC0IUNezOBZYEfl">
+</div>
+<div class="h-14 rounded-lg overflow-hidden relative group cursor-pointer bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform" data-alt="Digital barometer calibration unit precision reference standard set up inside field vehicle lab container." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB6jIW3Xw0pgkgZpL9wG38jC32RM9iyZ0RvILeAYOKmorLiQ4fM8VAqq9PFfveyfgsnKytDHVI_KviQ_1oLDkZ1lP-22Zw_faGfbWmRBHORBeFascyLJyCgH7LUAGJn3aX001rJBVtMBzAGKmx_Q_DjSfUEnAq9eFmLNbRNbDF_yyCneWXw5dUXGtNj3WlDSoFhuN9LvXOF77CXEe_EYp5U3uXiR3z8hU7QkC4Lg-7v">
+</div>
+<div class="h-14 rounded-lg overflow-hidden relative group cursor-pointer bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform" data-alt="BMKG survey field squad of 3 members standing in front of Kemayoran weather radar dome holding calibration sign." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAQ6CqKqR1XMtru22JZHQ_9GcjU_rvQUI4ScjbmlQgHY03q5-i3E942DZnDoW-j4PnfLauG_4VypUjYKxB5zfwgIY063F2ICfJAcUBspYdqdC63c46CPksJgmUg0AEEUAXYqNwuDf4NwAFsJbfY7aT99dyVVsMwuQI9SGeZcicZP9lGDCKcsdr8Pe6boHHFej9_qNIjzvZF2TiajwaPv9tCC9LQXvxd8KRHeAvuXfwH">
+<div class="absolute inset-0 bg-inverse-surface/40 flex items-center justify-center text-on-primary font-label-sm text-label-sm font-bold">+2</div>
+</div>
+</div>
+</div>
+<!-- Card Footer Action Buttons -->
+<div class="mt-auto pt-space-lg flex flex-col sm:flex-row items-stretch gap-space-xs">
+<button class="flex-1 py-2 px-space-md rounded-full bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md font-semibold flex items-center justify-center gap-1.5 transition-all">
+<span class="material-symbols-outlined text-[17px] text-secondary">table_view</span>
+<span>Raw CSV (SHA-256)</span>
+</button>
+<button class="flex-1 py-2 px-space-md rounded-full bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-1.5 shadow-[0_4px_12px_rgba(79,70,229,0.25)] transition-all">
+<span class="material-symbols-outlined text-[17px]">picture_as_pdf</span>
+<span>Laporan PDF Resmi</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Card 2: Editorial Article (SRV-2026-004 - Soekarno-Hatta CGK) -->
+<article class="flex flex-col bg-surface-container-lowest rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+<!-- Cover Banner Image -->
+<div class="relative w-full h-64 overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover transition-transform duration-500 hover:scale-105" data-alt="Airport meteorological station runway AWS sensor suite at Soekarno-Hatta International Airport terminal horizon with runway lights and an approaching aircraft in the soft morning mist, precise aviation instrumentation." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB4znMedDL4LxJW_N3GxNGpRHXZZp2H-vaGNFP4aTmE-gEx_Jn50JaLppmh9dfpnr0fvkUBWZvtssi2nrgBaa5Ihsmd4iHtvI2qabWLNjpP2DZyjuo-FSC4iGSGSrqjCge7Cxf8L8iPTuRMLOCmzFPuwwP7ar75bswop6eHOtS9cJc4nRwrULXnFncrtx78I8JscKXEnNhk3_j4Fs4kSf7uktH63TujWGikYZL_zKNc">
+<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/80 via-inverse-surface/20 to-transparent"></div>
+<div class="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-2.5 py-1 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm font-bold flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">lock</span>
+                VERIFIED &amp; TERKUNCI
+              </span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-on-surface font-label-sm text-label-sm font-semibold">
+                Meteorologi - Penerbangan
+              </span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-primary font-label-sm text-label-sm font-bold tracking-wider">
+              ICAO-WIII
+            </span>
+</div>
+<div class="absolute bottom-3 left-4 right-4 flex items-center justify-between text-on-primary">
+<span class="font-label-sm text-label-sm font-semibold bg-inverse-surface/60 backdrop-blur-md px-2.5 py-0.5 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">photo_camera</span>
+              5 Foto Dokumentasi
+            </span>
+<span class="font-label-sm text-label-sm font-bold tracking-widest text-primary-fixed bg-inverse-surface/60 backdrop-blur-md px-2.5 py-0.5 rounded-full">
+              CODE: SRV-2026-004
+            </span>
+</div>
+</div>
+<div class="p-space-lg flex flex-col flex-1">
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface leading-snug tracking-tight hover:text-primary transition-colors cursor-pointer">
+            Verifikasi Berkala &amp; Kalibrasi Sensor Runway Touchdown AWS Bandara Soekarno-Hatta
+          </h2>
+<div class="flex flex-col gap-1 mt-space-sm pb-space-sm border-b border-surface-container-low">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-primary">event_available</span>
+<span class="font-semibold text-on-surface">24 Feb 2026 – 26 Feb 2026</span>
+<span class="text-secondary">(Durasi: 3 Hari)</span>
+</div>
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-secondary">group</span>
+<span class="truncate">Tim: Hendra Gunawan, S.Si, Dwi Kurniawan</span>
+</div>
+<div class="flex items-center gap-1.5 text-tertiary font-label-sm text-label-sm mt-0.5">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span>Diverifikasi: 27 Feb 2026 09:30 WIB oleh Admin Ahmad Rizky</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-space-sm line-clamp-3 leading-relaxed">
+            Audit kalibrasi anemometer ultrasonik 2D dan sensor visibility runway 25R/07L guna memenuhi kesiapan keselamatan navigasi cuaca penerbangan ICAO Doc 9837 dengan zero downtime transmisi.
+          </p>
+<div class="mt-space-md p-space-md rounded-2xl bg-surface-container-low flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold text-primary">Hasil Pengujian Akurasi</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Statistik Deskriptif Python</span>
+</div>
+<div class="bg-surface-container-lowest p-2.5 rounded-xl flex flex-col gap-1">
+<div class="flex items-center justify-between text-on-surface">
+<span class="font-label-sm text-label-sm font-bold">Ultrasonic Wind (WND-AV-04)</span>
+<span class="font-label-sm text-label-sm font-bold text-tertiary">r = 0.9978</span>
+</div>
+<div class="grid grid-cols-3 gap-1 text-[11px] text-on-surface-variant pt-1 border-t border-surface-container">
+<div>MAE: <span class="font-semibold text-on-surface">0.14 knot</span></div>
+<div>RMSE: <span class="font-semibold text-on-surface">0.19 knot</span></div>
+<div>Dir Bias: <span class="font-semibold text-tertiary">+0.8°</span></div>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-2.5 rounded-xl flex flex-col gap-1">
+<div class="flex items-center justify-between text-on-surface">
+<span class="font-label-sm text-label-sm font-bold">Transmissometer (RVR-01)</span>
+<span class="font-label-sm text-label-sm font-bold text-tertiary">r = 0.9989</span>
+</div>
+<div class="grid grid-cols-2 gap-1 text-[11px] text-on-surface-variant pt-1 border-t border-surface-container">
+<div>Optical Drift: <span class="font-semibold text-on-surface">&lt; 0.02%</span></div>
+<div>RMSE: <span class="font-semibold text-on-surface">0.15 m/s</span></div>
+</div>
+</div>
+</div>
+<!-- Mini Photo Gallery Strip (4 Thumbnails) -->
+<div class="mt-space-md flex flex-col gap-1.5">
+<span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-on-surface-variant">Dokumentasi Runway Area</span>
+<div class="grid grid-cols-4 gap-2">
+<div class="h-14 rounded-lg overflow-hidden relative group cursor-pointer bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform" data-alt="Technician holding calibrated test reflector towards optical transmissometer beside runway tarmac." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBYtzwYlkG2G-xH0Jp5BZ5HfBocXeWYQU8fPNhMHIv6sRtAZpQurt0Jj8Qb3JI4Tf_mQ9PW8g3F8QIT5P_4JoZkFW6OMVI-l-FJJTpU7woJ5vEY4sYhbG7gK9kOA5wEFClfPflVfKtt4F4o0F4lkVmtRsP5zh6VMw7loSq6qGJG0KgwYPfO6cxJY48Sdh1QfQBxUX9wZhozRHIu3TYmqRgX7Pixpm-fwAzPCUtgwus5">
+</div>
+<div class="h-14 rounded-lg overflow-hidden relative group cursor-pointer bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform" data-alt="Anemometer wind cups and ultrasonic head mounted on runway meteorological pole with bright sun flare." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA72Itm8PyX0YuPSknakCRXhYnqKNgpMlOtB1jWNB6yiIgnFF2iHFpg3Z0znOyuw3uaw7hGhofAkXAq4R0FJx_MY2ewerkeZ0WAED7mDfBUbWlizjv0W5GAR7IKSnYcbmDnhmLK-cWuzq1XbJkmAcmV65RjnD8PqSqkJ-uI_Jt-sxKiXff5I8O3HbF2wRM7yZvDh_GSDqYerwDs9hj2o2fI1A9G2qI0geD5LQnSrbPh">
+</div>
+<div class="h-14 rounded-lg overflow-hidden relative group cursor-pointer bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform" data-alt="Digital test tablet screen displaying live wind vector calibration polar diagram against standard." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBumO1fwEEMgRSVhLMULCDR7_cuPXeSYD7eWEQdEAe4psR9PolH3ZGkT_WkNt_W8QymdpoS6WR6dfdn3R7uFUCu6szmOrCd9HKF9m3JEZTCHHxm27Y6Q8yn315oOuismupA44KIX8Z3uikx7kXiqcR64xRadc3myvD-wuv4pM_lUIULLVZviEPFSPPyxxrwtJ3cjw8vNIwewaE_eE8ZuI-KgHDJACGLuXw5uDvPhA9U">
+</div>
+<div class="h-14 rounded-lg overflow-hidden relative group cursor-pointer bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform" data-alt="Official BMKG airport operations vehicle with amber beacon on perimeter taxiway road." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAVSmqSZrWLL5LyYQP0Yl1jCVhNMdJFAsjUyPVpClDjReNHGGj9bL2uQ1gh3yIFk4B99-J6bEVnkhmivSLM08SlSCOjRe2Hjx7mmti7F3hAnulU5IrQqa9T-nrzyYJ-ACd7BHwSNVz2_PYL_Kfs7931Wnjj03GvOPyiQASFdlaLfj8lqGWuF0lPoWk0oQOEYAehxW2yhcRw5BYaE2MpR500aSl1BMhUIqrn3nChGdEl">
+<div class="absolute inset-0 bg-inverse-surface/40 flex items-center justify-center text-on-primary font-label-sm text-label-sm font-bold">+1</div>
+</div>
+</div>
+</div>
+<div class="mt-auto pt-space-lg flex flex-col sm:flex-row items-stretch gap-space-xs">
+<button class="flex-1 py-2 px-space-md rounded-full bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md font-semibold flex items-center justify-center gap-1.5 transition-all">
+<span class="material-symbols-outlined text-[17px] text-secondary">table_view</span>
+<span>Raw CSV (SHA-256)</span>
+</button>
+<button class="flex-1 py-2 px-space-md rounded-full bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-1.5 shadow-[0_4px_12px_rgba(79,70,229,0.25)] transition-all">
+<span class="material-symbols-outlined text-[17px]">picture_as_pdf</span>
+<span>Laporan PDF Resmi</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Card 3: Editorial Article (SRV-2026-005 - Karangkates Malang) -->
+<article class="flex flex-col bg-surface-container-lowest rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+<!-- Cover Banner Image -->
+<div class="relative w-full h-64 overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover transition-transform duration-500 hover:scale-105" data-alt="Deep underground concrete vault seismic observation vault in Karangkates Malang East Java with high precision broadband seismometer encased in vacuum bell jar with digital data acquisition unit, technical cool lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCXsplT-IUAcoS7IIH7R4rAVkUogmW2tIWBma5GmpInwVN5ALEpXsoD8hyGE2N8bg0cp__xnVVd4VjJBejbrxolyyw4mt6zwSqip7yR3pJqrDZypRVHF8BkQ25szNvlH9-LYQP7UDUvB4n-sjYF5RBNDCSQcxu0-ol5hqZdMr-OFXK3CbFxrNqoHzCglU8LPxH6qUbvvXhUSSGZaH7MguBi9ZIKcAPgAjZtRBOohFyY">
+<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/80 via-inverse-surface/20 to-transparent"></div>
+<div class="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-2.5 py-1 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm font-bold flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">lock</span>
+                VERIFIED &amp; TERKUNCI
+              </span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-on-surface font-label-sm text-label-sm font-semibold">
+                Geofisika - Seismologi
+              </span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-primary font-label-sm text-label-sm font-bold tracking-wider">
+              BMKG-KKM
+            </span>
+</div>
+<div class="absolute bottom-3 left-4 right-4 flex items-center justify-between text-on-primary">
+<span class="font-label-sm text-label-sm font-semibold bg-inverse-surface/60 backdrop-blur-md px-2.5 py-0.5 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">photo_camera</span>
+              8 Foto Dokumentasi
+            </span>
+<span class="font-label-sm text-label-sm font-bold tracking-widest text-primary-fixed bg-inverse-surface/60 backdrop-blur-md px-2.5 py-0.5 rounded-full">
+              CODE: SRV-2026-005
+            </span>
+</div>
+</div>
+<div class="p-space-lg flex flex-col flex-1">
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface leading-snug tracking-tight hover:text-primary transition-colors cursor-pointer">
+            Inspeksi Sensor Seismograf &amp; Akselerograf Stasiun Geofisika Karangkates
+          </h2>
+<div class="flex flex-col gap-1 mt-space-sm pb-space-sm border-b border-surface-container-low">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-primary">event_available</span>
+<span class="font-semibold text-on-surface">18 Feb 2026 – 21 Feb 2026</span>
+<span class="text-secondary">(Durasi: 4 Hari Penuh)</span>
+</div>
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-secondary">group</span>
+<span class="truncate">Tim: Budi Santoso, M.T., Rian Pratama, Maya Anggraeni</span>
+</div>
+<div class="flex items-center gap-1.5 text-tertiary font-label-sm text-label-sm mt-0.5">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span>Diverifikasi: 22 Feb 2026 11:15 WIB oleh Admin Ahmad Rizky</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-space-sm line-clamp-3 leading-relaxed">
+            Peremajaan grounding system, alignment polar azimuth sensor broadband seismometer Trillium 120QA, serta uji transfer response sinyal gempa bumi nyata pasca-maintenance periodik.
+          </p>
+<div class="mt-space-md p-space-md rounded-2xl bg-surface-container-low flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold text-primary">Integritas Sensor Seismik</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">InaTEWS Standard</span>
+</div>
+<div class="bg-surface-container-lowest p-2.5 rounded-xl flex flex-col gap-1">
+<div class="flex items-center justify-between text-on-surface">
+<span class="font-label-sm text-label-sm font-bold">Broadband (TRI-120-KKM)</span>
+<span class="font-label-sm text-label-sm font-bold text-tertiary">SNR = 142 dB</span>
+</div>
+<div class="grid grid-cols-3 gap-1 text-[11px] text-on-surface-variant pt-1 border-t border-surface-container">
+<div>Noise: <span class="font-semibold text-tertiary">-165 dB</span></div>
+<div>Mass Pos: <span class="font-semibold text-on-surface">0.02 V</span></div>
+<div>Ground: <span class="font-semibold text-on-surface">0.8 Ω</span></div>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-2.5 rounded-xl flex flex-col gap-1">
+<div class="flex items-center justify-between text-on-surface">
+<span class="font-label-sm text-label-sm font-bold">Akselerograf (ACC-EP-03)</span>
+<span class="font-label-sm text-label-sm font-bold text-tertiary">Sync PPS = OK</span>
+</div>
+<div class="grid grid-cols-2 gap-1 text-[11px] text-on-surface-variant pt-1 border-t border-surface-container">
+<div>GPS Fix: <span class="font-semibold text-on-surface">12 Satellites</span></div>
+<div>Dynamic: <span class="font-semibold text-tertiary">&gt; 130 dB</span></div>
+</div>
+</div>
+</div>
+<!-- Mini Photo Gallery Strip (4 Thumbnails) -->
+<div class="mt-space-md flex flex-col gap-1.5">
+<span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-on-surface-variant">Dokumentasi Bunker Seismik</span>
+<div class="grid grid-cols-4 gap-2">
+<div class="h-14 rounded-lg overflow-hidden relative group cursor-pointer bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform" data-alt="Seismometer vault interior with leveling screws being adjusted with bubble level by geophysicist." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDA68I0JI5ldDlQZChJbN_WBctAYaxG-Qb0Ht_GF8hNbuMeDilpsJoGvJ4nX6S2L_rFSoru3pjanvOQXr5qaglcOD6f_1K0ggerPqTFF8n91Z758omAjeGMLl0tWLUY-es2qYaJQoiZYtsGxL6wheqWfCbw094zIccS-3MmCIA8TsN7k00u-H4g6jNCs6AyfIuWg3XXDJtV-iFN0xF5tQmbMMFwLkA1NYjFlnjw6iLR">
+</div>
+<div class="h-14 rounded-lg overflow-hidden relative group cursor-pointer bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform" data-alt="Solar power battery bank and lightning arrestor grounding rod at remote seismograph outpost." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBsHtz8RzwxOXYX3dNOLzbw0-y0qTYXYm_gmCKhePsymz00bxCXYq_CAdzWxChhrEZERXJsnDtkPoTatqbYAp0VIThKhRaT26DiedaV1H4HA2wgW2mM4X6hi0lv_c0741Xjn-eE2cJJo6psiwxNsfwXpwUFQkNuB9Og0qt2azFtg8r690jMXStyuNeiSh5fORU-k9GDjOPjKFPqp6l7JqGdNI208sZW48_IpH7LqUyF">
+</div>
+<div class="h-14 rounded-lg overflow-hidden relative group cursor-pointer bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform" data-alt="Oscilloscope waveform trace showing simulated seismic impulse pulse test response." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAir0syh-5yf-nc9inaubopN4vX5auj0FMU73y6x2Sqd7QQUFxtRyRnfLAiAH6-SP2LHIbinLY_QAJQ0UNPbLOhg0Q4YVtFe7Dl7H1p3gPIrmBzKvMj0J2k8MIPiqoaUNoQxdxXLA7o3-dF9SfFK8GzbjXuLdHu4ufmaXcPMein_kUIo9lxy96A6yx8RDWjg6hm1gvk7DRXrv_IZXLX4m3QFFxrQn8JrH9NnFV8FKtp">
+</div>
+<div class="h-14 rounded-lg overflow-hidden relative group cursor-pointer bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform" data-alt="Team standing outside Karangkates seismic vault building holding calibrated certificate document." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAeICna3pwhAE_fvqG-sMnG0wEMeNWW8GQ8qFV1CIkgNciVqrYeejv4dOnwOTYP6Pkf4-XWSr_mypZLhSfQvsaR2hX5pzmUP7G9ydhUWJav2Al4Plf60mfQO4GIHc_Q2LCNTpTlTOA_dPrX_OFImnB0xxNVUX5M8xtTuwdHgI4rW-FvmLux7AZGFvybBlUAmTj5wULC-UWfBBKhNSkyreP2Rodw_yWYs5tIWdVR4kQe">
+<div class="absolute inset-0 bg-inverse-surface/40 flex items-center justify-center text-on-primary font-label-sm text-label-sm font-bold">+4</div>
+</div>
+</div>
+</div>
+<div class="mt-auto pt-space-lg flex flex-col sm:flex-row items-stretch gap-space-xs">
+<button class="flex-1 py-2 px-space-md rounded-full bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md font-semibold flex items-center justify-center gap-1.5 transition-all">
+<span class="material-symbols-outlined text-[17px] text-secondary">table_view</span>
+<span>Raw CSV (SHA-256)</span>
+</button>
+<button class="flex-1 py-2 px-space-md rounded-full bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-1.5 shadow-[0_4px_12px_rgba(79,70,229,0.25)] transition-all">
+<span class="material-symbols-outlined text-[17px]">picture_as_pdf</span>
+<span>Laporan PDF Resmi</span>
+</button>
+</div>
+</div>
+</article>
+</div>
+<!-- Editorial Pagination & Archive Navigation Footer -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-space-md py-space-md px-space-lg rounded-2xl bg-surface-container-lowest shadow-sm">
+<div class="flex items-center gap-space-sm text-on-surface-variant font-body-md text-body-md">
+<span class="material-symbols-outlined text-[18px] text-primary">folder_managed</span>
+<span>Menampilkan <strong class="text-on-surface font-semibold">1 – 3</strong> dari <strong class="text-on-surface font-semibold">18</strong> arsip survei resmi terverifikasi</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="px-space-md py-1.5 rounded-full bg-surface-container-low text-on-surface-variant font-label-md text-label-md font-medium hover:bg-surface-container flex items-center gap-1 cursor-not-allowed opacity-50" disabled="">
+<span class="material-symbols-outlined text-[16px]">chevron_left</span>
+<span>Sebelumnya</span>
+</button>
+<div class="flex items-center gap-1 mx-1">
+<button class="w-8 h-8 rounded-full bg-primary-container text-on-primary font-label-md text-label-md font-bold flex items-center justify-center shadow-sm">1</button>
+<button class="w-8 h-8 rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container font-label-md text-label-md font-semibold flex items-center justify-center">2</button>
+<button class="w-8 h-8 rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container font-label-md text-label-md font-semibold flex items-center justify-center">3</button>
+<span class="px-1 text-on-surface-variant text-[12px]">...</span>
+<button class="w-8 h-8 rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container font-label-md text-label-md font-semibold flex items-center justify-center">6</button>
+</div>
+<button class="px-space-md py-1.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container flex items-center gap-1 transition-colors">
+<span>Berikutnya</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Shell Nav Active Synchronizer: Set "Histori & Arsip Survei" active
+  document.addEventListener('DOMContentLoaded', () => {
+    const navLinks = document.querySelectorAll('header nav a');
+    navLinks.forEach(link => {
+      if (link.getAttribute('data-path') === 'history') {
+        link.className = 'px-space-md py-1.5 rounded-full font-label-md text-label-md bg-primary-container text-on-primary font-semibold shadow-[0_2px_8px_rgba(79,70,229,0.25)] transition-all';
+      } else {
+        link.className = 'px-space-md py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all';
+      }
+    });
+  });
+</script></main>
+
+
+
+</body></html>

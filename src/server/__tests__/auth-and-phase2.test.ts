@@ -1,0 +1,85 @@
+import { describe, it, expect } from "vitest";
+import request from "supertest";
+import { createApp } from "../app";
+
+describe("Fase 2 — Autentikasi (Role dari DB), Proteksi Route, Dashboard, History, & Unduhan", () => {
+  const app = createApp();
+
+  it("menolak akses ke /dashboard dan /api/surveys jika belum login", async () => {
+    const pageRes = await request(app).get("/dashboard");
+    expect(pageRes.status).toBe(302);
+    expect(pageRes.headers.location).toBe("/login");
+
+    const apiRes = await request(app)
+      .get("/api/surveys")
+      .set("Accept", "application/json");
+    expect(apiRes.status).toBe(401);
+  });
+
+  it("GET /login mengembalikan halaman Auth/Login via protokol Inertia", async () => {
+    const res = await request(app).get("/login").set("X-Inertia", "true");
+    expect(res.status).toBe(200);
+    expect(res.body.component).toBe("Auth/Login");
+  });
+
+  it("menolak kredensial salah pada POST /api/auth/login dengan HTTP 401", async () => {
+    const res = await request(app)
+      .post("/api/auth/login")
+      .send({ identifier: "199304122016021002", password: "salah_password" });
+    expect(res.status).toBe(401);
+    expect(res.body.message).toContain("NIP/Email atau kata sandi tidak sesuai");
+  });
+
+  it("mengambil role USER murni dari database meskipun body request menyertakan role ADMIN (Aturan Emas #1)", async () => {
+    const agent = request.agent(app);
+
+    const loginRes = await agent.post("/api/auth/login").send({
+      identifier: "199304122016021002",
+      password: "bmkg12345",
+      role: "ADMIN", // Harus diabaikan oleh server!
+    });
+
+    expect(loginRes.status).toBe(200);
+    expect(loginRes.body.user.name).toBe("Johanes Kevin, S.Tr.Inst");
+    expect(loginRes.body.user.role).toBe("USER");
+
+    // Akses /dashboard dengan sesi aktif
+    const dashRes = await agent.get("/dashboard").set("X-Inertia", "true");
+    expect(dashRes.status).toBe(200);
+    expect(dashRes.body.component).toBe("Dashboard/Index");
+    expect(dashRes.body.props.auth.user.role).toBe("USER");
+    expect(dashRes.body.props.kpi.TOTAL).toBeGreaterThanOrEqual(2);
+    expect(dashRes.body.props.surveys.length).toBeGreaterThanOrEqual(2);
+
+    // Akses /history dengan sesi aktif
+    const histRes = await agent.get("/history").set("X-Inertia", "true");
+    expect(histRes.status).toBe(200);
+    expect(histRes.body.component).toBe("History/Index");
+    expect(histRes.body.props.archiveStats.verifiedCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it("mendukung quick-switch demo ke akun ADMIN dan mengunduh CSV (dengan SHA-256) serta PDF", async () => {
+    const agent = request.agent(app);
+
+    const switchRes = await agent
+      .post("/api/auth/quick-switch")
+      .send({ nip: "199805222024011001" });
+    expect(switchRes.status).toBe(200);
+    expect(switchRes.body.user.role).toBe("ADMIN");
+    expect(switchRes.body.user.name).toBe("Ahmad Rizky Ramadhan");
+
+    // Unduh Raw CSV untuk SRV-2026-001
+    const rawRes = await agent.get("/api/surveys/SRV-2026-001/download-raw");
+    expect(rawRes.status).toBe(200);
+    expect(rawRes.headers["content-type"]).toContain("text/csv");
+    expect(rawRes.headers["x-checksum-sha256"]).toBe(
+      "354fe1d811eff6abe650cfb2908c55be5b4cbcf64ca46828ae3dfc4c6fd17ca9"
+    );
+    expect(rawRes.text).toContain("timestamp,standard_value,sensor_value");
+
+    // Unduh Laporan PDF untuk SRV-2026-001
+    const pdfRes = await agent.get("/api/surveys/SRV-2026-001/download-pdf");
+    expect(pdfRes.status).toBe(200);
+    expect(pdfRes.headers["content-type"]).toContain("application/pdf");
+  });
+});

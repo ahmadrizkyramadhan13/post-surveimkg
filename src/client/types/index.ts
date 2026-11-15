@@ -1,0 +1,120 @@
+export type UserRole = "USER" | "ADMIN";
+
+export type SurveyStatus = "DRAFT" | "PROCESSED" | "REVISION" | "VERIFIED";
+
+export interface AuthUser {
+  id: number;
+  name: string;
+  nip: string;
+  email: string;
+  role: UserRole;
+  unitKerja: string;
+}
+
+export interface PhotoItem {
+  id: number;
+  photoUrl: string;
+  caption: string;
+  fileSizeByte: number;
+  mimeType: string;
+  sortOrder: number;
+}
+
+export interface DatasetItem {
+  id: number;
+  parameterId: number;
+  parameterCode: string;
+  parameterName: string;
+  unit: string;
+  equipmentCode: string | null;
+  instrumentName: string | null;
+  originalFileName: string;
+  rawFileUrl: string;
+  fileSizeByte: number;
+  sha256Checksum: string;
+  rowCount: number;
+  droppedRowCount: number;
+  isConstantSeries: boolean;
+  pearsonR: number | null;
+  maeValue: number;
+  rmseValue: number;
+  baMeanBias: number;
+  baSdDiff: number;
+  baUpperLoa: number;
+  baLowerLoa: number;
+  processedAtWib: string;
+}
+
+export interface SurveyItem {
+  id: number;
+  surveyCode: string;
+  title: string;
+  locationName: string;
+  stationCode: string | null;
+  latitude: number;
+  longitude: number;
+  plannedDeparture: string | null;
+  plannedReturn: string | null;
+  plannedDepartureWib: string;
+  plannedReturnWib: string;
+  actualDeparture: string;
+  actualReturn: string;
+  actualDepartureWib: string;
+  actualReturnWib: string;
+  actualDepartureDateWib: string;
+  actualReturnDateWib: string;
+  actualDepartureTimeWib: string;
+  actualReturnTimeWib: string;
+  durationDays: number;
+  teamSummary: string;
+  fieldNotes: string | null;
+  status: SurveyStatus;
+  pdfReportUrl: string | null;
+  pdfGeneratedAt: string | null;
+  pdfGeneratedAtWib: string;
+  revisionNote: string | null;
+  verificationNote: string | null;
+  createdById: number;
+  verifiedById: number | null;
+  verifiedAt: string | null;
+  verifiedAtWib: string;
+  createdBy: {
+    id: number;
+    name: string;
+    nip: string;
+    role: UserRole;
+  };
+  verifiedBy: {
+    id: number;
+    name: string;
+    nip: string;
+    role: UserRole;
+  } | null;
+  photos: PhotoItem[];
+  datasets: DatasetItem[];
+}
+
+export interface StationItem {
+  id: number;
+  stationCode: string;
+  stationName: string;
+  latitude: number;
+  longitude: number;
+  address: string | null;
+}
+
+export interface ParameterItem {
+  id: number;
+  parameterCode: string;
+  parameterName: string;
+  unit: string;
+  description: string | null;
+}
+
+export interface KpiCounts {
+  PROCESSED: number;
+  DRAFT: number;
+  REVISION: number;
+  VERIFIED: number;
+  TOTAL: number;
+}
