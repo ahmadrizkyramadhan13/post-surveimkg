@@ -116,6 +116,8 @@ export interface SurveyItem {
   pdfReportUrl: string | null;
   pdfGeneratedAt: string | null;
   pdfGeneratedAtWib: string;
+  reportPdfPath?: string | null;
+  reportGeneratedAt?: string | null;
   revisionNote: string | null;
   verificationNote: string | null;
   createdById: number;
@@ -145,6 +147,7 @@ export interface StationItem {
   latitude: number;
   longitude: number;
   address: string | null;
+  isActive?: boolean;
 }
 
 export interface ParameterItem {
@@ -153,6 +156,7 @@ export interface ParameterItem {
   parameterName: string;
   unit: string;
   description: string | null;
+  isActive?: boolean;
 }
 
 export interface KpiCounts {
@@ -161,4 +165,29 @@ export interface KpiCounts {
   REVISION: number;
   VERIFIED: number;
   TOTAL: number;
+}
+
+export interface AuditLogItem {
+  id: number;
+  actorId: number;
+  action: string;
+  entity: string;
+  entityId: string;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  ipAddress: string | null;
+  at: string;
+  atWib: string;
+  actor: {
+    id: number;
+    name: string;
+    nip: string;
+    role: UserRole;
+  };
+  survey: {
+    id: number;
+    surveyCode: string;
+    title: string;
+    status: SurveyStatus;
+  } | null;
 }

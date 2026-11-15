@@ -1,0 +1,543 @@
+import * as fs from "fs";
+import * as path from "path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import request from "supertest";
+import { createApp } from "../app";
+import { prisma } from "../utils/db";
+import {
+  resolveSafePhotoFilePath,
+  resolveSafeRawCsvFilePath,
+  resolveSafeReportFilePath,
+} from "../services/surveyService";
+
+const TINY_PNG_BUFFER = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64"
+);
+
+describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Master Data CRUD", () => {
+  const app = createApp();
+  const suffix = Date.now();
+  const createdSurveyIds: number[] = [];
+  const createdStationIds: number[] = [];
+  const createdParameterIds: number[] = [];
+  const createdReportUrls: string[] = [];
+
+  let userAgent: ReturnType<typeof request.agent>;
+  let adminAgent: ReturnType<typeof request.agent>;
+  let userKevinId = 0;
+  let adminAhmadId = 0;
+  let suhuParamId = 0;
+
+  beforeAll(async () => {
+    userAgent = request.agent(app);
+    const loginUser = await userAgent.post("/api/auth/login").send({
+      identifier: "199304122016021002", // Johanes Kevin (USER)
+      password: "bmkg12345",
+    });
+    expect(loginUser.status).toBe(200);
+    userKevinId = loginUser.body.user.id;
+
+    adminAgent = request.agent(app);
+    const loginAdmin = await adminAgent.post("/api/auth/login").send({
+      identifier: "199805222024011001", // Ahmad Rizky Ramadhan (ADMIN)
+      password: "bmkg12345",
+    });
+    expect(loginAdmin.status).toBe(200);
+    adminAhmadId = loginAdmin.body.user.id;
+
+    const suhu = await prisma.parameterMaster.findUniqueOrThrow({
+      where: { parameterCode: "SUHU_UDARA" },
+    });
+    suhuParamId = suhu.id;
+  });
+
+  afterAll(async () => {
+    for (const reportUrl of createdReportUrls) {
+      const pdfPath = resolveSafeReportFilePath(reportUrl);
+      if (pdfPath && fs.existsSync(pdfPath)) {
+        await fs.promises.unlink(pdfPath).catch(() => undefined);
+      }
+    }
+
+    if (createdSurveyIds.length > 0) {
+      const surveys = await prisma.survey.findMany({
+        where: { id: { in: createdSurveyIds } },
+        select: { id: true, pdfReportUrl: true },
+      });
+      for (const s of surveys) {
+        if (s.pdfReportUrl) {
+          const pdfPath = resolveSafeReportFilePath(s.pdfReportUrl);
+          if (pdfPath && fs.existsSync(pdfPath)) {
+            await fs.promises.unlink(pdfPath).catch(() => undefined);
+          }
+        }
+      }
+
+      const datasets = await prisma.rawDataset.findMany({
+        where: { surveyId: { in: createdSurveyIds } },
+        select: { id: true, rawFileUrl: true },
+      });
+      for (const ds of datasets) {
+        const csvPath = resolveSafeRawCsvFilePath(ds.rawFileUrl);
+        if (csvPath && fs.existsSync(csvPath)) {
+          await fs.promises.unlink(csvPath).catch(() => undefined);
+        }
+      }
+
+      const photos = await prisma.surveyPhoto.findMany({
+        where: { surveyId: { in: createdSurveyIds } },
+        select: { id: true, photoUrl: true },
+      });
+      for (const ph of photos) {
+        const imgPath = resolveSafePhotoFilePath(ph.photoUrl);
+        if (imgPath && fs.existsSync(imgPath)) {
+          await fs.promises.unlink(imgPath).catch(() => undefined);
+        }
+      }
+
+      if (datasets.length > 0) {
+        await prisma.auditLog.deleteMany({
+          where: {
+            entity: "RawDataset",
+            entityId: { in: datasets.map((d) => String(d.id)) },
+          },
+        });
+      }
+      if (photos.length > 0) {
+        await prisma.auditLog.deleteMany({
+          where: {
+            entity: "SurveyPhoto",
+            entityId: { in: photos.map((p) => String(p.id)) },
+          },
+        });
+      }
+
+      await prisma.auditLog.deleteMany({
+        where: {
+          entity: "Survey",
+          entityId: { in: createdSurveyIds.map((id) => String(id)) },
+        },
+      });
+
+      await prisma.survey.deleteMany({
+        where: { id: { in: createdSurveyIds } },
+      });
+    }
+
+    if (createdStationIds.length > 0) {
+      await prisma.auditLog.deleteMany({
+        where: {
+          entity: "StationMaster",
+          entityId: { in: createdStationIds.map((id) => String(id)) },
+        },
+      });
+      await prisma.stationMaster.deleteMany({
+        where: { id: { in: createdStationIds } },
+      });
+    }
+
+    if (createdParameterIds.length > 0) {
+      await prisma.auditLog.deleteMany({
+        where: {
+          entity: "ParameterMaster",
+          entityId: { in: createdParameterIds.map((id) => String(id)) },
+        },
+      });
+      await prisma.parameterMaster.deleteMany({
+        where: { id: { in: createdParameterIds } },
+      });
+    }
+  });
+
+  async function createFullSurveyWithDatasetAndPhoto(
+    agent: ReturnType<typeof request.agent>,
+    code: string,
+    includePhoto = true,
+    includeDataset = true
+  ): Promise<number> {
+    const createRes = await agent.post("/api/surveys").send({
+      surveyCode: code,
+      title: `Uji Verifikasi & PDF (${code})`,
+      locationName: "Stasiun Meteorologi Kemayoran",
+      stationCode: "WMO-96745",
+      latitude: -6.155,
+      longitude: 106.84,
+      actualDeparture: "2026-04-01T08:00",
+      actualReturn: "2026-04-03T16:00",
+      teamSummary: "Johanes Kevin, S.Tr.Inst",
+      fieldNotes: "Pengujian alur PDF A4, pengajuan, revisi, dan pengesahan Admin.",
+    });
+    expect(createRes.status).toBe(201);
+    const surveyId = createRes.body.survey.id as number;
+    createdSurveyIds.push(surveyId);
+
+    if (includePhoto) {
+      const photoRes = await agent
+        .post(`/api/surveys/${surveyId}/photos`)
+        .attach("photos", TINY_PNG_BUFFER, {
+          filename: "dokumentasi-uji.png",
+          contentType: "image/png",
+        })
+        .field("captions", JSON.stringify(["Pemasangan sensor suhu lapangan"]));
+      expect(photoRes.status).toBe(201);
+    }
+
+    if (includeDataset) {
+      const csvContent = [
+        "timestamp,standard_value,sensor_value",
+        "2026-04-01T01:00:00Z,28.10,28.20",
+        "2026-04-01T01:05:00Z,28.50,28.55",
+        "2026-04-01T01:10:00Z,29.00,29.10",
+        "2026-04-01T01:15:00Z,29.40,29.35",
+        "2026-04-01T01:20:00Z,29.80,29.90",
+      ].join("\n");
+      const csvRes = await agent
+        .post(`/api/surveys/${surveyId}/datasets`)
+        .attach("file", Buffer.from(csvContent, "utf-8"), {
+          filename: "uji_suhu_fase5.csv",
+          contentType: "text/csv",
+        })
+        .field("parameterId", String(suhuParamId))
+        .field("instrumentName", "Vaisala HMP155 Test")
+        .field("standardName", "Standar Acuan Kalibrasi BMKG");
+      expect(csvRes.status).toBe(201);
+    }
+
+    return surveyId;
+  }
+
+  it("merender halaman Layar 6 (/surveys/SRV-2026-001/report) dengan komponen Survey/LaporanVerifikasi", async () => {
+    const res = await userAgent
+      .get("/surveys/SRV-2026-001/report")
+      .set("X-Inertia", "true");
+
+    expect(res.status).toBe(200);
+    expect(res.body.component).toBe("Survey/LaporanVerifikasi");
+    expect(res.body.props.activeSurvey.surveyCode).toBe("SRV-2026-001");
+    expect(res.body.props.activeSurvey.datasets.length).toBeGreaterThanOrEqual(2);
+    expect(res.body.props.stations.length).toBeGreaterThanOrEqual(1);
+    expect(res.body.props.parameters.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it(
+    "generate-pdf menjaga status DRAFT, menyimpan Laporan_<surveyCode>.pdf (%PDF), & download-pdf mengembalikan PDF valid",
+    { timeout: 45000 },
+    async () => {
+      const code = `TEST-F5-PDF-${suffix}`;
+      const surveyId = await createFullSurveyWithDatasetAndPhoto(
+        userAgent,
+        code,
+        true,
+        true
+      );
+
+      // Pastikan status awal adalah DRAFT sebelum generate-pdf
+      const beforeSurvey = await prisma.survey.findUniqueOrThrow({
+        where: { id: surveyId },
+      });
+      expect(beforeSurvey.status).toBe("DRAFT");
+
+      // Aksi Generate PDF TIDAK BOLEH mengubah DRAFT -> PROCESSED (Aturan Emas #3)
+      const genRes = await userAgent.post(`/api/surveys/${surveyId}/generate-pdf`);
+      expect(genRes.status).toBe(200);
+      expect(genRes.body.survey.status).toBe("DRAFT");
+      expect(genRes.body.reportPdfPath).toContain(`Laporan_${code}.pdf`);
+      expect(genRes.body.reportGeneratedAt).toBeTruthy();
+      createdReportUrls.push(genRes.body.reportPdfPath);
+
+      const expectedFile = path.join(
+        process.cwd(),
+        "storage",
+        "reports",
+        `Laporan_${code}.pdf`
+      );
+      expect(fs.existsSync(expectedFile)).toBe(true);
+      const diskBytes = await fs.promises.readFile(expectedFile);
+      expect(diskBytes.subarray(0, 4).toString("utf-8")).toBe("%PDF");
+
+      // Download endpoint mengembalikan application/pdf diawali %PDF
+      const dlRes = await userAgent.get(`/api/surveys/${code}/download-pdf`);
+      expect(dlRes.status).toBe(200);
+      expect(dlRes.headers["content-type"]).toContain("application/pdf");
+      expect(Buffer.from(dlRes.body).subarray(0, 4).toString("utf-8")).toBe(
+        "%PDF"
+      );
+
+      const auditPdf = await prisma.auditLog.findFirst({
+        where: {
+          entity: "Survey",
+          entityId: String(surveyId),
+          action: "GENERATE_PDF",
+        },
+      });
+      expect(auditPdf).not.toBeNull();
+    }
+  );
+
+  it(
+    "menegakkan pemisahan otorisasi (verifiedById != createdById -> HTTP 403), serta menolak verifikasi oleh role USER",
+    { timeout: 45000 },
+    async () => {
+      const code = `TEST-F5-SOD-${suffix}`;
+      // Admin Ahmad bertindak sebagai pembuat survei
+      const adminSurveyId = await createFullSurveyWithDatasetAndPhoto(
+        adminAgent,
+        code,
+        true,
+        true
+      );
+
+      const submitRes = await adminAgent.post(
+        `/api/surveys/${adminSurveyId}/submit-verification`
+      );
+      expect(submitRes.status).toBe(200);
+      expect(submitRes.body.survey.status).toBe("PROCESSED");
+
+      // Admin Ahmad mencoba memverifikasi laporannya sendiri -> wajib HTTP 403!
+      const selfVerifyRes = await adminAgent
+        .post(`/api/surveys/${adminSurveyId}/verify`)
+        .send({ verificationNote: "Mencoba self-verify" });
+      expect(selfVerifyRes.status).toBe(403);
+      expect(String(selfVerifyRes.body.message).toLowerCase()).toContain(
+        "pemisahan kewenangan"
+      );
+
+      // Pastikan status tetap PROCESSED dan verifiedById masih null
+      const checkSurvey = await prisma.survey.findUniqueOrThrow({
+        where: { id: adminSurveyId },
+      });
+      expect(checkSurvey.status).toBe("PROCESSED");
+      expect(checkSurvey.verifiedById).toBeNull();
+
+      // Akun role USER tidak boleh memverifikasi maupun meminta revisi (HTTP 403)
+      const userVerifyRes = await userAgent.post(
+        `/api/surveys/${adminSurveyId}/verify`
+      );
+      expect(userVerifyRes.status).toBe(403);
+
+      const userRevisionRes = await userAgent
+        .post(`/api/surveys/${adminSurveyId}/request-revision`)
+        .send({ revisionNote: "Coba revisi oleh user biasa" });
+      expect(userRevisionRes.status).toBe(403);
+    }
+  );
+
+  it(
+    "menjalankan siklus lengkap submit-verification -> request-revision -> REVISION->DRAFT -> verify (VERIFIED) -> terkunci 403",
+    { timeout: 45000 },
+    async () => {
+      const codeNoPhoto = `TEST-F5-NOPHOTO-${suffix}`;
+      const noPhotoSurveyId = await createFullSurveyWithDatasetAndPhoto(
+        userAgent,
+        codeNoPhoto,
+        false,
+        true
+      );
+
+      // Gagal mengajukan verifikasi jika foto < 1 (HTTP 400)
+      const failSubmitRes = await userAgent.post(
+        `/api/surveys/${noPhotoSurveyId}/submit-verification`
+      );
+      expect(failSubmitRes.status).toBe(400);
+
+      // Tambah 1 foto agar syarat lengkap (>=1 dataset & >=1 foto)
+      const addPhotoRes = await userAgent
+        .post(`/api/surveys/${noPhotoSurveyId}/photos`)
+        .attach("photos", TINY_PNG_BUFFER, {
+          filename: "foto-susulan.png",
+          contentType: "image/png",
+        })
+        .field("captions", JSON.stringify(["Foto kelengkapan pengajuan"]));
+      expect(addPhotoRes.status).toBe(201);
+
+      // Ajukan verifikasi -> PROCESSED + generate PDF
+      const submit1Res = await userAgent.post(
+        `/api/surveys/${noPhotoSurveyId}/submit-verification`
+      );
+      expect(submit1Res.status).toBe(200);
+      expect(submit1Res.body.survey.status).toBe("PROCESSED");
+      expect(submit1Res.body.reportPdfPath).toContain(
+        `Laporan_${codeNoPhoto}.pdf`
+      );
+      createdReportUrls.push(submit1Res.body.reportPdfPath);
+
+      // Tolak request-revision jika revisionNote < 5 karakter
+      const shortNoteRes = await adminAgent
+        .post(`/api/surveys/${noPhotoSurveyId}/request-revision`)
+        .send({ revisionNote: "kur" });
+      expect(shortNoteRes.status).toBe(400);
+
+      // Admin meminta revisi -> REVISION
+      const revRes = await adminAgent
+        .post(`/api/surveys/${noPhotoSurveyId}/request-revision`)
+        .send({
+          revisionNote: "Mohon lengkapi deskripsi kondisi cuaca lapangan pada catatan.",
+        });
+      expect(revRes.status).toBe(200);
+      expect(revRes.body.survey.status).toBe("REVISION");
+      expect(revRes.body.survey.revisionNote).toContain("deskripsi kondisi cuaca");
+
+      // Pelaksana mengedit survei berstatus REVISION -> otomatis kembali ke DRAFT
+      const editRes = await userAgent.put(`/api/surveys/${noPhotoSurveyId}`).send({
+        title: `Uji Verifikasi & PDF (${codeNoPhoto}) - Revisi`,
+        locationName: "Stasiun Meteorologi Kemayoran",
+        stationCode: "WMO-96745",
+        latitude: -6.155,
+        longitude: 106.84,
+        actualDeparture: "2026-04-01T08:00",
+        actualReturn: "2026-04-03T16:00",
+        teamSummary: "Johanes Kevin, S.Tr.Inst",
+        fieldNotes: "Catatan telah dilengkapi: cuaca cerah berawan, instalasi aman.",
+      });
+      expect(editRes.status).toBe(200);
+      expect(editRes.body.survey.status).toBe("DRAFT");
+
+      // Ajukan ulang verifikasi -> PROCESSED
+      const submit2Res = await userAgent.post(
+        `/api/surveys/${noPhotoSurveyId}/submit-verification`
+      );
+      expect(submit2Res.status).toBe(200);
+      expect(submit2Res.body.survey.status).toBe("PROCESSED");
+
+      // Admin Ahmad memverifikasi laporan buatan Kevin (berbeda ID!) -> VERIFIED & terkunci
+      const verifyRes = await adminAgent
+        .post(`/api/surveys/${noPhotoSurveyId}/verify`)
+        .send({ verificationNote: "Dokumen lengkap, metrik deskriptif telah ditinjau." });
+      expect(verifyRes.status).toBe(200);
+      expect(verifyRes.body.survey.status).toBe("VERIFIED");
+      expect(verifyRes.body.survey.createdById).toBe(userKevinId);
+      expect(verifyRes.body.survey.verifiedById).toBe(adminAhmadId);
+      expect(verifyRes.body.survey.verifiedAtWib).toContain("WIB");
+
+      // Mutasi setelah VERIFIED wajib ditolak HTTP 403
+      const editLockedRes = await userAgent
+        .put(`/api/surveys/${noPhotoSurveyId}`)
+        .send({
+          title: "Ubah Setelah Verified",
+          locationName: "Kemayoran",
+          latitude: -6.155,
+          longitude: 106.84,
+          actualDeparture: "2026-04-01T08:00",
+          actualReturn: "2026-04-03T16:00",
+          teamSummary: "Tim",
+        });
+      expect(editLockedRes.status).toBe(403);
+
+      const submitLockedRes = await userAgent.post(
+        `/api/surveys/${noPhotoSurveyId}/submit-verification`
+      );
+      expect(submitLockedRes.status).toBe(403);
+
+      const reviseLockedRes = await adminAgent
+        .post(`/api/surveys/${noPhotoSurveyId}/request-revision`)
+        .send({ revisionNote: "Coba revisi dokumen terkunci" });
+      expect(reviseLockedRes.status).toBe(403);
+
+      // Verifikasi jejak AuditLog untuk SUBMIT_VERIFICATION, REQUEST_REVISION, VERIFY_SURVEY
+      const surveyLogs = await prisma.auditLog.findMany({
+        where: { entity: "Survey", entityId: String(noPhotoSurveyId) },
+        select: { action: true },
+      });
+      const actions = surveyLogs.map((l) => l.action);
+      expect(actions).toContain("SUBMIT_VERIFICATION");
+      expect(actions).toContain("REQUEST_REVISION");
+      expect(actions).toContain("VERIFY_SURVEY");
+    }
+  );
+
+  it("melindungi CRUD Master Data (StationMaster & ParameterMaster) & AuditLog dengan RBAC ADMIN (USER -> 403)", async () => {
+    const testStationCode = `WMO-T${String(suffix).slice(-5)}`;
+    const testParamCode = `PARAM_TEST_${String(suffix).slice(-5)}`;
+
+    // USER boleh baca list master, tapi ditolak HTTP 403 untuk mutasi & audit logs
+    const userGetStations = await userAgent.get("/api/master/stations");
+    expect(userGetStations.status).toBe(200);
+
+    const userCreateStation = await userAgent
+      .post("/api/master/stations")
+      .send({
+        stationCode: testStationCode,
+        stationName: "Stasiun Uji RBAC",
+        latitude: -6.2,
+        longitude: 106.8,
+      });
+    expect(userCreateStation.status).toBe(403);
+
+    const userCreateParam = await userAgent
+      .post("/api/master/parameters")
+      .send({
+        parameterCode: testParamCode,
+        parameterName: "Parameter Uji",
+        unit: "lux",
+      });
+    expect(userCreateParam.status).toBe(403);
+
+    const userAuditRes = await userAgent.get("/api/audit-logs");
+    expect(userAuditRes.status).toBe(403);
+
+    // ADMIN CRUD StationMaster
+    const adminCreateStation = await adminAgent
+      .post("/api/master/stations")
+      .send({
+        stationCode: testStationCode,
+        stationName: "Stasiun Klimatologi Uji Fase 5",
+        latitude: -6.21,
+        longitude: 106.82,
+        address: "Jl. Pengujian BMKG No. 5",
+      });
+    expect(adminCreateStation.status).toBe(201);
+    const stationId = adminCreateStation.body.station.id as number;
+    createdStationIds.push(stationId);
+
+    const adminUpdateStation = await adminAgent
+      .put(`/api/master/stations/${stationId}`)
+      .send({
+        stationName: "Stasiun Klimatologi Uji (Updated)",
+        latitude: -6.22,
+        longitude: 106.83,
+      });
+    expect(adminUpdateStation.status).toBe(200);
+    expect(adminUpdateStation.body.station.stationName).toContain("(Updated)");
+
+    const adminDeleteStation = await adminAgent.delete(
+      `/api/master/stations/${stationId}`
+    );
+    expect(adminDeleteStation.status).toBe(200);
+
+    // ADMIN CRUD ParameterMaster
+    const adminCreateParam = await adminAgent
+      .post("/api/master/parameters")
+      .send({
+        parameterCode: testParamCode,
+        parameterName: "Intensitas Hujan",
+        unit: "mm/jam",
+        description: "Parameter uji CRUD Fase 5",
+      });
+    expect(adminCreateParam.status).toBe(201);
+    const paramId = adminCreateParam.body.parameter.id as number;
+    createdParameterIds.push(paramId);
+
+    const adminUpdateParam = await adminAgent
+      .put(`/api/master/parameters/${paramId}`)
+      .send({
+        parameterName: "Intensitas Hujan (Updated)",
+        unit: "mm/h",
+      });
+    expect(adminUpdateParam.status).toBe(200);
+    expect(adminUpdateParam.body.parameter.unit).toBe("mm/h");
+
+    const adminDeleteParam = await adminAgent.delete(
+      `/api/master/parameters/${paramId}`
+    );
+    expect(adminDeleteParam.status).toBe(200);
+
+    // ADMIN membaca AuditLog dengan relasi actor dan atWib
+    const adminAuditRes = await adminAgent.get("/api/audit-logs?limit=20");
+    expect(adminAuditRes.status).toBe(200);
+    expect(Array.isArray(adminAuditRes.body.auditLogs)).toBe(true);
+    expect(adminAuditRes.body.auditLogs.length).toBeGreaterThan(0);
+    expect(adminAuditRes.body.auditLogs[0].atWib).toContain("WIB");
+    expect(adminAuditRes.body.auditLogs[0].actor.nip).toBeTruthy();
+  });
+});

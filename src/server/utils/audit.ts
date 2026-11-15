@@ -18,8 +18,10 @@ export type AuditAction =
   | "REQUEST_REVISION"
   | "CREATE_STATION"
   | "UPDATE_STATION"
+  | "DELETE_STATION"
   | "CREATE_PARAMETER"
   | "UPDATE_PARAMETER"
+  | "DELETE_PARAMETER"
   | "USER_LOGIN"
   | "USER_LOGOUT"
   | (string & {});

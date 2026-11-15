@@ -4,7 +4,7 @@ import cors from "cors";
 import path from "path";
 import dotenv from "dotenv";
 import { inertiaMiddleware } from "./middlewares/inertia";
-import { requireAuth } from "./middlewares/auth";
+import { requireAdmin, requireAuth } from "./middlewares/auth";
 import {
   login,
   logout,
@@ -36,6 +36,23 @@ import {
   recomputeDataset,
   uploadSurveyDataset,
 } from "./controllers/datasetController";
+import {
+  generateSurveyPdfEndpoint,
+  requestSurveyRevision,
+  submitForVerification,
+  verifySurvey,
+} from "./controllers/verificationController";
+import {
+  createParameter,
+  createStation,
+  deleteParameter,
+  deleteStation,
+  listAuditLogs,
+  listParameters,
+  listStations,
+  updateParameter,
+  updateStation,
+} from "./controllers/masterController";
 
 dotenv.config();
 
@@ -156,6 +173,25 @@ export function createApp() {
   app.get("/api/surveys/:id/download-raw", requireAuth, downloadSurveyRawCsv);
   app.get("/api/surveys/:id/download-raw-all", requireAuth, downloadSurveyRawCsv);
   app.get("/api/surveys/:id/download-pdf", requireAuth, downloadSurveyPdf);
+
+  // API Generator PDF A4, Pengajuan Verifikasi, Verifikasi 1 Pintu, & Revisi (Fase 5)
+  app.post("/api/surveys/:id/generate-pdf", requireAuth, generateSurveyPdfEndpoint);
+  app.post("/api/surveys/:id/submit-verification", requireAuth, submitForVerification);
+  app.post("/api/surveys/:id/verify", requireAuth, requireAdmin, verifySurvey);
+  app.post("/api/surveys/:id/request-revision", requireAuth, requireAdmin, requestSurveyRevision);
+
+  // API Master Data (StationMaster & ParameterMaster) & Audit Log (Fase 5)
+  app.get("/api/master/stations", requireAuth, listStations);
+  app.post("/api/master/stations", requireAuth, requireAdmin, createStation);
+  app.put("/api/master/stations/:id", requireAuth, requireAdmin, updateStation);
+  app.delete("/api/master/stations/:id", requireAuth, requireAdmin, deleteStation);
+
+  app.get("/api/master/parameters", requireAuth, listParameters);
+  app.post("/api/master/parameters", requireAuth, requireAdmin, createParameter);
+  app.put("/api/master/parameters/:id", requireAuth, requireAdmin, updateParameter);
+  app.delete("/api/master/parameters/:id", requireAuth, requireAdmin, deleteParameter);
+
+  app.get("/api/audit-logs", requireAuth, requireAdmin, listAuditLogs);
 
   return app;
 }

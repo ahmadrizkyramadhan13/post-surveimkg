@@ -146,7 +146,9 @@ export function serializeSurvey(s: SurveyWithRelations) {
     fieldNotes: s.fieldNotes,
     status: s.status,
     pdfReportUrl: s.pdfReportUrl,
+    reportPdfPath: s.pdfReportUrl,
     pdfGeneratedAt: s.pdfGeneratedAt ? s.pdfGeneratedAt.toISOString() : null,
+    reportGeneratedAt: s.pdfGeneratedAt ? s.pdfGeneratedAt.toISOString() : null,
     pdfGeneratedAtWib: formatWibDateTime(s.pdfGeneratedAt),
     revisionNote: s.revisionNote,
     verificationNote: s.verificationNote,
@@ -304,6 +306,13 @@ export function resolveRawCsvDir(): string {
 }
 
 /**
+ * Mengembalikan direktori fisik penyimpanan Laporan PDF (`storage/reports`).
+ */
+export function resolveReportsDir(): string {
+  return path.resolve(resolveStorageRoot(), "reports");
+}
+
+/**
  * Menyelesaikan path file foto fisik secara aman dan mencegah path traversal
  * di luar direktori `storage/photos`.
  */
@@ -335,6 +344,25 @@ export function resolveSafeRawCsvFilePath(rawFileUrl: string): string | null {
   }
   const candidate = path.resolve(rawCsvDir, fileName);
   const relative = path.relative(rawCsvDir, candidate);
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    return null;
+  }
+  return candidate;
+}
+
+/**
+ * Menyelesaikan path berkas fisik Laporan PDF secara aman dan mencegah path traversal
+ * di luar direktori `storage/reports`.
+ */
+export function resolveSafeReportFilePath(pdfUrl: string): string | null {
+  const reportsDir = resolveReportsDir();
+  const normalized = pdfUrl.replace(/^\/?storage[\\/]reports[\\/]/i, "");
+  const fileName = path.basename(normalized);
+  if (!fileName || fileName === "." || fileName === "..") {
+    return null;
+  }
+  const candidate = path.resolve(reportsDir, fileName);
+  const relative = path.relative(reportsDir, candidate);
   if (relative.startsWith("..") || path.isAbsolute(relative)) {
     return null;
   }
