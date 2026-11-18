@@ -76,12 +76,14 @@ export async function listSurveysApi(req: Request, res: Response) {
   const statusFilter = typeof req.query.status === "string" ? req.query.status.toUpperCase() : "ALL";
   const search = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
   const stationCode = typeof req.query.stationCode === "string" ? req.query.stationCode.trim() : "";
+  const province = typeof req.query.province === "string" ? req.query.province.trim() : "";
   const parameterCode =
     typeof req.query.parameterCode === "string" ? req.query.parameterCode.trim() : "";
 
   const filtered = data.surveys.filter((s) => {
     if (statusFilter !== "ALL" && s.status !== statusFilter) return false;
     if (stationCode && stationCode !== "ALL" && s.stationCode !== stationCode) return false;
+    if (province && province !== "ALL" && s.province !== province) return false;
     if (
       parameterCode &&
       parameterCode !== "ALL" &&
@@ -93,6 +95,10 @@ export async function listSurveysApi(req: Request, res: Response) {
       const haystack = [
         s.surveyCode,
         s.title,
+        s.province || "",
+        s.city || "",
+        s.district || "",
+        s.locationDetail || "",
         s.locationName,
         s.stationCode || "",
         s.teamSummary,

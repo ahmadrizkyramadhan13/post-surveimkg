@@ -101,7 +101,25 @@ export function formatCsvTimestampToWib(rawValue: unknown): string {
   }
 }
 
-function splitCsvLine(line: string): string[] {
+function detectDelimiter(headerLine: string): string {
+  const candidates = [",", ";", "\t"] as const;
+  for (const sep of candidates) {
+    const cols = splitDelimitedLine(headerLine, sep).map((h) =>
+      h.replace(/^["']|["']$/g, "").trim()
+    );
+    if (REQUIRED_COLUMNS.every((reqCol) => cols.includes(reqCol))) {
+      return sep;
+    }
+  }
+  const counts = candidates.map((sep) => ({
+    sep,
+    count: headerLine.split(sep).length - 1,
+  }));
+  counts.sort((a, b) => b.count - a.count);
+  return counts[0].count > 0 ? counts[0].sep : ",";
+}
+
+function splitDelimitedLine(line: string, delimiter = ","): string[] {
   const result: string[] = [];
   let current = "";
   let inQuotes = false;
@@ -115,7 +133,7 @@ function splitCsvLine(line: string): string[] {
       } else {
         inQuotes = !inQuotes;
       }
-    } else if (ch === "," && !inQuotes) {
+    } else if (ch === delimiter && !inQuotes) {
       result.push(current.trim());
       current = "";
     } else {
@@ -133,11 +151,11 @@ function splitCsvLine(line: string): string[] {
  */
 export function computeCsvTelemetryLocal(rawBuffer: Buffer): TelemetryAnalysisResult {
   if (!rawBuffer || rawBuffer.length === 0) {
-    throw new CsvValidationError("Berkas CSV kosong atau tidak memiliki isi data.");
+    throw new CsvValidationError("Berkas dataset kosong atau tidak memiliki isi data.");
   }
 
   if (rawBuffer.length > MAX_CSV_SIZE_BYTES) {
-    throw new CsvValidationError("Ukuran berkas CSV melebihi batas maksimal 20 MB.");
+    throw new CsvValidationError("Ukuran berkas dataset melebihi batas maksimal 20 MB.");
   }
 
   const textContent = rawBuffer
@@ -146,7 +164,7 @@ export function computeCsvTelemetryLocal(rawBuffer: Buffer): TelemetryAnalysisRe
     .trim();
 
   if (!textContent) {
-    throw new CsvValidationError("Berkas CSV kosong atau tidak memiliki isi data.");
+    throw new CsvValidationError("Berkas dataset kosong atau tidak memiliki isi data.");
   }
 
   const rawLines = textContent
@@ -155,17 +173,20 @@ export function computeCsvTelemetryLocal(rawBuffer: Buffer): TelemetryAnalysisRe
     .filter((l) => l.length > 0);
 
   if (rawLines.length === 0) {
-    throw new CsvValidationError("Berkas CSV tidak memiliki baris header.");
+    throw new CsvValidationError("Berkas dataset tidak memiliki baris header.");
   }
 
-  const headers = splitCsvLine(rawLines[0]).map((h) => h.replace(/^["']|["']$/g, "").trim());
+  const delimiter = detectDelimiter(rawLines[0]);
+  const headers = splitDelimitedLine(rawLines[0], delimiter).map((h) =>
+    h.replace(/^["']|["']$/g, "").trim()
+  );
   const missingCols = REQUIRED_COLUMNS.filter((col) => !headers.includes(col));
 
   if (missingCols.length > 0) {
     throw new CsvValidationError(
-      `Kontrak kolom CSV tidak sesuai. Kolom wajib tidak ditemukan: ${missingCols.join(
+      `Kontrak kolom CSV/TXT tidak sesuai. Kolom wajib tidak ditemukan: ${missingCols.join(
         ", "
-      )}. Header CSV wajib memuat: timestamp, standard_value, sensor_value.`
+      )}. Header wajib memuat: timestamp, standard_value, sensor_value.`
     );
   }
 
@@ -178,7 +199,7 @@ export function computeCsvTelemetryLocal(rawBuffer: Buffer): TelemetryAnalysisRe
 
   if (totalDataRows < MIN_VALID_ROWS) {
     throw new CsvValidationError(
-      `Jumlah baris data pada CSV (${totalDataRows} baris) kurang dari batas minimum (minimal ${MIN_VALID_ROWS} baris valid diperlukan).`
+      `Jumlah baris data pada berkas (${totalDataRows} baris) kurang dari batas minimum (minimal ${MIN_VALID_ROWS} baris valid diperlukan).`
     );
   }
 
@@ -193,7 +214,7 @@ export function computeCsvTelemetryLocal(rawBuffer: Buffer): TelemetryAnalysisRe
   const invalidTokenSet = new Set(["", "na", "n/a", "null", "nan", "none", "-"]);
 
   for (const line of dataLines) {
-    const cols = splitCsvLine(line);
+    const cols = splitDelimitedLine(line, delimiter);
     const rawTs = (cols[tsIdx] ?? "").replace(/^["']|["']$/g, "").trim();
     const rawStd = (cols[stdIdx] ?? "").replace(/^["']|["']$/g, "").trim();
     const rawSen = (cols[senIdx] ?? "").replace(/^["']|["']$/g, "").trim();

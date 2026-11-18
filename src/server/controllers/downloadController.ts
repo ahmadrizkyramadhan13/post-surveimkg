@@ -12,7 +12,8 @@ import {
   serializeSurvey,
 } from "../services/surveyService";
 import {
-  buildStandardReportFileName,
+  buildReportFileName,
+  normalizeReportType,
   renderSurveyPdfFile,
 } from "../services/pdfService";
 
@@ -54,7 +55,11 @@ export async function downloadDatasetCsv(req: Request, res: Response) {
       });
     }
 
-    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    const isTxt = path.extname(dataset.originalFileName).toLowerCase() === ".txt";
+    res.setHeader(
+      "Content-Type",
+      isTxt ? "text/plain; charset=utf-8" : "text/csv; charset=utf-8"
+    );
     res.setHeader(
       "Content-Disposition",
       `attachment; filename="${path.basename(dataset.originalFileName)}"`
@@ -121,13 +126,23 @@ export async function downloadSurveyRawCsv(req: Request, res: Response) {
 }
 
 /**
- * GET /api/surveys/:id/download-pdf
+ * GET /api/surveys/:id/download-pdf?type=pelaksanaan|teknis|lengkap
  * Mengunduh berkas Laporan Survei (.PDF) dari `storage/reports/`.
+ * Mendukung 2 jenis terpisah (`pelaksanaan` dan `teknis`) maupun `lengkap` (default).
  * Apabila berkas fisik belum tersedia di disk, men-generate PDF secara otomatis
  * menggunakan `pdfService` (Puppeteer A4 dengan fallback `%PDF-1.4`).
  */
 export async function downloadSurveyPdf(req: Request, res: Response) {
   try {
+    const rawType = typeof req.query.type === "string" ? req.query.type.trim().toLowerCase() : "";
+    if (rawType && !["pelaksanaan", "teknis", "lengkap"].includes(rawType)) {
+      return res.status(400).json({
+        error: "ValidationError",
+        message: "Parameter type PDF tidak valid. Gunakan pelaksanaan, teknis, atau lengkap.",
+      });
+    }
+
+    const reportType = normalizeReportType(rawType);
     const survey = await findSurveyByIdOrCode(String(req.params.id));
     if (!survey) {
       return res.status(404).json({ error: "NotFound", message: "Data survei tidak ditemukan." });
@@ -136,11 +151,12 @@ export async function downloadSurveyPdf(req: Request, res: Response) {
     const reportsDir = resolveReportsDir();
     await fs.promises.mkdir(reportsDir, { recursive: true });
 
-    const standardFileName = buildStandardReportFileName(survey.surveyCode);
-    const dbSafePath = survey.pdfReportUrl
-      ? resolveSafeReportFilePath(survey.pdfReportUrl)
-      : null;
-    const defaultSafePath = path.resolve(reportsDir, standardFileName);
+    const targetFileName = buildReportFileName(survey.surveyCode, reportType);
+    const dbSafePath =
+      reportType === "lengkap" && survey.pdfReportUrl
+        ? resolveSafeReportFilePath(survey.pdfReportUrl)
+        : null;
+    const defaultSafePath = path.resolve(reportsDir, targetFileName);
 
     const filePath =
       dbSafePath && fs.existsSync(dbSafePath)
@@ -149,9 +165,21 @@ export async function downloadSurveyPdf(req: Request, res: Response) {
         ? defaultSafePath
         : dbSafePath || defaultSafePath;
 
-    if (!fs.existsSync(filePath)) {
+    let shouldRender = !fs.existsSync(filePath);
+    if (!shouldRender && survey.status !== "VERIFIED") {
+      try {
+        const stat = await fs.promises.stat(filePath);
+        if (stat.mtimeMs < survey.updatedAt.getTime()) {
+          shouldRender = true;
+        }
+      } catch {
+        shouldRender = true;
+      }
+    }
+
+    if (shouldRender) {
       const serialized = serializeSurvey(survey);
-      await renderSurveyPdfFile(serialized, filePath);
+      await renderSurveyPdfFile(serialized, filePath, reportType);
     }
 
     res.setHeader("Content-Type", "application/pdf");

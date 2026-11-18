@@ -65,8 +65,12 @@ model Survey {
   id                Int           @id @default(autoincrement())
   surveyCode        String        @unique // Atribut jembatan bersama Pra-Survei (contoh: SRV-2026-001)
   title             String
-  locationName      String        // Nama lokasi/stasiun pelaksanaan survei
-  stationCode       String?       // Opsional: Kode WMO / Stasiun referensi (mis. WMO-96745)
+  province          String?       // Provinsi lokasi pelaksanaan survei
+  city              String?       // Kota / Kabupaten lokasi pelaksanaan survei
+  district          String?       // Kecamatan lokasi pelaksanaan survei
+  locationDetail    String?       @db.Text // Keterangan / rincian lokasi lapangan
+  locationName      String        // Gabungan rapi lokasi pelaksanaan survei
+  stationCode       String?       // Opsional: Kode WMO / Stasiun referensi (kompatibilitas lama)
   latitude          Float         // WGS-84 Latitude
   longitude         Float         // WGS-84 Longitude
   plannedDeparture  DateTime?     // Opsional: Referensi tanggal rencana berangkat dari Pra-Survei (UTC)
@@ -74,15 +78,15 @@ model Survey {
   actualDeparture   DateTime      // Wajib: Waktu berangkat aktual (disimpan UTC, tampil WIB)
   actualReturn      DateTime      // Wajib: Waktu kembali aktual (disimpan UTC, tampil WIB)
   durationDays      Int           // Dihitung otomatis di server: (DATE(actualReturn) - DATE(actualDeparture)) + 1
-  teamSummary       String        @db.Text // Ringkasan ketua & anggota tim pelaksana
+  teamSummary       String        @db.Text // Ringkasan ketua & anggota tim pelaksana (internal NIP / eksternal Instansi)
   fieldNotes        String?       @db.Text // Catatan kegiatan & narasi histori survei
   status            SurveyStatus  @default(DRAFT)
   pdfReportUrl      String?       // Path file PDF laporan hasil generate
   pdfGeneratedAt    DateTime?
-  revisionNote      String?       @db.Text // Catatan koreksi dari Admin jika status = REVISION
-  verificationNote  String?       @db.Text // Catatan pengesahan dari Admin jika status = VERIFIED
+  revisionNote      String?       @db.Text // Catatan koreksi jika status = REVISION
+  verificationNote  String?       @db.Text // Catatan pengesahan saat status = VERIFIED
   createdById       Int
-  verifiedById      Int?          // Wajib berlaku aturan di server: verifiedById != createdById
+  verifiedById      Int?          // ID pelaksana/pejabat pengesah laporan (mendukung self-publish 1 aktor)
   verifiedAt        DateTime?
   createdBy         User          @relation("SurveyCreator", fields: [createdById], references: [id])
   verifiedBy        User?         @relation("SurveyVerifier", fields: [verifiedById], references: [id])
@@ -93,7 +97,29 @@ model Survey {
 
   @@index([status])
   @@index([stationCode])
+  @@index([province])
   @@index([actualDeparture, actualReturn])
+}
+
+model PreSurveyTicket {
+  id               Int       @id @default(autoincrement())
+  ticketCode       String    @unique // Kode tiket Pra-Survei (mis. TIK-2026-004 / SRV-2026-001)
+  title            String
+  province         String?
+  city             String?
+  district         String?
+  locationDetail   String?   @db.Text
+  locationName     String
+  latitude         Float
+  longitude        Float
+  plannedDeparture DateTime?
+  plannedReturn    DateTime?
+  personnelJson    Json?     // Array { name, nip, institution, roleInTeam } tanpa batas maksimal 10 orang
+  source           String    @default("sync")
+  syncedAt         DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([ticketCode])
 }
 
 model SurveyPhoto {

@@ -76,9 +76,11 @@ export default function DashboardIndex({
       if (statusFilter !== "ALL" && s.status !== statusFilter) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const text = `${s.surveyCode} ${s.title} ${s.locationName} ${
-          s.stationCode || ""
-        } ${s.teamSummary}`.toLowerCase();
+        const text = `${s.surveyCode} ${s.title} ${s.province || ""} ${
+          s.city || ""
+        } ${s.district || ""} ${s.locationDetail || ""} ${s.locationName} ${
+          s.teamSummary
+        }`.toLowerCase();
         if (!text.includes(q)) return false;
       }
       return true;
@@ -135,7 +137,7 @@ export default function DashboardIndex({
           <div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
             <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:9999px;padding:2px 8px;margin-bottom:4px;box-shadow:0 2px 6px rgba(0,0,0,0.12);white-space:nowrap;font-size:10px;font-weight:700;color:#1e293b;display:flex;align-items:center;gap:4px;">
               <span style="width:6px;height:6px;border-radius:9999px;background:${badge.pinColor};display:inline-block;"></span>
-              <span>${survey.stationCode || survey.surveyCode}</span>
+              <span>${survey.surveyCode}</span>
             </div>
             <div style="width:${isSelected ? 34 : 28}px;height:${
           isSelected ? 34 : 28
@@ -206,8 +208,11 @@ export default function DashboardIndex({
     window.location.href = `/api/surveys/${survey.id}/download-raw`;
   };
 
-  const handleDownloadPdfClick = (survey: SurveyItem) => {
-    window.location.href = `/api/surveys/${survey.id}/download-pdf`;
+  const handleDownloadPdfClick = (
+    survey: SurveyItem,
+    type: "pelaksanaan" | "teknis" = "pelaksanaan"
+  ) => {
+    window.location.href = `/api/surveys/${survey.id}/download-pdf?type=${type}`;
   };
 
   const handleOpenDetail = (survey: SurveyItem) => {
@@ -608,7 +613,7 @@ export default function DashboardIndex({
                         </span>
                       </div>
                       <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-mono font-bold shrink-0">
-                        {selectedSurvey.stationCode || selectedSurvey.surveyCode}
+                        {selectedSurvey.province || selectedSurvey.surveyCode}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-600 font-medium mt-1.5 leading-snug">
@@ -732,10 +737,10 @@ export default function DashboardIndex({
                     </span>
                     <div>
                       <p className="text-xs font-semibold text-slate-900 leading-tight">
-                        Verifikasi Admin Unit
+                        Pengesahan Laporan Selesai (1 Pintu)
                       </p>
                       <p className="text-[11px] text-slate-500 leading-snug mt-0.5">
-                        Aturan pemisahan: verifiedById != createdById.
+                        Pelaksana langsung menyimpan &amp; mengesahkan laporan.
                       </p>
                     </div>
                   </li>
@@ -862,7 +867,7 @@ export default function DashboardIndex({
                 <thead>
                   <tr className="bg-[#F4F5F7] text-slate-500 text-[10px] font-bold uppercase tracking-wider">
                     <th className="py-3.5 px-5">Kode Survei &amp; Judul</th>
-                    <th className="py-3.5 px-4">Lokasi &amp; Stasiun</th>
+                    <th className="py-3.5 px-4">Wilayah &amp; Lokasi</th>
                     <th className="py-3.5 px-4">
                       Tanggal Berangkat Aktual (WIB)
                     </th>
@@ -925,8 +930,8 @@ export default function DashboardIndex({
                               <span className="font-semibold text-slate-900">
                                 {s.locationName}
                               </span>
-                              <span className="text-[11px] font-mono text-slate-500">
-                                {s.stationCode || "-"}
+                              <span className="text-[11px] text-slate-500">
+                                {[s.city, s.province].filter(Boolean).join(", ") || "-"}
                               </span>
                               <span className="text-[10px] text-slate-400">
                                 Lat: {s.latitude.toFixed(4)}, Lon:{" "}
@@ -984,28 +989,43 @@ export default function DashboardIndex({
                             </span>
                           </td>
                           <td className="py-4 px-5 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
+                            <div className="flex items-center justify-end gap-1.5 flex-wrap">
                               <button
                                 type="button"
                                 onClick={() => handleDownloadRawClick(s)}
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-colors"
-                                title="Unduh Raw Data CSV"
+                                title="Unduh Raw Data (.csv / .txt)"
                               >
                                 <span className="material-symbols-outlined text-[15px]">
                                   table_view
                                 </span>
-                                <span>Raw CSV</span>
+                                <span>Raw Data</span>
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDownloadPdfClick(s)}
+                                onClick={() =>
+                                  handleDownloadPdfClick(s, "pelaksanaan")
+                                }
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-colors"
-                                title="Unduh Laporan PDF"
+                                title="Unduh Laporan Pelaksanaan (.PDF)"
                               >
-                                <span className="material-symbols-outlined text-[15px] text-rose-600">
+                                <span className="material-symbols-outlined text-[15px] text-indigo-600">
                                   picture_as_pdf
                                 </span>
-                                <span>Laporan PDF</span>
+                                <span>PDF Pelaksanaan</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleDownloadPdfClick(s, "teknis")
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-colors"
+                                title="Unduh Laporan Teknis & Analisis (.PDF)"
+                              >
+                                <span className="material-symbols-outlined text-[15px] text-emerald-600">
+                                  analytics
+                                </span>
+                                <span>PDF Teknis</span>
                               </button>
                               <button
                                 type="button"

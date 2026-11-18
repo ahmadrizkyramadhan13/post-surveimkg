@@ -110,19 +110,44 @@ def build_error_response(message: str, status_code: int = 400) -> JSONResponse:
     )
 
 
+def detect_tabular_delimiter(text_content: str) -> str:
+    """
+    Mendeteksi pemisah kolom (',' / ';' / '\\t') untuk berkas .csv dan .txt.
+    """
+    first_line = ""
+    for line in text_content.splitlines():
+        stripped = line.strip()
+        if stripped:
+            first_line = stripped
+            break
+
+    if not first_line:
+        return ","
+
+    candidates = (",", ";", "\t")
+    for sep in candidates:
+        parts = [p.strip().strip('"').strip("'") for p in first_line.split(sep)]
+        if all(col in parts for col in REQUIRED_COLUMNS):
+            return sep
+
+    best_sep = max(candidates, key=lambda s: first_line.count(s))
+    return best_sep if first_line.count(best_sep) > 0 else ","
+
+
 def analyze_csv_bytes(
     raw_bytes: bytes,
     metadata: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
-    Memvalidasi kontrak CSV dan menghitung statistik deskriptif (Pearson r, MAE, RMSE,
-    Bland-Altman Mean Bias & LoA) beserta chartPayload tanpa klaim otomatis Lulus/Gagal.
+    Memvalidasi kontrak CSV/TXT (delimiter koma, titik koma, maupun tab) dan menghitung
+    statistik deskriptif (Pearson r, MAE, RMSE, Bland-Altman Mean Bias & LoA) beserta chartPayload
+    tanpa klaim otomatis Lulus/Gagal.
     """
     if not raw_bytes or len(raw_bytes.strip()) == 0:
-        raise ValueError("Berkas CSV kosong atau tidak memiliki isi data.")
+        raise ValueError("Berkas CSV/TXT kosong atau tidak memiliki isi data.")
 
     if len(raw_bytes) > MAX_CSV_SIZE_BYTES:
-        raise ValueError("Ukuran berkas CSV melebihi batas maksimal 20 MB.")
+        raise ValueError("Ukuran berkas dataset melebihi batas maksimal 20 MB.")
 
     try:
         text_content = raw_bytes.decode("utf-8-sig")
@@ -130,27 +155,30 @@ def analyze_csv_bytes(
         try:
             text_content = raw_bytes.decode("latin-1")
         except Exception as exc:
-            raise ValueError("Enkoding berkas CSV tidak dapat dibaca (gunakan UTF-8).") from exc
+            raise ValueError("Enkoding berkas dataset tidak dapat dibaca (gunakan UTF-8).") from exc
+
+    delimiter = detect_tabular_delimiter(text_content)
 
     try:
         df = pd.read_csv(
             io.StringIO(text_content),
+            sep=delimiter,
             dtype=str,
             keep_default_na=True,
             na_values=["", "NA", "N/A", "null", "NULL", "NaN", "nan", "-"],
         )
     except Exception as exc:
-        raise ValueError(f"Format berkas CSV tidak valid atau rusak: {exc}") from exc
+        raise ValueError(f"Format berkas CSV/TXT tidak valid atau rusak: {exc}") from exc
 
-    # Normalisasi nama kolom (trim spasi)
-    df.columns = [str(col).strip() for col in df.columns]
+    # Normalisasi nama kolom (trim spasi & tanda kutip)
+    df.columns = [str(col).strip().strip('"').strip("'") for col in df.columns]
 
     missing_cols = [col for col in REQUIRED_COLUMNS if col not in df.columns]
     if missing_cols:
         missing_str = ", ".join(missing_cols)
         raise ValueError(
-            f"Kontrak kolom CSV tidak sesuai. Kolom wajib tidak ditemukan: {missing_str}. "
-            f"Header CSV wajib memuat: timestamp, standard_value, sensor_value."
+            f"Kontrak kolom CSV/TXT tidak sesuai. Kolom wajib tidak ditemukan: {missing_str}. "
+            f"Header wajib memuat: timestamp, standard_value, sensor_value (pemisah ',', ';', atau tab)."
         )
 
     total_rows = int(len(df))

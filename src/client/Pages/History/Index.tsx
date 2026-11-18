@@ -6,9 +6,11 @@ import type {
   KpiCounts,
   ParameterItem,
   PhotoItem,
+  ReportType,
   StationItem,
   SurveyItem,
 } from "../../types";
+import { INDONESIA_PROVINCES } from "../../utils/indonesiaProvinces";
 
 interface HistoryProps {
   surveys: SurveyItem[];
@@ -67,12 +69,11 @@ function createStationSvgCover(title: string, code: string, index = 0): string {
 
 export default function HistoryIndex({
   surveys = [],
-  stations = [],
   parameters = [],
   archiveStats,
 }: HistoryProps) {
   const [keyword, setKeyword] = useState<string>("");
-  const [stationFilter, setStationFilter] = useState<string>("ALL");
+  const [provinceFilter, setProvinceFilter] = useState<string>("ALL");
   const [parameterFilter, setParameterFilter] = useState<string>("ALL");
   const [verifiedOnly, setVerifiedOnly] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
@@ -86,7 +87,7 @@ export default function HistoryIndex({
   const filteredSurveys = useMemo(() => {
     return surveys.filter((s) => {
       if (verifiedOnly && s.status !== "VERIFIED") return false;
-      if (stationFilter !== "ALL" && s.stationCode !== stationFilter)
+      if (provinceFilter !== "ALL" && s.province !== provinceFilter)
         return false;
       if (
         parameterFilter !== "ALL" &&
@@ -96,14 +97,16 @@ export default function HistoryIndex({
       }
       if (keyword.trim()) {
         const q = keyword.toLowerCase();
-        const haystack = `${s.surveyCode} ${s.title} ${s.locationName} ${
-          s.stationCode || ""
-        } ${s.teamSummary} ${s.fieldNotes || ""}`.toLowerCase();
+        const haystack = `${s.surveyCode} ${s.title} ${s.province || ""} ${
+          s.city || ""
+        } ${s.district || ""} ${s.locationDetail || ""} ${s.locationName} ${
+          s.teamSummary
+        } ${s.fieldNotes || ""}`.toLowerCase();
         if (!haystack.includes(q)) return false;
       }
       return true;
     });
-  }, [surveys, verifiedOnly, stationFilter, parameterFilter, keyword]);
+  }, [surveys, verifiedOnly, provinceFilter, parameterFilter, keyword]);
 
   const handleDownloadRaw = (survey: SurveyItem) => {
     if (survey.datasets.length > 1) {
@@ -113,8 +116,8 @@ export default function HistoryIndex({
     window.location.href = `/api/surveys/${survey.id}/download-raw`;
   };
 
-  const handleDownloadPdf = (survey: SurveyItem) => {
-    window.location.href = `/api/surveys/${survey.id}/download-pdf`;
+  const handleDownloadPdf = (survey: SurveyItem, type: ReportType) => {
+    window.location.href = `/api/surveys/${survey.id}/download-pdf?type=${type}`;
   };
 
   return (
@@ -203,17 +206,18 @@ export default function HistoryIndex({
 
             {/* Filter Controls */}
             <div className="flex flex-wrap items-center gap-2">
-              {/* Filter Stasiun */}
+              {/* Filter Provinsi */}
               <div className="relative">
                 <select
-                  value={stationFilter}
-                  onChange={(e) => setStationFilter(e.target.value)}
+                  aria-label="Filter Provinsi"
+                  value={provinceFilter}
+                  onChange={(e) => setProvinceFilter(e.target.value)}
                   className="appearance-none pl-3.5 pr-8 py-2 rounded-full bg-[#F4F5F7] hover:bg-slate-200/60 text-slate-800 text-xs font-semibold border border-slate-200 outline-none cursor-pointer"
                 >
-                  <option value="ALL">Semua Stasiun / Lokasi</option>
-                  {stations.map((st) => (
-                    <option key={st.id} value={st.stationCode}>
-                      {st.stationCode} — {st.stationName}
+                  <option value="ALL">Semua Provinsi</option>
+                  {INDONESIA_PROVINCES.map((prov) => (
+                    <option key={prov} value={prov}>
+                      {prov}
                     </option>
                   ))}
                 </select>
@@ -222,14 +226,15 @@ export default function HistoryIndex({
                 </span>
               </div>
 
-              {/* Filter Parameter */}
+              {/* Filter Alat / Sistem Sensor */}
               <div className="relative">
                 <select
+                  aria-label="Filter Alat / Sensor"
                   value={parameterFilter}
                   onChange={(e) => setParameterFilter(e.target.value)}
                   className="appearance-none pl-3.5 pr-8 py-2 rounded-full bg-[#F4F5F7] hover:bg-slate-200/60 text-slate-800 text-xs font-semibold border border-slate-200 outline-none cursor-pointer"
                 >
-                  <option value="ALL">Semua Parameter Cuaca</option>
+                  <option value="ALL">Semua Alat / Sensor</option>
                   {parameters.map((p) => (
                     <option key={p.id} value={p.parameterCode}>
                       {p.parameterName} ({p.unit})
@@ -307,7 +312,7 @@ export default function HistoryIndex({
               type="button"
               onClick={() => {
                 setKeyword("");
-                setStationFilter("ALL");
+                setProvinceFilter("ALL");
                 setParameterFilter("ALL");
                 setVerifiedOnly(false);
               }}
@@ -367,9 +372,9 @@ export default function HistoryIndex({
                           {survey.longitude.toFixed(4)}
                         </span>
                       </div>
-                      {survey.stationCode && (
+                      {survey.province && (
                         <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#4F46E5] text-[10px] font-bold tracking-wider">
-                          {survey.stationCode}
+                          {survey.province}
                         </span>
                       )}
                     </div>
@@ -555,26 +560,38 @@ export default function HistoryIndex({
                     )}
 
                     {/* Card Footer Action Buttons */}
-                    <div className="mt-auto pt-5 flex flex-col sm:flex-row items-stretch gap-2.5">
+                    <div className="mt-auto pt-5 flex flex-col gap-2">
+                      <div className="flex flex-col sm:flex-row items-stretch gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadPdf(survey, "pelaksanaan")}
+                          className="flex-1 py-2.5 px-3.5 rounded-full bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-[0_4px_12px_rgba(79,70,229,0.25)] transition-all"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">
+                            picture_as_pdf
+                          </span>
+                          <span>Laporan Pelaksanaan (.PDF)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadPdf(survey, "teknis")}
+                          className="flex-1 py-2.5 px-3.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">
+                            analytics
+                          </span>
+                          <span>Laporan Teknis (.PDF)</span>
+                        </button>
+                      </div>
                       <button
                         type="button"
                         onClick={() => handleDownloadRaw(survey)}
-                        className="flex-1 py-2.5 px-4 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+                        className="w-full py-2 px-4 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
                       >
-                        <span className="material-symbols-outlined text-[17px] text-slate-600">
+                        <span className="material-symbols-outlined text-[16px] text-slate-600">
                           table_view
                         </span>
-                        <span>Unduh Raw CSV (SHA-256)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadPdf(survey)}
-                        className="flex-1 py-2.5 px-4 rounded-full bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-[0_4px_12px_rgba(79,70,229,0.25)] transition-all"
-                      >
-                        <span className="material-symbols-outlined text-[17px]">
-                          picture_as_pdf
-                        </span>
-                        <span>Unduh Laporan PDF Resmi</span>
+                        <span>Unduh Raw Data (.CSV/.TXT • SHA-256)</span>
                       </button>
                     </div>
                   </div>
@@ -589,7 +606,7 @@ export default function HistoryIndex({
               <thead>
                 <tr className="bg-[#F4F5F7] text-slate-500 text-[10px] font-bold uppercase tracking-wider">
                   <th className="py-3.5 px-5">Kode &amp; Judul</th>
-                  <th className="py-3.5 px-4">Lokasi &amp; Stasiun</th>
+                  <th className="py-3.5 px-4">Wilayah &amp; Rincian Lokasi</th>
                   <th className="py-3.5 px-4">Jadwal Aktual (WIB)</th>
                   <th className="py-3.5 px-4">Status</th>
                   <th className="py-3.5 px-5 text-right">Unduhan</th>
@@ -610,8 +627,8 @@ export default function HistoryIndex({
                       <div className="font-semibold text-slate-900">
                         {s.locationName}
                       </div>
-                      <div className="text-[11px] font-mono text-slate-500">
-                        {s.stationCode || "-"}
+                      <div className="text-[11px] text-slate-500">
+                        {[s.city, s.province].filter(Boolean).join(", ") || "-"}
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
@@ -628,20 +645,27 @@ export default function HistoryIndex({
                       </span>
                     </td>
                     <td className="py-3.5 px-5 text-right">
-                      <div className="inline-flex gap-2">
+                      <div className="inline-flex flex-wrap justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => handleDownloadRaw(s)}
                           className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold"
                         >
-                          Raw CSV (SHA-256)
+                          Raw Data
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDownloadPdf(s)}
+                          onClick={() => handleDownloadPdf(s, "pelaksanaan")}
                           className="px-3 py-1.5 rounded-full bg-[#4F46E5] text-white text-[11px] font-semibold"
                         >
-                          Laporan PDF Resmi
+                          PDF Pelaksanaan
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadPdf(s, "teknis")}
+                          className="px-3 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-semibold"
+                        >
+                          PDF Teknis
                         </button>
                       </div>
                     </td>

@@ -32,18 +32,26 @@ interface OlahDataPythonProps {
 
 function getParameterIcon(paramCode: string): string {
   switch (paramCode.toUpperCase()) {
-    case "SUHU_UDARA":
-      return "thermostat";
+    case "AWS":
+      return "wb_sunny";
+    case "ADCP":
+      return "waves";
+    case "RADIOSONDE":
+      return "flight_takeoff";
+    case "BAROMETER_DIGITAL":
     case "TEKANAN":
       return "speed";
-    case "KELEMBABAN":
-      return "water_drop";
+    case "ANEMOMETER_ULTRASONIK":
     case "KECEPATAN_ANGIN":
       return "air";
+    case "SUHU_UDARA":
+      return "thermostat";
+    case "KELEMBABAN":
+      return "water_drop";
     case "RADIASI_SURYA":
       return "wb_sunny";
     default:
-      return "monitoring";
+      return "sensors";
   }
 }
 
@@ -172,9 +180,10 @@ export default function OlahDataPython({
     if (!fileList || fileList.length === 0 || isLocked) return;
     setErrorMessage(null);
     const file = fileList[0];
-    if (!file.name.toLowerCase().endsWith(".csv")) {
+    const lowerName = file.name.toLowerCase();
+    if (!lowerName.endsWith(".csv") && !lowerName.endsWith(".txt")) {
       setErrorMessage(
-        `Berkas "${file.name}" ditolak. Wajib memilih berkas berformat .csv.`
+        `Berkas "${file.name}" ditolak. Wajib memilih berkas berformat .csv atau .txt.`
       );
       return;
     }
@@ -196,7 +205,7 @@ export default function OlahDataPython({
 
     if (!selectedCsvFile) {
       setErrorMessage(
-        "Silakan pilih berkas Raw Data (.csv) terlebih dahulu sebelum memproses statistik."
+        "Silakan pilih berkas Raw Data (.csv / .txt) terlebih dahulu sebelum memproses statistik."
       );
       return;
     }
@@ -610,12 +619,12 @@ export default function OlahDataPython({
               <span className="material-symbols-outlined text-[18px]">
                 {showUploadPanel ? "expand_less" : "add_circle"}
               </span>
-              <span>+ Tambah / Unggah Dataset CSV</span>
+              <span>+ Tambah / Unggah Dataset (.CSV / .TXT)</span>
             </button>
           )}
         </div>
 
-        {/* 3. PANEL UNGGAH & KONTRAK CSV */}
+        {/* 3. PANEL UNGGAH & KONTRAK CSV/TXT */}
         {showUploadPanel && !isLocked && (
           <form
             onSubmit={handleUploadCsvDataset}
@@ -630,16 +639,10 @@ export default function OlahDataPython({
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-slate-900">
-                    Panel Unggah Dataset Raw CSV &amp; Konfigurasi Parameter
-                    Instrumen
+                    Panel Unggah Raw Data (.CSV / .TXT) &amp; Pemilihan Alat Utama
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Mendukung multi-dataset per survei. Satuan metrik diambil
-                    otomatis dari{" "}
-                    <code className="font-mono text-slate-700">
-                      ParameterMaster.unit
-                    </code>
-                    .
+                    Pilih <strong>Nama Alat / Sistem Sensor Utama</strong> (mis. AWS, ADCP, Radiosonde) dan unggah log pengamatan berformat <code className="font-mono">.csv</code> atau <code className="font-mono">.txt</code>.
                   </p>
                 </div>
               </div>
@@ -655,10 +658,10 @@ export default function OlahDataPython({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Pilih ParameterMaster */}
+              {/* Pilih Alat / Sistem Sensor Utama */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-bold text-slate-700">
-                  Parameter Pengamatan (ParameterMaster){" "}
+                  Nama Alat / Sistem Sensor Utama{" "}
                   <span className="text-rose-600">*</span>
                 </label>
                 <select
@@ -668,14 +671,13 @@ export default function OlahDataPython({
                 >
                   {parameters.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.parameterName} ({p.unit}) — [{p.parameterCode}]
+                      {p.parameterName} ({p.unit})
                     </option>
                   ))}
                 </select>
                 {selectedParameterObj && (
                   <span className="text-[11px] text-indigo-700 font-semibold">
-                    Satuan Dinamis Aktif:{" "}
-                    <strong>{selectedParameterObj.unit}</strong>
+                    {selectedParameterObj.description || `Satuan metrik: ${selectedParameterObj.unit}`}
                   </span>
                 )}
               </div>
@@ -756,7 +758,7 @@ export default function OlahDataPython({
               <input
                 ref={csvInputRef}
                 type="file"
-                accept=".csv,text/csv"
+                accept=".csv,.txt,text/csv,text/plain"
                 className="hidden"
                 onChange={(e) => handleSelectCsvFile(e.target.files)}
               />
@@ -779,11 +781,16 @@ export default function OlahDataPython({
                 ) : (
                   <div className="space-y-1">
                     <p className="text-xs font-bold text-slate-800">
-                      Klik untuk memilih berkas <code className="font-mono">.csv</code>{" "}
-                      atau tarik &amp; lepas ke area ini (Maksimal 20 MB)
+                      Klik untuk memilih berkas{" "}
+                      <code className="font-mono">.csv</code> atau{" "}
+                      <code className="font-mono">.txt</code> atau tarik &amp;
+                      lepas ke area ini (Maksimal 20 MB)
                     </p>
                     <p className="text-[11px] text-slate-600">
-                      Kontrak Kolom Wajib CSV:{" "}
+                      Kontrak Kolom Wajib (.CSV/.TXT pemisah{" "}
+                      <code className="font-mono">,</code>,{" "}
+                      <code className="font-mono">;</code>, atau{" "}
+                      <code className="font-mono">Tab</code>):{" "}
                       <code className="px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-900 font-mono font-semibold">
                         timestamp, standard_value, sensor_value
                       </code>{" "}
@@ -851,8 +858,7 @@ export default function OlahDataPython({
                       valid ({activeDataset.droppedRowCount} baris dibuang)
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">
-                      Parameter: {activeDataset.parameterName} (
-                      {activeDataset.unit})
+                      Alat: {activeDataset.parameterName} ({activeDataset.unit})
                     </span>
                   </div>
 
@@ -923,7 +929,7 @@ export default function OlahDataPython({
                     <span className="material-symbols-outlined text-[17px]">
                       download
                     </span>
-                    <span>Unduh Raw CSV Asli (.csv)</span>
+                    <span>Unduh Raw Data Asli (.csv / .txt)</span>
                   </a>
 
                   <div className="flex flex-wrap items-center justify-end gap-2">
@@ -1480,10 +1486,10 @@ export default function OlahDataPython({
             >
               <span>
                 {isLocked
-                  ? "Pratinjau Laporan PDF & Verifikasi Admin"
+                  ? "Pratinjau Laporan PDF & Pengesahan"
                   : isProceeding
-                  ? "Menyimpan Status PROCESSED..."
-                  : "Simpan Status PROCESSED & Lanjut ke Pratinjau Laporan PDF"}
+                  ? "Menyimpan..."
+                  : "Lanjut ke Pratinjau Laporan PDF & Pengesahan"}
               </span>
               <span className="material-symbols-outlined text-[18px]">
                 arrow_forward

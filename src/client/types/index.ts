@@ -2,6 +2,33 @@ export type UserRole = "USER" | "ADMIN";
 
 export type SurveyStatus = "DRAFT" | "PROCESSED" | "REVISION" | "VERIFIED";
 
+export type ReportType = "pelaksanaan" | "teknis" | "lengkap";
+
+export interface PreSurveyPersonnel {
+  name: string;
+  nip: string | null;
+  institution: string;
+  roleInTeam?: string;
+}
+
+export interface PreSurveyTicketItem {
+  ticketCode: string;
+  surveyCode: string;
+  title: string;
+  province: string;
+  city: string;
+  district: string;
+  locationDetail: string;
+  locationName: string;
+  latitude: number;
+  longitude: number;
+  plannedDeparture: string | null;
+  plannedReturn: string | null;
+  personnel: PreSurveyPersonnel[];
+  teamSummary: string;
+  source: "sync" | "db_prasurvei" | "fallback_catalog";
+}
+
 export interface AuthUser {
   id: number;
   name: string;
@@ -93,6 +120,10 @@ export interface SurveyItem {
   id: number;
   surveyCode: string;
   title: string;
+  province: string | null;
+  city: string | null;
+  district: string | null;
+  locationDetail: string | null;
   locationName: string;
   stationCode: string | null;
   latitude: number;

@@ -64,6 +64,8 @@ export async function generateSurveyPdfEndpoint(req: Request, res: Response) {
     return res.status(200).json({
       message: `Laporan PDF A4 (${generated.survey.surveyCode}) berhasil diperbarui.`,
       pdfUrl: generated.pdfUrl,
+      pelaksanaanPdfUrl: generated.pelaksanaanPdfUrl,
+      teknisPdfUrl: generated.teknisPdfUrl,
       reportPdfPath: generated.pdfUrl,
       reportGeneratedAt: generated.survey.reportGeneratedAt,
       usedFallback: generated.usedFallback,
@@ -176,19 +178,14 @@ export async function submitForVerification(req: Request, res: Response) {
 }
 
 /**
- * POST /api/surveys/:id/verify (Khusus ADMIN)
- * Mengesahkan laporan survei menjadi `VERIFIED` (terkunci permanen).
- * Wajib menegakkan Aturan Emas #2: `verifiedById != createdById`.
+ * POST /api/surveys/:id/verify (Alur 1 Aktor Pelaksana / Self-Publish)
+ * Mengesahkan laporan survei menjadi `VERIFIED` (terkunci permanen) dan men-generate PDF.
+ * Pengguna yang sedang login (`USER` maupun `ADMIN`, termasuk pembuat laporan sendiri)
+ * dapat langsung mengesahkan laporan selama minimal 1 dataset & 1 foto telah tersedia.
  */
 export async function verifySurvey(req: Request, res: Response) {
   try {
     const actor = req.session.user!;
-    if (actor.role !== "ADMIN") {
-      return res.status(403).json({
-        error: "Forbidden",
-        message: "Akses ditolak. Hanya ADMIN yang dapat memverifikasi laporan.",
-      });
-    }
 
     const existing = await findSurveyByIdOrCode(String(req.params.id));
     if (!existing) {
@@ -205,27 +202,11 @@ export async function verifySurvey(req: Request, res: Response) {
       });
     }
 
-    // ATURAN EMAS #2: Pemisahan Otorisasi (verifiedById != createdById)
-    if (actor.id === existing.createdById) {
-      return res.status(403).json({
-        error: "Forbidden",
-        message:
-          "Pelanggaran pemisahan kewenangan: Anda tidak dapat memverifikasi laporan yang Anda buat sendiri",
-      });
-    }
-
-    if (existing.status !== SurveyStatus.PROCESSED) {
-      return res.status(400).json({
-        error: "ValidationError",
-        message: `Laporan berstatus ${existing.status} belum dapat diverifikasi. Pembuat laporan wajib mengajukan verifikasi (PROCESSED) terlebih dahulu.`,
-      });
-    }
-
     if (existing.datasets.length === 0 || existing.photos.length === 0) {
       return res.status(400).json({
         error: "ValidationError",
         message:
-          "Laporan wajib memiliki minimal 1 dataset Raw CSV dan 1 foto dokumentasi sebelum disahkan.",
+          "Laporan wajib memiliki minimal 1 dataset Raw CSV/TXT terolah dan 1 foto dokumentasi sebelum disahkan.",
       });
     }
 
@@ -250,7 +231,7 @@ export async function verifySurvey(req: Request, res: Response) {
       },
     });
 
-    // Pastikan PDF laporan terbaru ter-generate dan memuat jejak pengesahan VERIFIED
+    // Pastikan PDF laporan terbaru (Pelaksanaan, Teknis, Lengkap) ter-generate dan memuat jejak pengesahan VERIFIED
     const generated = await generateAndSaveSurveyPdf(existing.id);
     const finalSurvey =
       generated?.survey ||
@@ -279,8 +260,10 @@ export async function verifySurvey(req: Request, res: Response) {
     });
 
     return res.status(200).json({
-      message: `Laporan ${finalSurvey.surveyCode} berhasil diverifikasi (VERIFIED) dan diarsipkan secara permanen.`,
+      message: `Laporan ${finalSurvey.surveyCode} berhasil disimpan & disahkan (VERIFIED) serta diarsipkan permanen.`,
       pdfUrl: finalSurvey.pdfReportUrl,
+      pelaksanaanPdfUrl: generated?.pelaksanaanPdfUrl ?? null,
+      teknisPdfUrl: generated?.teknisPdfUrl ?? null,
       reportPdfPath: finalSurvey.reportPdfPath,
       reportGeneratedAt: finalSurvey.reportGeneratedAt,
       survey: finalSurvey,
@@ -289,7 +272,7 @@ export async function verifySurvey(req: Request, res: Response) {
     console.error("Verify survey error:", err);
     return res.status(500).json({
       error: "InternalServerError",
-      message: "Gagal memverifikasi laporan survei.",
+      message: "Gagal mengesahkan laporan survei.",
     });
   }
 }

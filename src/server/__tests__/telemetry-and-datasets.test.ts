@@ -17,8 +17,9 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
   let adminAgent: ReturnType<typeof request.agent>;
   let userKevinId = 0;
   let adminAhmadId = 0;
-  let suhuParamId = 0;
-  let tekananParamId = 0;
+  let awsParamId = 0;
+  let barometerParamId = 0;
+  let adcpParamId = 0;
 
   beforeAll(async () => {
     userAgent = request.agent(app);
@@ -37,14 +38,18 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
     expect(loginAdmin.status).toBe(200);
     adminAhmadId = loginAdmin.body.user.id;
 
-    const suhu = await prisma.parameterMaster.findUniqueOrThrow({
-      where: { parameterCode: "SUHU_UDARA" },
+    const aws = await prisma.parameterMaster.findUniqueOrThrow({
+      where: { parameterCode: "AWS" },
     });
-    const tekanan = await prisma.parameterMaster.findUniqueOrThrow({
-      where: { parameterCode: "TEKANAN" },
+    const barometer = await prisma.parameterMaster.findUniqueOrThrow({
+      where: { parameterCode: "BAROMETER_DIGITAL" },
     });
-    suhuParamId = suhu.id;
-    tekananParamId = tekanan.id;
+    const adcp = await prisma.parameterMaster.findUniqueOrThrow({
+      where: { parameterCode: "ADCP" },
+    });
+    awsParamId = aws.id;
+    barometerParamId = barometer.id;
+    adcpParamId = adcp.id;
   });
 
   afterAll(async () => {
@@ -142,7 +147,7 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
         filename: "suhu_kemayoran.csv",
         contentType: "text/csv",
       })
-      .field("parameterId", String(suhuParamId))
+      .field("parameterId", String(awsParamId))
       .field("equipmentCode", "CAL-TH-01")
       .field("instrumentName", "Vaisala HMP155 • SN: 2021-99812")
       .field("standardName", "Standar Acuan BMKG AWS Utama");
@@ -151,7 +156,7 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
     const ds1 = upload1.body.dataset;
     createdCsvUrls.push(ds1.rawFileUrl);
 
-    expect(ds1.parameterCode).toBe("SUHU_UDARA");
+    expect(ds1.parameterCode).toBe("AWS");
     expect(ds1.unit).toBe("°C");
     expect(ds1.sha256Checksum).toBe(expectedSuhuSha256);
     expect(ds1.fileSizeByte).toBe(csvSuhuBuffer.length);
@@ -189,7 +194,7 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
         filename: "barometer_kemayoran.csv",
         contentType: "text/csv",
       })
-      .field("parameterId", String(tekananParamId))
+      .field("parameterId", String(barometerParamId))
       .field("equipmentCode", "BAR-02-DIG")
       .field("instrumentName", "Vaisala PTB330");
 
@@ -198,7 +203,7 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
     const ds2 = upload2.body.dataset;
     createdCsvUrls.push(ds2.rawFileUrl);
 
-    expect(ds2.parameterCode).toBe("TEKANAN");
+    expect(ds2.parameterCode).toBe("BAROMETER_DIGITAL");
     expect(ds2.unit).toBe("hPa");
     expect(ds2.sha256Checksum).toBe(expectedTekananSha256);
     expect(ds2.rowCount).toBe(4);
@@ -265,7 +270,7 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
         filename: "header_salah.csv",
         contentType: "text/csv",
       })
-      .field("parameterId", String(suhuParamId));
+      .field("parameterId", String(awsParamId));
     expect(badHeaderRes.status).toBe(400);
     expect(badHeaderRes.body.message).toContain("timestamp");
 
@@ -280,7 +285,7 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
         filename: "baris_kurang.csv",
         contentType: "text/csv",
       })
-      .field("parameterId", String(suhuParamId));
+      .field("parameterId", String(awsParamId));
     expect(tooFewRes.status).toBe(400);
   });
 
@@ -326,7 +331,7 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
         filename: "revisi_suhu.csv",
         contentType: "text/csv",
       })
-      .field("parameterId", String(suhuParamId));
+      .field("parameterId", String(awsParamId));
     expect(uploadOnRev.status).toBe(201);
     expect(uploadOnRev.body.survey.status).toBe("DRAFT");
     const dataset1Id = uploadOnRev.body.dataset.id as number;
@@ -339,7 +344,7 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
         filename: "revisi_tekanan.csv",
         contentType: "text/csv",
       })
-      .field("parameterId", String(tekananParamId));
+      .field("parameterId", String(barometerParamId));
     expect(uploadSecond.status).toBe(201);
     const dataset2Id = uploadSecond.body.dataset.id as number;
     createdCsvUrls.push(uploadSecond.body.dataset.rawFileUrl);
@@ -372,7 +377,7 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
         filename: "terkunci.csv",
         contentType: "text/csv",
       })
-      .field("parameterId", String(suhuParamId));
+      .field("parameterId", String(awsParamId));
     expect(uploadLockedRes.status).toBe(403);
     expect(uploadLockedRes.body.message).toContain(
       "Laporan telah diverifikasi dan terkunci secara permanen"
@@ -395,5 +400,88 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
       `/api/surveys/${surveyId}/mark-processed`
     );
     expect(markProcLockedRes.status).toBe(403);
+  });
+
+  it("mendukung unggah & unduh berkas .txt berbasis alat (ADCP delimiter ';' dan AWS delimiter '\\t') serta menghitung SHA-256 akurat", async () => {
+    const code = `TEST-F7-TXT-${testRunSuffix}`;
+    const createRes = await userAgent.post("/api/surveys").send({
+      surveyCode: code,
+      title: "Uji Unggah File .TXT Berbasis Alat (ADCP & AWS)",
+      province: "Jawa Tengah",
+      city: "Kota Semarang",
+      district: "Semarang Utara",
+      locationDetail: "Pelabuhan Tanjung Emas",
+      latitude: -6.9478,
+      longitude: 110.4226,
+      actualDeparture: "2026-04-15T08:00",
+      actualReturn: "2026-04-17T16:00",
+      teamSummary: "Johanes Kevin [NIP: 199304122016021002 • BMKG]",
+    });
+    expect(createRes.status).toBe(201);
+    const surveyId = createRes.body.survey.id as number;
+    createdSurveyIds.push(surveyId);
+
+    // 1. Upload .txt dengan delimiter titik koma (;) untuk alat ADCP
+    const adcpTxt = [
+      "timestamp;standard_value;sensor_value",
+      "2026-04-15T01:00:00Z;1.20;1.24",
+      "2026-04-15T01:05:00Z;1.35;1.39",
+      "2026-04-15T01:10:00Z;1.50;1.55",
+      "2026-04-15T01:15:00Z;1.65;1.69",
+    ].join("\n");
+    const adcpBuf = Buffer.from(adcpTxt, "utf-8");
+    const adcpSha = crypto.createHash("sha256").update(adcpBuf).digest("hex");
+
+    const uploadAdcp = await userAgent
+      .post(`/api/surveys/${surveyId}/datasets`)
+      .attach("file", adcpBuf, {
+        filename: "adcp_tanjung_emas.txt",
+        contentType: "text/plain",
+      })
+      .field("parameterId", String(adcpParamId))
+      .field("equipmentCode", "ADCP-MAR-01")
+      .field("instrumentName", "Teledyne RDI Workhorse ADCP");
+
+    expect(uploadAdcp.status).toBe(201);
+    const dsAdcp = uploadAdcp.body.dataset;
+    createdCsvUrls.push(dsAdcp.rawFileUrl);
+
+    expect(dsAdcp.parameterCode).toBe("ADCP");
+    expect(dsAdcp.unit).toBe("m/s");
+    expect(dsAdcp.originalFileName).toBe("adcp_tanjung_emas.txt");
+    expect(dsAdcp.rawFileUrl.endsWith(".txt")).toBe(true);
+    expect(dsAdcp.sha256Checksum).toBe(adcpSha);
+    expect(dsAdcp.rowCount).toBe(4);
+    expect(dsAdcp.pearsonR).toBeGreaterThan(0.99);
+
+    // 2. Upload .txt dengan delimiter tab (\t) untuk alat AWS
+    const awsTabTxt = [
+      "timestamp\tstandard_value\tsensor_value",
+      "2026-04-15T02:00:00Z\t28.10\t28.20",
+      "2026-04-15T02:05:00Z\t28.50\t28.60",
+      "2026-04-15T02:10:00Z\t29.00\t29.10",
+    ].join("\n");
+    const awsBuf = Buffer.from(awsTabTxt, "utf-8");
+
+    const uploadAwsTab = await userAgent
+      .post(`/api/surveys/${surveyId}/datasets`)
+      .attach("file", awsBuf, {
+        filename: "aws_tab_log.txt",
+        contentType: "text/plain",
+      })
+      .field("parameterId", String(awsParamId))
+      .field("equipmentCode", "AWS-SMG-02");
+
+    expect(uploadAwsTab.status).toBe(201);
+    createdCsvUrls.push(uploadAwsTab.body.dataset.rawFileUrl);
+    expect(uploadAwsTab.body.dataset.rowCount).toBe(3);
+
+    // 3. Unduh kembali file .txt asli beserta header Content-Type & SHA-256
+    const dlTxtRes = await userAgent.get(`/api/datasets/${dsAdcp.id}/download`);
+    expect(dlTxtRes.status).toBe(200);
+    expect(dlTxtRes.headers["content-type"]).toContain("text/plain");
+    expect(dlTxtRes.headers["content-disposition"]).toContain("adcp_tanjung_emas.txt");
+    expect(dlTxtRes.headers["x-checksum-sha256"]).toBe(adcpSha);
+    expect(dlTxtRes.text).toBe(adcpTxt);
   });
 });

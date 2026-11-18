@@ -181,3 +181,70 @@ def test_reject_invalid_columns_or_too_few_rows_with_http_400():
     )
     assert res_few.status_code == 400
     assert "minimal 3 baris" in res_few.json()["message"].lower()
+
+
+def test_compute_txt_with_comma_semicolon_and_tab_delimiters():
+    # 1. File .txt dengan delimiter titik koma (;) untuk alat ADCP
+    semicolon_txt = "\n".join(
+        [
+            "timestamp;standard_value;sensor_value",
+            "2026-04-01T01:00:00Z;1.20;1.25",
+            "2026-04-01T01:01:00Z;1.40;1.44",
+            "2026-04-01T01:02:00Z;1.60;1.63",
+            "2026-04-01T01:03:00Z;1.80;1.85",
+        ]
+    )
+    res_semi = client.post(
+        "/compute",
+        files={"file": ("adcp_semarang.txt", semicolon_txt.encode("utf-8"), "text/plain")},
+        data={
+            "parameterCode": "ADCP",
+            "parameterName": "ADCP (Acoustic Doppler Current Profiler)",
+            "unit": "m/s",
+        },
+    )
+    assert res_semi.status_code == 200
+    body_semi = res_semi.json()
+    assert body_semi["rowCount"] == 4
+    assert body_semi["pearsonR"] is not None and body_semi["pearsonR"] > 0.99
+    assert math.isclose(body_semi["meanBias"], 0.0425, rel_tol=1e-3)
+
+    # 2. File .txt dengan delimiter tab (\t) untuk alat AWS
+    tab_txt = "\n".join(
+        [
+            "timestamp\tstandard_value\tsensor_value",
+            "2026-04-01T02:00:00Z\t27.00\t27.10",
+            "2026-04-01T02:01:00Z\t28.00\t28.15",
+            "2026-04-01T02:02:00Z\t29.00\t29.05",
+            "2026-04-01T02:03:00Z\t30.00\t30.10",
+        ]
+    )
+    res_tab = client.post(
+        "/compute",
+        files={"file": ("aws_banten.txt", tab_txt.encode("utf-8"), "text/plain")},
+        data={
+            "parameterCode": "AWS",
+            "parameterName": "AWS (Automatic Weather Station)",
+            "unit": "°C",
+        },
+    )
+    assert res_tab.status_code == 200
+    body_tab = res_tab.json()
+    assert body_tab["rowCount"] == 4
+    assert math.isclose(body_tab["mae"], 0.1, rel_tol=1e-3)
+
+    # 3. File .txt dengan delimiter koma (,)
+    comma_txt = "\n".join(
+        [
+            "timestamp,standard_value,sensor_value",
+            "2026-04-01T03:00:00Z,1010.0,1010.2",
+            "2026-04-01T03:01:00Z,1011.0,1011.1",
+            "2026-04-01T03:02:00Z,1012.0,1012.3",
+        ]
+    )
+    res_comma = client.post(
+        "/compute",
+        files={"file": ("radiosonde.txt", comma_txt.encode("utf-8"), "text/plain")},
+    )
+    assert res_comma.status_code == 200
+    assert res_comma.json()["rowCount"] == 3

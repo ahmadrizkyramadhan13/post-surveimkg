@@ -117,6 +117,120 @@ export function extractInstrumentAndStandard(rawInstrumentName: string | null): 
   };
 }
 
+export interface PersonnelEntry {
+  name: string;
+  nip: string | null;
+  institution: string;
+  roleInTeam?: string;
+}
+
+export function composeLocationName(parts: {
+  locationDetail?: string | null;
+  district?: string | null;
+  city?: string | null;
+  province?: string | null;
+  fallbackLocationName?: string | null;
+}): string {
+  const detail = (parts.locationDetail ?? "").trim();
+  const rawDistrict = (parts.district ?? "").trim();
+  const city = (parts.city ?? "").trim();
+  const rawProvince = (parts.province ?? "").trim();
+
+  const segments: string[] = [];
+  if (detail) segments.push(detail);
+  if (rawDistrict) {
+    segments.push(/^kec\.?\s+/i.test(rawDistrict) ? rawDistrict : `Kec. ${rawDistrict}`);
+  }
+  if (city) segments.push(city);
+  if (rawProvince) {
+    segments.push(/^prov\.?\s+/i.test(rawProvince) ? rawProvince : `Prov. ${rawProvince}`);
+  }
+
+  if (segments.length > 0) {
+    return segments.join(", ");
+  }
+  return (parts.fallbackLocationName ?? "").trim();
+}
+
+export function formatPersonnelToTeamSummary(personnel: PersonnelEntry[]): string {
+  const cleaned = personnel
+    .map((p) => {
+      const name = (p.name ?? "").trim();
+      if (!name) return null;
+      const nip = (p.nip ?? "").trim();
+      const inst = (p.institution ?? "").trim() || "BMKG";
+      const role = (p.roleInTeam ?? "").trim();
+      const rolePart = role && role.toLowerCase() !== "anggota tim" ? ` - ${role}` : "";
+      if (nip) {
+        return `${name} [NIP: ${nip} • ${inst}${rolePart}]`;
+      }
+      return `${name} [Instansi: ${inst}${rolePart}]`;
+    })
+    .filter((item): item is string => Boolean(item));
+
+  return cleaned.join("; ");
+}
+
+export function parseTeamSummaryToPersonnel(teamSummary: string): PersonnelEntry[] {
+  const raw = (teamSummary ?? "").trim();
+  if (!raw) return [];
+
+  // Format baru memakai ';' atau '\n' sebagai pemisah antar anggota
+  const tokens = raw.includes(";") || raw.includes("\n")
+    ? raw.split(/[;\n]+/)
+    : raw
+        // Jangan memisahkan gelar akademik seperti ", S.Tr.Inst" atau ", M.Si"
+        .split(/,\s+(?=[A-Z][^,]*(?:\(|\[|$))/);
+
+  const result: PersonnelEntry[] = [];
+  for (const token of tokens) {
+    const trimmed = token.trim();
+    if (!trimmed) continue;
+
+    // Pola: Nama [NIP: 123456 • BMKG - Ketua Tim] atau Nama [Instansi: BRIN - Peneliti]
+    const bracketMatch = /^(.+?)\s*\[([^\]]+)\]\s*$/.exec(trimmed);
+    if (bracketMatch) {
+      const name = bracketMatch[1].trim();
+      const meta = bracketMatch[2].trim();
+      const nipMatch = /NIP:\s*([^•\-\]]+)/i.exec(meta);
+      const instMatch = /Instansi:\s*([^•\-\]]+)/i.exec(meta);
+      let institution = "BMKG";
+      if (instMatch) {
+        institution = instMatch[1].trim();
+      } else if (meta.includes("•")) {
+        const afterBullet = meta.split("•")[1] || "";
+        institution = afterBullet.split(" - ")[0].trim() || "BMKG";
+      }
+      const roleMatch = /\s-\s(.+)$/.exec(meta);
+      result.push({
+        name,
+        nip: nipMatch ? nipMatch[1].trim() || null : null,
+        institution,
+        roleInTeam: roleMatch ? roleMatch[1].trim() : undefined,
+      });
+      continue;
+    }
+
+    // Fallback pola lama: Nama (Ketua Tim) atau Nama biasa
+    const parenMatch = /^(.+?)\s*\(([^)]+)\)\s*$/.exec(trimmed);
+    if (parenMatch) {
+      result.push({
+        name: parenMatch[1].trim(),
+        nip: null,
+        institution: "BMKG",
+        roleInTeam: parenMatch[2].trim(),
+      });
+    } else {
+      result.push({
+        name: trimmed,
+        nip: null,
+        institution: "BMKG",
+      });
+    }
+  }
+  return result;
+}
+
 /**
  * Mengubah record `Survey` beserta relasinya menjadi bentuk JSON standar untuk UI & API.
  */
@@ -125,6 +239,10 @@ export function serializeSurvey(s: SurveyWithRelations) {
     id: s.id,
     surveyCode: s.surveyCode,
     title: s.title,
+    province: s.province ?? null,
+    city: s.city ?? null,
+    district: s.district ?? null,
+    locationDetail: s.locationDetail ?? null,
     locationName: s.locationName,
     stationCode: s.stationCode,
     latitude: s.latitude,
@@ -252,6 +370,10 @@ export function buildSurveyAuditSnapshot(s: {
   id: number;
   surveyCode: string;
   title: string;
+  province?: string | null;
+  city?: string | null;
+  district?: string | null;
+  locationDetail?: string | null;
   locationName: string;
   stationCode: string | null;
   latitude: number;
@@ -269,6 +391,10 @@ export function buildSurveyAuditSnapshot(s: {
     id: s.id,
     surveyCode: s.surveyCode,
     title: s.title,
+    province: s.province ?? null,
+    city: s.city ?? null,
+    district: s.district ?? null,
+    locationDetail: s.locationDetail ?? null,
     locationName: s.locationName,
     stationCode: s.stationCode,
     latitude: s.latitude,

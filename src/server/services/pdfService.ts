@@ -7,6 +7,7 @@ import { prisma } from "../utils/db";
 import { formatWibDateTime } from "../utils/date";
 import {
   findSurveyByIdOrCode,
+  parseTeamSummaryToPersonnel,
   resolveReportsDir,
   resolveSafePhotoFilePath,
   resolveSafeReportFilePath,
@@ -15,6 +16,14 @@ import {
 
 export type SerializedSurvey = ReturnType<typeof serializeSurvey>;
 export type SerializedDataset = SerializedSurvey["datasets"][number];
+export type ReportType = "pelaksanaan" | "teknis" | "lengkap";
+
+export function normalizeReportType(raw: unknown): ReportType {
+  const val = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (val === "pelaksanaan") return "pelaksanaan";
+  if (val === "teknis") return "teknis";
+  return "lengkap";
+}
 
 function escapeHtml(raw: string | number | null | undefined): string {
   const str = String(raw ?? "");
@@ -46,78 +55,117 @@ export function sanitizeSurveyCodeForFilename(surveyCode: string): string {
   return surveyCode.replace(/[^a-zA-Z0-9._-]/g, "_");
 }
 
+export function buildReportFileName(
+  surveyCode: string,
+  reportType: ReportType = "lengkap"
+): string {
+  const safe = sanitizeSurveyCodeForFilename(surveyCode);
+  if (reportType === "pelaksanaan") return `Laporan_Pelaksanaan_${safe}.pdf`;
+  if (reportType === "teknis") return `Laporan_Teknis_${safe}.pdf`;
+  return `Laporan_${safe}.pdf`;
+}
+
 export function buildStandardReportFileName(surveyCode: string): string {
-  return `Laporan_${sanitizeSurveyCodeForFilename(surveyCode)}.pdf`;
+  return buildReportFileName(surveyCode, "lengkap");
 }
 
 /**
  * Menghasilkan buffer PDF 1.4 valid (`%PDF-1.4`) sebagai fallback otomatis
  * apabila browser headless Puppeteer gagal diluncurkan di lingkungan CI/sandbox.
  */
-export function buildFallbackSurveyPdfBuffer(survey: SerializedSurvey): Buffer {
+export function buildFallbackSurveyPdfBuffer(
+  survey: SerializedSurvey,
+  reportType: ReportType = "lengkap"
+): Buffer {
+  const docTitle =
+    reportType === "pelaksanaan"
+      ? "LAPORAN PELAKSANAAN SURVEI LAPANGAN BMKG"
+      : reportType === "teknis"
+      ? "LAPORAN TEKNIS & ANALISIS DATA TELEMETRI BMKG"
+      : "LAPORAN HASIL PELAKSANAAN SURVEI & KOMPARASI DATA TELEMETRI";
+
   const lines: string[] = [
     "BADAN METEOROLOGI, KLIMATOLOGI, DAN GEOFISIKA (BMKG)",
-    "LAPORAN HASIL SURVEI DAN PENGOLAHAN DATA TELEMETRI PASCA-SURVEI (v5.1)",
+    docTitle,
     "========================================================================",
-    `Kode Survei       : ${survey.surveyCode}`,
+    `Jenis Dokumen     : ${reportType.toUpperCase()}`,
+    `Kode Tiket/Survei : ${survey.surveyCode}`,
     `Judul Kegiatan    : ${survey.title}`,
-    `Lokasi / Stasiun  : ${survey.locationName} (${survey.stationCode || "-"})`,
+    `Provinsi / Kota   : ${survey.province || "-"} / ${survey.city || "-"}`,
+    `Kecamatan         : ${survey.district || "-"}`,
+    `Lokasi Lengkap    : ${survey.locationName}`,
     `Koordinat WGS-84  : Lat ${survey.latitude.toFixed(6)}, Lon ${survey.longitude.toFixed(6)}`,
     `Atribusi Peta     : (c) OpenStreetMap contributors`,
     `Jadwal Rencana    : ${survey.plannedDepartureWib} s/d ${survey.plannedReturnWib}`,
     `Jadwal Aktual WIB : ${survey.actualDepartureWib} s/d ${survey.actualReturnWib}`,
     `Durasi Kalender   : ${survey.durationDays} Hari`,
-    `Tim Pelaksana     : ${survey.teamSummary}`,
     `Status Laporan    : ${survey.status}`,
-    `Catatan Lapangan  : ${(survey.fieldNotes || "-").slice(0, 120)}`,
-    "------------------------------------------------------------------------",
-    "BAGIAN II - HASIL KOMPARASI TELEMETRI & ANALISIS PYTHON:",
   ];
 
-  if (survey.datasets.length === 0) {
-    lines.push("- Belum ada dataset Raw CSV yang diolah.");
-  } else {
-    survey.datasets.forEach((ds, index) => {
-      lines.push(
-        `${index + 1}. Parameter: ${ds.parameterName} (${ds.unit}) | Alat: ${
-          ds.equipmentCode || "-"
-        } (${ds.instrumentName || "-"})`
-      );
-      lines.push(
-        `   File: ${ds.originalFileName} (${ds.rowCount} baris, ${ds.droppedRowCount} dibuang)`
-      );
-      lines.push(`   SHA-256: ${ds.sha256Checksum}`);
-      lines.push(
-        `   Statistik [METRIK DESKRIPTIF TERKOMPUTASI]: Pearson r=${
-          ds.isConstantSeries || ds.pearsonR === null ? "N/A (SD=0)" : ds.pearsonR
-        }, MAE=${ds.maeValue} ${ds.unit}, RMSE=${ds.rmseValue} ${ds.unit}, Bias=${
-          ds.baMeanBias
-        } ${ds.unit} (LoA: ${ds.baLowerLoa} s/d ${ds.baUpperLoa} ${ds.unit})`
-      );
-      const top = ds.chartPayload?.topSamples || ds.topSamples || [];
-      top.slice(0, 5).forEach((row, rIdx) => {
+  if (reportType === "pelaksanaan" || reportType === "lengkap") {
+    lines.push("------------------------------------------------------------------------");
+    lines.push("DAFTAR PERSONEL PELAKSANA:");
+    const personnel = parseTeamSummaryToPersonnel(survey.teamSummary);
+    if (personnel.length === 0) {
+      lines.push(`- ${survey.teamSummary}`);
+    } else {
+      personnel.slice(0, 15).forEach((p, idx) => {
         lines.push(
-          `   Sample #${rIdx + 1}: ${row.timestamp} | Std=${row.standardValue} | Sen=${
-            row.sensorValue
-          } | Diff=${row.diff}`
+          `${idx + 1}. ${p.name} | NIP: ${p.nip || "-"} | Instansi: ${p.institution}`
         );
       });
+    }
+    lines.push(`Ringkasan Kegiatan: ${(survey.fieldNotes || "-").slice(0, 140)}`);
+    lines.push(`Dokumentasi Foto  : ${survey.photos.length} Foto Terlampir`);
+    survey.photos.slice(0, 8).forEach((p, idx) => {
+      lines.push(`- Foto ${idx + 1}: ${p.caption.slice(0, 95)}`);
     });
   }
 
+  if (reportType === "teknis" || reportType === "lengkap") {
+    lines.push("------------------------------------------------------------------------");
+    lines.push("ANALISIS TEKNIS & STATISTIK PYTHON:");
+    if (survey.datasets.length === 0) {
+      lines.push("- Belum ada dataset Raw CSV/TXT yang diolah.");
+    } else {
+      survey.datasets.forEach((ds, index) => {
+        lines.push(
+          `${index + 1}. Alat/Sensor: ${ds.parameterName} (${ds.unit}) | Kode: ${
+            ds.equipmentCode || "-"
+          } (${ds.instrumentName || "-"})`
+        );
+        lines.push(
+          `   File: ${ds.originalFileName} (${ds.rowCount} baris, ${ds.droppedRowCount} dibuang)`
+        );
+        lines.push(`   SHA-256: ${ds.sha256Checksum}`);
+        lines.push(
+          `   Statistik [METRIK DESKRIPTIF TERKOMPUTASI]: Pearson r=${
+            ds.isConstantSeries || ds.pearsonR === null ? "N/A (SD=0)" : ds.pearsonR
+          }, MAE=${ds.maeValue} ${ds.unit}, RMSE=${ds.rmseValue} ${ds.unit}, Bias=${
+            ds.baMeanBias
+          } ${ds.unit} (LoA: ${ds.baLowerLoa} s/d ${ds.baUpperLoa} ${ds.unit})`
+        );
+        const top = ds.chartPayload?.topSamples || ds.topSamples || [];
+        top.slice(0, 5).forEach((row, rIdx) => {
+          lines.push(
+            `   Sample #${rIdx + 1}: ${row.timestamp} | Std=${row.standardValue} | Sen=${
+              row.sensorValue
+            } | Diff=${row.diff}`
+          );
+        });
+      });
+    }
+  }
+
   lines.push("------------------------------------------------------------------------");
-  lines.push(`BAGIAN III - DOKUMENTASI FOTO (${survey.photos.length} Foto) & PENGESAHAN:`);
-  survey.photos.slice(0, 10).forEach((p, idx) => {
-    lines.push(`- Foto ${idx + 1}: ${p.caption.slice(0, 100)}`);
-  });
   lines.push(
     `Pelaksana Lapangan : ${survey.createdBy.name} (NIP. ${survey.createdBy.nip})`
   );
   lines.push(
-    `Verifikator Admin  : ${
+    `Pengesahan Laporan : ${
       survey.verifiedBy
         ? `${survey.verifiedBy.name} (NIP. ${survey.verifiedBy.nip}) pada ${survey.verifiedAtWib}`
-        : "Menunggu Verifikasi Admin"
+        : "Belum Disahkan (Self-Publish Ready)"
     }`
   );
   if (survey.verificationNote) {
@@ -125,7 +173,7 @@ export function buildFallbackSurveyPdfBuffer(survey: SerializedSurvey): Buffer {
   }
 
   const streamLines: string[] = ["BT", "/F1 9.5 Tf", "40 800 Td", "13 TL"];
-  lines.slice(0, 56).forEach((line, idx) => {
+  lines.slice(0, 58).forEach((line, idx) => {
     const safe = escapePdfText(line);
     if (idx === 0) {
       streamLines.push(`(${safe}) Tj`);
@@ -165,11 +213,14 @@ export function buildFallbackSurveyPdfBuffer(survey: SerializedSurvey): Buffer {
 function buildGeoMapSvg(survey: SerializedSurvey): string {
   const latStr = `${survey.latitude.toFixed(6)}°`;
   const lonStr = `${survey.longitude.toFixed(6)}°`;
-  const stationLabel = escapeHtml(survey.stationCode || survey.surveyCode);
-  const locationShort = escapeHtml(survey.locationName.slice(0, 40));
+  const codeBadge = escapeHtml(survey.surveyCode);
+  const regionShort = escapeHtml(
+    [survey.district, survey.city, survey.province].filter(Boolean).join(", ") ||
+      survey.locationName
+  ).slice(0, 44);
 
   return `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 165" width="100%" height="165" style="display:block;border-radius:10px;border:1px solid #CBD5E1;background:#EEF2F6;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 175" width="100%" height="175" style="display:block;border-radius:10px;border:1px solid #CBD5E1;background:#EEF2F6;">
       <defs>
         <linearGradient id="mapBg" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stop-color="#E2E8F0"/>
@@ -177,40 +228,34 @@ function buildGeoMapSvg(survey: SerializedSurvey): string {
           <stop offset="100%" stop-color="#E0E7FF"/>
         </linearGradient>
       </defs>
-      <rect width="340" height="165" fill="url(#mapBg)"/>
-      <!-- Grid koordinat WGS-84 -->
+      <rect width="340" height="175" fill="url(#mapBg)"/>
       <g stroke="#CBD5E1" stroke-width="0.8" stroke-dasharray="3 3">
-        <line x1="0" y1="33" x2="340" y2="33"/>
-        <line x1="0" y1="66" x2="340" y2="66"/>
-        <line x1="0" y1="99" x2="340" y2="99"/>
-        <line x1="0" y1="132" x2="340" y2="132"/>
-        <line x1="68" y1="0" x2="68" y2="165"/>
-        <line x1="136" y1="0" x2="136" y2="165"/>
-        <line x1="204" y1="0" x2="204" y2="165"/>
-        <line x1="272" y1="0" x2="272" y2="165"/>
+        <line x1="0" y1="35" x2="340" y2="35"/>
+        <line x1="0" y1="70" x2="340" y2="70"/>
+        <line x1="0" y1="105" x2="340" y2="105"/>
+        <line x1="0" y1="140" x2="340" y2="140"/>
+        <line x1="68" y1="0" x2="68" y2="175"/>
+        <line x1="136" y1="0" x2="136" y2="175"/>
+        <line x1="204" y1="0" x2="204" y2="175"/>
+        <line x1="272" y1="0" x2="272" y2="175"/>
       </g>
-      <!-- Jalan & Kontur Topografi Simbolik -->
-      <path d="M 0 120 Q 85 95, 170 82 T 340 55" fill="none" stroke="#FFFFFF" stroke-width="4" opacity="0.8"/>
-      <path d="M 90 0 Q 130 80, 170 82 T 240 165" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.7"/>
-      <!-- Crosshair Geodetik -->
-      <line x1="170" y1="15" x2="170" y2="145" stroke="#4F46E5" stroke-width="0.8" stroke-dasharray="4 3" opacity="0.5"/>
-      <line x1="30" y1="82" x2="310" y2="82" stroke="#4F46E5" stroke-width="0.8" stroke-dasharray="4 3" opacity="0.5"/>
-      <!-- Marker Pin -->
-      <circle cx="170" cy="82" r="24" fill="#4F46E5" opacity="0.14"/>
-      <circle cx="170" cy="82" r="14" fill="#4F46E5" opacity="0.24"/>
-      <circle cx="170" cy="82" r="7" fill="#4F46E5" stroke="#FFFFFF" stroke-width="2.5"/>
-      <!-- Badge Atas -->
+      <path d="M 0 124 Q 85 98, 170 86 T 340 58" fill="none" stroke="#FFFFFF" stroke-width="4" opacity="0.85"/>
+      <path d="M 90 0 Q 130 84, 170 86 T 240 175" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.75"/>
+      <line x1="170" y1="18" x2="170" y2="145" stroke="#4F46E5" stroke-width="0.8" stroke-dasharray="4 3" opacity="0.5"/>
+      <line x1="28" y1="86" x2="312" y2="86" stroke="#4F46E5" stroke-width="0.8" stroke-dasharray="4 3" opacity="0.5"/>
+      <circle cx="170" cy="86" r="26" fill="#4F46E5" opacity="0.14"/>
+      <circle cx="170" cy="86" r="15" fill="#4F46E5" opacity="0.24"/>
+      <circle cx="170" cy="86" r="7" fill="#4F46E5" stroke="#FFFFFF" stroke-width="2.5"/>
       <rect x="8" y="8" width="118" height="20" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
       <circle cx="19" cy="18" r="3.5" fill="#10B981"/>
       <text x="27" y="21.5" font-family="Arial, sans-serif" font-size="9" font-weight="bold" fill="#0F172A">Pin WGS-84 Aktif</text>
-      <rect x="242" y="8" width="90" height="20" rx="6" fill="#1E293B" opacity="0.88"/>
-      <text x="287" y="21" text-anchor="middle" font-family="monospace" font-size="9" font-weight="bold" fill="#FFFFFF">${stationLabel}</text>
-      <!-- Label Koordinat & Atribusi Bawah -->
-      <rect x="8" y="131" width="182" height="26" rx="6" fill="#0F172A" opacity="0.82"/>
-      <text x="15" y="142" font-family="monospace" font-size="9" font-weight="bold" fill="#6EE7B7">${escapeHtml(latStr)}, ${escapeHtml(lonStr)}</text>
-      <text x="15" y="152" font-family="Arial, sans-serif" font-size="8" fill="#E2E8F0">${locationShort}</text>
-      <rect x="196" y="139" width="136" height="18" rx="4" fill="#FFFFFF" opacity="0.9"/>
-      <text x="264" y="151" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="#334155">© OpenStreetMap contributors</text>
+      <rect x="234" y="8" width="98" height="20" rx="6" fill="#1E293B" opacity="0.88"/>
+      <text x="283" y="21" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="bold" fill="#FFFFFF">${codeBadge}</text>
+      <rect x="8" y="138" width="194" height="29" rx="6" fill="#0F172A" opacity="0.84"/>
+      <text x="15" y="150" font-family="monospace" font-size="9" font-weight="bold" fill="#6EE7B7">${escapeHtml(latStr)}, ${escapeHtml(lonStr)}</text>
+      <text x="15" y="161" font-family="Arial, sans-serif" font-size="7.8" fill="#E2E8F0">${regionShort}</text>
+      <rect x="206" y="149" width="126" height="18" rx="4" fill="#FFFFFF" opacity="0.92"/>
+      <text x="269" y="161" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.8" font-weight="bold" fill="#334155">© OpenStreetMap contributors</text>
     </svg>
   `;
 }
@@ -396,177 +441,385 @@ async function resolvePhotoDataUri(
   return `data:image/svg+xml;base64,${Buffer.from(svg, "utf-8").toString("base64")}`;
 }
 
+function buildPersonnelTableHtml(teamSummary: string): string {
+  const personnel = parseTeamSummaryToPersonnel(teamSummary);
+  if (personnel.length === 0) {
+    return `<div class="meta-item-val">${escapeHtml(teamSummary)}</div>`;
+  }
+
+  const rowsHtml = personnel
+    .map(
+      (p, idx) => `
+      <tr>
+        <td style="text-align:center;color:#64748B;">${idx + 1}</td>
+        <td style="font-weight:700;color:#0F172A;">${escapeHtml(p.name)}</td>
+        <td style="font-family:monospace;">${escapeHtml(p.nip || "-")}</td>
+        <td>${escapeHtml(p.institution)}${
+        p.roleInTeam ? ` <span style="color:#4F46E5;font-weight:600;">(${escapeHtml(p.roleInTeam)})</span>` : ""
+      }</td>
+      </tr>
+    `
+    )
+    .join("");
+
+  return `
+    <table class="samples-table" style="margin-top:4px;border:1px solid #E2E8F0;border-radius:6px;overflow:hidden;">
+      <thead>
+        <tr>
+          <th style="width:28px;text-align:center;">No</th>
+          <th>Nama Personel</th>
+          <th>NIP (Opsional)</th>
+          <th>Instansi / Peran</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rowsHtml}
+      </tbody>
+    </table>
+  `;
+}
+
+function buildDatasetSectionsHtml(survey: SerializedSurvey): string {
+  if (survey.datasets.length === 0) {
+    return `<div class="card-muted" style="text-align:center;color:#64748B;font-size:11px;">Belum ada dataset Raw CSV/TXT yang diunggah dan diolah.</div>`;
+  }
+
+  return survey.datasets
+    .map((ds, idx) => {
+      const topRows = ds.chartPayload?.topSamples || ds.topSamples || [];
+      const pearsonDisplay =
+        ds.isConstantSeries || ds.pearsonR === null
+          ? "N/A (SD = 0)"
+          : ds.pearsonR.toFixed(4);
+      const tableRowsHtml =
+        topRows.length === 0
+          ? `<tr><td colspan="4" style="text-align:center;color:#64748B;padding:8px;">Data sampel tidak tersedia</td></tr>`
+          : topRows
+              .slice(0, 5)
+              .map((row) => {
+                const stdV = Number(row.standardValue ?? row.standard_value ?? 0);
+                const senV = Number(row.sensorValue ?? row.sensor_value ?? 0);
+                const diffV = Number(row.diff ?? senV - stdV);
+                return `
+                  <tr>
+                    <td style="font-family:monospace;">${escapeHtml(row.timestamp)}</td>
+                    <td>${stdV.toFixed(2)} ${escapeHtml(ds.unit)}</td>
+                    <td style="color:#4F46E5;font-weight:600;">${senV.toFixed(2)} ${escapeHtml(ds.unit)}</td>
+                    <td style="font-family:monospace;font-weight:600;color:#059669;">${formatSigned(diffV, 2)} ${escapeHtml(ds.unit)}</td>
+                  </tr>
+                `;
+              })
+              .join("");
+
+      return `
+        <div class="dataset-block avoid-break">
+          <div class="dataset-header">
+            <div>
+              <div class="dataset-title">Dataset #${idx + 1}: ${escapeHtml(
+        ds.parameterName
+      )} (${escapeHtml(ds.unit)})</div>
+              <div class="dataset-sub">
+                Kode Alat: <strong>${escapeHtml(ds.equipmentCode || "-")}</strong> •
+                Sensor / Tipe: <strong>${escapeHtml(ds.instrumentName || "-")}</strong> •
+                Standar Acuan: <strong>${escapeHtml(ds.standardName || "Standar Acuan BMKG")}</strong>
+              </div>
+            </div>
+            <span class="neutral-badge">METRIK DESKRIPTIF TERKOMPUTASI</span>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-tile">
+              <span class="metric-label">Korelasi Pearson (r)</span>
+              <span class="metric-val" style="color:#4F46E5;">${escapeHtml(pearsonDisplay)}</span>
+              <span class="metric-sub">${
+                ds.isConstantSeries ? "Deret konstan (SD = 0)" : "Varians normal (SD > 0)"
+              }</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">MAE (Mean Abs Error)</span>
+              <span class="metric-val">${ds.maeValue.toFixed(2)} ${escapeHtml(ds.unit)}</span>
+              <span class="metric-sub">Rata-rata selisih mutlak</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">RMSE (Simpangan Kuadrat)</span>
+              <span class="metric-val">${ds.rmseValue.toFixed(2)} ${escapeHtml(ds.unit)}</span>
+              <span class="metric-sub">Akar kuadrat galat rata-rata</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Bland-Altman Bias &amp; LoA</span>
+              <span class="metric-val">${formatSigned(ds.baMeanBias, 2)} ${escapeHtml(
+        ds.unit
+      )}</span>
+              <span class="metric-sub">LoA: ${formatSigned(ds.baLowerLoa, 2)} s/d ${formatSigned(
+        ds.baUpperLoa,
+        2
+      )} ${escapeHtml(ds.unit)}</span>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="chart-box">
+              <div class="chart-head">
+                <span>Grafik Deret Waktu (${escapeHtml(ds.unit)})</span>
+                <span style="font-size:8.5px;color:#4F46E5;">■ Standar &nbsp;<span style="color:#06B6D4;">■ Sensor</span></span>
+              </div>
+              ${buildTimeSeriesSvg(ds)}
+              <div class="chart-foot">Total n = ${ds.rowCount.toLocaleString(
+                "id-ID"
+              )} titik valid (${ds.droppedRowCount} baris dibuang)</div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-head">
+                <span>Bland-Altman Difference Scatter</span>
+                <span style="font-size:8.5px;color:#B45309;">SD Diff = ${ds.baSdDiff.toFixed(
+                  3
+                )} ${escapeHtml(ds.unit)}</span>
+              </div>
+              ${buildBlandAltmanSvg(ds)}
+              <div class="chart-foot">Garis Biru: Mean Bias • Garis Oranye: ±1.96 SD LoA</div>
+            </div>
+          </div>
+
+          <div class="samples-box">
+            <div class="samples-head">
+              <span>Cuplikan 5 Sampel Pertama (Timestamp WIB)</span>
+              <span style="font-family:monospace;">File: ${escapeHtml(
+                ds.originalFileName
+              )} (${ds.rowCount} baris)</span>
+            </div>
+            <table class="samples-table">
+              <thead>
+                <tr>
+                  <th>Timestamp (WIB)</th>
+                  <th>Nilai Standar (${escapeHtml(ds.unit)})</th>
+                  <th>Nilai Sensor (${escapeHtml(ds.unit)})</th>
+                  <th>Selisih / Deviasi (${escapeHtml(ds.unit)})</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tableRowsHtml}
+              </tbody>
+            </table>
+            <div class="sha-bar">
+              <strong>SHA-256:</strong> <span style="font-family:monospace;">${escapeHtml(
+                ds.sha256Checksum
+              )}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
 /**
- * Merakit dokumen HTML A4 mandiri (`210mm x 297mm`) tanpa Top Navigation Bar
- * dengan 3 bagian lengkap untuk di-render oleh Puppeteer ke PDF.
+ * Merakit dokumen HTML A4 mandiri (`210mm x 297mm`) sesuai jenis laporan
+ * (`pelaksanaan` | `teknis` | `lengkap`) untuk di-render oleh Puppeteer ke PDF.
  */
-export async function buildSurveyA4Html(survey: SerializedSurvey): Promise<string> {
+export async function buildSurveyA4Html(
+  survey: SerializedSurvey,
+  reportType: ReportType = "lengkap"
+): Promise<string> {
   const docHash = crypto
     .createHash("sha256")
-    .update(`${survey.surveyCode}:${survey.status}:${survey.datasets.length}:${survey.photos.length}`)
+    .update(
+      `${survey.surveyCode}:${reportType}:${survey.status}:${survey.datasets.length}:${survey.photos.length}`
+    )
     .digest("hex")
     .slice(0, 12);
 
-  const photoDataUris = await Promise.all(
-    survey.photos.map((photo, idx) => resolvePhotoDataUri(photo, idx))
-  );
+  const includePelaksanaan =
+    reportType === "pelaksanaan" || reportType === "lengkap";
+  const includeTeknis = reportType === "teknis" || reportType === "lengkap";
 
-  const datasetSectionsHtml =
-    survey.datasets.length === 0
-      ? `<div class="card-muted" style="text-align:center;color:#64748B;font-size:11px;">Belum ada dataset Raw CSV yang diunggah dan diolah.</div>`
-      : survey.datasets
-          .map((ds, idx) => {
-            const topRows = ds.chartPayload?.topSamples || ds.topSamples || [];
-            const pearsonDisplay =
-              ds.isConstantSeries || ds.pearsonR === null
-                ? "N/A (SD = 0)"
-                : ds.pearsonR.toFixed(4);
-            const tableRowsHtml =
-              topRows.length === 0
-                ? `<tr><td colspan="4" style="text-align:center;color:#64748B;padding:8px;">Data sampel tidak tersedia</td></tr>`
-                : topRows
-                    .slice(0, 5)
-                    .map((row) => {
-                      const stdV = Number(row.standardValue ?? row.standard_value ?? 0);
-                      const senV = Number(row.sensorValue ?? row.sensor_value ?? 0);
-                      const diffV = Number(row.diff ?? senV - stdV);
-                      return `
-                        <tr>
-                          <td style="font-family:monospace;">${escapeHtml(row.timestamp)}</td>
-                          <td>${stdV.toFixed(2)} ${escapeHtml(ds.unit)}</td>
-                          <td style="color:#4F46E5;font-weight:600;">${senV.toFixed(2)} ${escapeHtml(ds.unit)}</td>
-                          <td style="font-family:monospace;font-weight:600;color:#059669;">${formatSigned(diffV, 2)} ${escapeHtml(ds.unit)}</td>
-                        </tr>
-                      `;
-                    })
-                    .join("");
+  const photoDataUris = includePelaksanaan
+    ? await Promise.all(
+        survey.photos.map((photo, idx) => resolvePhotoDataUri(photo, idx))
+      )
+    : [];
 
-            return `
-              <div class="dataset-block avoid-break">
-                <div class="dataset-header">
-                  <div>
-                    <div class="dataset-title">Sub-bab II.${idx + 1}: Parameter ${escapeHtml(
-              ds.parameterName
-            )} (${escapeHtml(ds.unit)})</div>
-                    <div class="dataset-sub">
-                      Kode Alat: <strong>${escapeHtml(ds.equipmentCode || "-")}</strong> •
-                      Sensor: <strong>${escapeHtml(ds.instrumentName || "-")}</strong> •
-                      Standar: <strong>${escapeHtml(ds.standardName || "Standar Acuan BMKG")}</strong>
-                    </div>
-                  </div>
-                  <span class="neutral-badge">METRIK DESKRIPTIF TERKOMPUTASI</span>
-                </div>
-
-                <div class="metrics-grid">
-                  <div class="metric-tile">
-                    <span class="metric-label">Korelasi Pearson (r)</span>
-                    <span class="metric-val" style="color:#4F46E5;">${escapeHtml(pearsonDisplay)}</span>
-                    <span class="metric-sub">${
-                      ds.isConstantSeries ? "Deret konstan (SD = 0)" : "Varians normal (SD > 0)"
-                    }</span>
-                  </div>
-                  <div class="metric-tile">
-                    <span class="metric-label">MAE (Mean Abs Error)</span>
-                    <span class="metric-val">${ds.maeValue.toFixed(2)} ${escapeHtml(ds.unit)}</span>
-                    <span class="metric-sub">Rata-rata selisih mutlak</span>
-                  </div>
-                  <div class="metric-tile">
-                    <span class="metric-label">RMSE (Simpangan Kuadrat)</span>
-                    <span class="metric-val">${ds.rmseValue.toFixed(2)} ${escapeHtml(ds.unit)}</span>
-                    <span class="metric-sub">Akar kuadrat galat rata-rata</span>
-                  </div>
-                  <div class="metric-tile">
-                    <span class="metric-label">Bland-Altman Bias &amp; LoA</span>
-                    <span class="metric-val">${formatSigned(ds.baMeanBias, 2)} ${escapeHtml(
-              ds.unit
-            )}</span>
-                    <span class="metric-sub">LoA: ${formatSigned(ds.baLowerLoa, 2)} s/d ${formatSigned(
-              ds.baUpperLoa,
-              2
-            )} ${escapeHtml(ds.unit)}</span>
-                  </div>
-                </div>
-
-                <div class="charts-grid">
-                  <div class="chart-box">
-                    <div class="chart-head">
-                      <span>Grafik Deret Waktu (${escapeHtml(ds.unit)})</span>
-                      <span style="font-size:8.5px;color:#4F46E5;">■ Standar &nbsp;<span style="color:#06B6D4;">■ Sensor</span></span>
-                    </div>
-                    ${buildTimeSeriesSvg(ds)}
-                    <div class="chart-foot">Total n = ${ds.rowCount.toLocaleString(
-                      "id-ID"
-                    )} titik valid (${ds.droppedRowCount} baris dibuang)</div>
-                  </div>
-                  <div class="chart-box">
-                    <div class="chart-head">
-                      <span>Bland-Altman Difference Scatter</span>
-                      <span style="font-size:8.5px;color:#B45309;">SD Diff = ${ds.baSdDiff.toFixed(
-                        3
-                      )} ${escapeHtml(ds.unit)}</span>
-                    </div>
-                    ${buildBlandAltmanSvg(ds)}
-                    <div class="chart-foot">Garis Biru: Mean Bias • Garis Oranye: ±1.96 SD LoA</div>
-                  </div>
-                </div>
-
-                <div class="samples-box">
-                  <div class="samples-head">
-                    <span>Cuplikan 5 Sampel Pertama (Timestamp WIB)</span>
-                    <span style="font-family:monospace;">File: ${escapeHtml(
-                      ds.originalFileName
-                    )} (${ds.rowCount} baris)</span>
-                  </div>
-                  <table class="samples-table">
-                    <thead>
-                      <tr>
-                        <th>Timestamp (WIB)</th>
-                        <th>Nilai Standar (${escapeHtml(ds.unit)})</th>
-                        <th>Nilai Sensor (${escapeHtml(ds.unit)})</th>
-                        <th>Selisih / Deviasi (${escapeHtml(ds.unit)})</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      ${tableRowsHtml}
-                    </tbody>
-                  </table>
-                  <div class="sha-bar">
-                    <strong>SHA-256:</strong> <span style="font-family:monospace;">${escapeHtml(
-                      ds.sha256Checksum
-                    )}</span>
-                  </div>
-                </div>
-              </div>
-            `;
-          })
-          .join("");
-
-  const photosHtml =
-    survey.photos.length === 0
-      ? `<div class="card-muted" style="text-align:center;color:#64748B;font-size:11px;">Belum ada dokumentasi foto lapangan terlampir.</div>`
-      : `<div class="photos-grid">
-          ${survey.photos
-            .map(
-              (photo, idx) => `
-            <div class="photo-card avoid-break">
-              <div class="photo-img-wrap">
-                <img src="${photoDataUris[idx]}" alt="${escapeHtml(photo.caption)}"/>
-                <span class="photo-badge">FOTO ${String(idx + 1).padStart(2, "0")}</span>
-              </div>
-              <div class="photo-caption">${escapeHtml(photo.caption)}</div>
+  const photosHtml = !includePelaksanaan
+    ? ""
+    : survey.photos.length === 0
+    ? `<div class="card-muted" style="text-align:center;color:#64748B;font-size:11px;">Belum ada dokumentasi foto lapangan terlampir.</div>`
+    : `<div class="photos-grid">
+        ${survey.photos
+          .map(
+            (photo, idx) => `
+          <div class="photo-card avoid-break">
+            <div class="photo-img-wrap">
+              <img src="${photoDataUris[idx]}" alt="${escapeHtml(photo.caption)}"/>
+              <span class="photo-badge">FOTO ${String(idx + 1).padStart(2, "0")}</span>
             </div>
-          `
-            )
-            .join("")}
-        </div>`;
+            <div class="photo-caption">${escapeHtml(photo.caption)}</div>
+          </div>
+        `
+          )
+          .join("")}
+      </div>`;
+
+  const datasetSectionsHtml = includeTeknis
+    ? buildDatasetSectionsHtml(survey)
+    : "";
 
   const generatedNowWib = formatWibDateTime(new Date());
+
+  const headerPill =
+    reportType === "pelaksanaan"
+      ? "Laporan Pelaksanaan Kegiatan Lapangan (Non-Teknis)"
+      : reportType === "teknis"
+      ? "Laporan Teknis & Analisis Data Telemetri Python"
+      : "Dokumen Lengkap Pelaksanaan & Telemetri Pasca-Survei";
+
+  const headerMainTitle =
+    reportType === "pelaksanaan"
+      ? "LAPORAN PELAKSANAAN SURVEI LAPANGAN &amp; DOKUMENTASI"
+      : reportType === "teknis"
+      ? "LAPORAN TEKNIS &amp; ANALISIS KOMPARASI DATA TELEMETRI"
+      : "LAPORAN HASIL PELAKSANAAN SURVEI &amp; KOMPARASI DATA TELEMETRI";
+
+  const pelaksanaanSectionHtml = includePelaksanaan
+    ? `
+    <!-- BAGIAN PELAKSANAAN: IDENTITAS, WILAYAH, PETA WGS-84, JADWAL, PERSONEL, & FOTO -->
+    <div class="section-head">
+      <div class="section-title">
+        <span class="section-num">I</span>
+        <span>Identitas Tiket, Wilayah Geospasial &amp; Ringkasan Pelaksanaan</span>
+      </div>
+      <span style="font-size:8.5px;color:#64748B;">Standar Waktu: WIB (UTC+7)</span>
+    </div>
+
+    <div class="meta-box avoid-break">
+      <div class="meta-grid">
+        <div>
+          <div class="meta-item-label">Provinsi</div>
+          <div class="meta-item-val">${escapeHtml(survey.province || "-")}</div>
+        </div>
+        <div>
+          <div class="meta-item-label">Kota / Kabupaten &amp; Kecamatan</div>
+          <div class="meta-item-val">${escapeHtml(
+            [survey.city, survey.district ? `Kec. ${survey.district}` : null]
+              .filter(Boolean)
+              .join(", ") || "-"
+          )}</div>
+        </div>
+        <div style="grid-column:span 2;">
+          <div class="meta-item-label">Rincian Lokasi Pelaksanaan</div>
+          <div class="meta-item-val">${escapeHtml(
+            survey.locationDetail || survey.locationName
+          )}</div>
+        </div>
+        <div>
+          <div class="meta-item-label">Jadwal Realisasi Aktual (WIB)</div>
+          <div class="meta-item-val" style="color:#4F46E5;">${escapeHtml(
+            survey.actualDepartureWib
+          )} s/d ${escapeHtml(survey.actualReturnWib)} (${survey.durationDays} Hari)</div>
+        </div>
+        <div>
+          <div class="meta-item-label">Jadwal Rencana Pra-Survei (Referensi)</div>
+          <div class="meta-item-val">${
+            survey.plannedDeparture
+              ? `${escapeHtml(survey.plannedDepartureWib)} s/d ${escapeHtml(survey.plannedReturnWib)}`
+              : "Mengikuti jadwal aktual"
+          }</div>
+        </div>
+        <div>
+          <div class="meta-item-label">Koordinat Geodetik (WGS-84)</div>
+          <div class="meta-item-val" style="font-family:monospace;">Lat: ${survey.latitude.toFixed(
+            6
+          )} | Lon: ${survey.longitude.toFixed(6)}</div>
+        </div>
+        <div>
+          <div class="meta-item-label">Total Dokumentasi &amp; Dataset</div>
+          <div class="meta-item-val">${survey.photos.length} Foto • ${survey.datasets.length} Dataset Alat</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="part1-grid avoid-break">
+      <div>${buildGeoMapSvg(survey)}</div>
+      <div class="card-muted" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <div class="meta-item-label" style="text-transform:uppercase;">Ringkasan Kegiatan Harian &amp; Catatan Lapangan</div>
+          <p style="margin:5px 0 0 0;font-size:9.8px;color:#1E293B;line-height:1.5;white-space:pre-line;">
+            ${escapeHtml(
+              survey.fieldNotes ||
+                "Kegiatan survei lapangan dan akuisisi data mentah telah dilaksanakan sesuai prosedur operasional."
+            )}
+          </p>
+        </div>
+        <div style="margin-top:8px;padding-top:6px;border-top:1px solid #E2E8F0;font-size:8.5px;color:#475569;display:flex;justify-content:space-between;">
+          <span>Tiket: <strong>${escapeHtml(survey.surveyCode)}</strong></span>
+          <span>Durasi Inklusif: <strong>${survey.durationDays} Hari</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-box avoid-break" style="margin-top:10px;">
+      <div class="meta-item-label" style="text-transform:uppercase;margin-bottom:4px;">Daftar Personel Pelaksana Lapangan (Internal NIP &amp; Eksternal Instansi)</div>
+      ${buildPersonnelTableHtml(survey.teamSummary)}
+    </div>
+
+    <div class="section-head" style="margin-top:14px;">
+      <div class="section-title">
+        <span class="section-num">${reportType === "pelaksanaan" ? "II" : "III"}</span>
+        <span>Dokumentasi Foto Lapangan</span>
+      </div>
+      <span style="font-size:8.5px;color:#64748B;">${survey.photos.length} Foto Terlampir</span>
+    </div>
+
+    ${photosHtml}
+  `
+    : "";
+
+  const teknisIdentityBannerHtml =
+    reportType === "teknis"
+      ? `
+    <div class="meta-box avoid-break">
+      <div class="meta-grid">
+        <div>
+          <div class="meta-item-label">Kode Tiket / Survei</div>
+          <div class="meta-item-val" style="color:#4F46E5;font-family:monospace;">${escapeHtml(
+            survey.surveyCode
+          )}</div>
+        </div>
+        <div>
+          <div class="meta-item-label">Pelaksanaan Aktual (WIB)</div>
+          <div class="meta-item-val">${escapeHtml(
+            survey.actualDepartureWib
+          )} s/d ${escapeHtml(survey.actualReturnWib)}</div>
+        </div>
+        <div style="grid-column:span 2;">
+          <div class="meta-item-label">Lokasi Pelaksanaan &amp; Koordinat WGS-84</div>
+          <div class="meta-item-val">${escapeHtml(survey.locationName)} (${survey.latitude.toFixed(
+          5
+        )}, ${survey.longitude.toFixed(5)})</div>
+        </div>
+      </div>
+    </div>
+  `
+      : "";
+
+  const teknisSectionHtml = includeTeknis
+    ? `
+    ${teknisIdentityBannerHtml}
+    <div class="section-head" style="margin-top:14px;">
+      <div class="section-title">
+        <span class="section-num">${reportType === "teknis" ? "I" : "II"}</span>
+        <span>Identitas Alat, Analisis Statistik Python &amp; Sampel Data Mentah</span>
+      </div>
+      <span style="font-size:8.5px;color:#4F46E5;font-weight:700;">Pandas • NumPy • SciPy</span>
+    </div>
+
+    ${datasetSectionsHtml}
+  `
+    : "";
 
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="utf-8"/>
-  <title>Laporan Pasca-Survei ${escapeHtml(survey.surveyCode)}</title>
+  <title>${escapeHtml(docTitle(survey.surveyCode, reportType))}</title>
   <style>
     @page {
       size: A4 portrait;
@@ -821,6 +1074,7 @@ export async function buildSurveyA4Html(survey: SerializedSurvey): Promise<strin
       width: 100%;
       border-collapse: collapse;
       font-size: 8.5px;
+      background: #FFFFFF;
     }
     .samples-table th {
       background: #F1F5F9;
@@ -921,7 +1175,7 @@ export async function buildSurveyA4Html(survey: SerializedSurvey): Promise<strin
         </svg>
         <div>
           <div class="kop-title">BADAN METEOROLOGI, KLIMATOLOGI, DAN GEOFISIKA (BMKG)</div>
-          <div class="kop-sub">Sistem Telemetri &amp; Pelaporan Pasca-Survei Lapangan • Database Mandiri db_postsurvei v5.1</div>
+          <div class="kop-sub">Sistem Telemetri &amp; Pelaporan Pasca-Survei Lapangan • Database Mandiri db_postsurvei</div>
         </div>
       </div>
       <div class="kop-right">
@@ -932,99 +1186,15 @@ export async function buildSurveyA4Html(survey: SerializedSurvey): Promise<strin
 
     <!-- JUDUL DOKUMEN -->
     <div class="doc-header">
-      <span class="doc-pill">Dokumen Hasil Pengolahan Telemetri Pasca-Survei</span>
-      <div class="doc-main-title">LAPORAN HASIL PELAKSANAAN SURVEI &amp; KOMPARASI DATA TELEMETRI</div>
+      <span class="doc-pill">${headerPill}</span>
+      <div class="doc-main-title">${headerMainTitle}</div>
       <div class="doc-reg">
-        Kode Survei: <strong>${escapeHtml(survey.surveyCode)}</strong> •
+        Kode Tiket/Survei: <strong>${escapeHtml(survey.surveyCode)}</strong> •
         Judul: <strong>${escapeHtml(survey.title)}</strong>
       </div>
     </div>
 
-    <!-- BAGIAN I -->
-    <div class="section-head">
-      <div class="section-title">
-        <span class="section-num">I</span>
-        <span>Identitas, Lokasi Geospasial &amp; Ringkasan Lapangan</span>
-      </div>
-      <span style="font-size:8.5px;color:#64748B;">Standar Waktu: WIB (UTC+7)</span>
-    </div>
-
-    <div class="meta-box avoid-break">
-      <div class="meta-grid">
-        <div>
-          <div class="meta-item-label">Stasiun / Lokasi Target</div>
-          <div class="meta-item-val">${escapeHtml(survey.locationName)} (${escapeHtml(
-    survey.stationCode || "Non-WMO"
-  )})</div>
-        </div>
-        <div>
-          <div class="meta-item-label">Koordinat Geodetik (WGS-84)</div>
-          <div class="meta-item-val">Lat: ${survey.latitude.toFixed(6)} | Lon: ${survey.longitude.toFixed(
-    6
-  )}</div>
-        </div>
-        <div>
-          <div class="meta-item-label">Jadwal Realisasi Aktual (WIB)</div>
-          <div class="meta-item-val" style="color:#4F46E5;">${escapeHtml(
-            survey.actualDepartureWib
-          )} s/d ${escapeHtml(survey.actualReturnWib)} (${survey.durationDays} Hari)</div>
-        </div>
-        <div>
-          <div class="meta-item-label">Jadwal Rencana Pra-Survei (Referensi)</div>
-          <div class="meta-item-val">${
-            survey.plannedDeparture
-              ? `${escapeHtml(survey.plannedDepartureWib)} s/d ${escapeHtml(survey.plannedReturnWib)}`
-              : "Tidak ditetapkan / Mengikuti jadwal aktual"
-          }</div>
-        </div>
-        <div style="grid-column:span 2;">
-          <div class="meta-item-label">Tim Pelaksana Lapangan</div>
-          <div class="meta-item-val">${escapeHtml(survey.teamSummary)}</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="part1-grid avoid-break">
-      <div>${buildGeoMapSvg(survey)}</div>
-      <div class="card-muted" style="display:flex;flex-direction:column;justify-content:space-between;">
-        <div>
-          <div class="meta-item-label" style="text-transform:uppercase;">Ringkasan Kegiatan &amp; Catatan Lapangan</div>
-          <p style="margin:5px 0 0 0;font-size:9.8px;color:#1E293B;line-height:1.5;">
-            ${escapeHtml(
-              survey.fieldNotes ||
-                "Kegiatan survei lapangan dan akuisisi data mentah telah dilaksanakan sesuai prosedur operasional."
-            )}
-          </p>
-        </div>
-        <div style="margin-top:8px;padding-top:6px;border-top:1px solid #E2E8F0;font-size:8.5px;color:#475569;display:flex;justify-content:space-between;">
-          <span>Total Dataset: <strong>${survey.datasets.length}</strong></span>
-          <span>Total Foto: <strong>${survey.photos.length}</strong></span>
-          <span>Durasi Inklusif: <strong>${survey.durationDays} Hari</strong></span>
-        </div>
-      </div>
-    </div>
-
-    <!-- BAGIAN II -->
-    <div class="section-head" style="margin-top:16px;">
-      <div class="section-title">
-        <span class="section-num">II</span>
-        <span>Hasil Komparasi Telemetri &amp; Analisis Statistik Python</span>
-      </div>
-      <span style="font-size:8.5px;color:#4F46E5;font-weight:700;">Pandas • NumPy • SciPy</span>
-    </div>
-
-    ${datasetSectionsHtml}
-
-    <!-- BAGIAN III -->
-    <div class="section-head" style="margin-top:14px;">
-      <div class="section-title">
-        <span class="section-num">III</span>
-        <span>Dokumentasi Foto Lapangan &amp; Pengesahan Verifikasi</span>
-      </div>
-      <span style="font-size:8.5px;color:#64748B;">${survey.photos.length} Foto Terlampir</span>
-    </div>
-
-    ${photosHtml}
+    ${reportType === "teknis" ? teknisSectionHtml : `${pelaksanaanSectionHtml}${teknisSectionHtml}`}
 
     <div class="sign-grid avoid-break">
       <div class="sign-box">
@@ -1043,7 +1213,7 @@ export async function buildSurveyA4Html(survey: SerializedSurvey): Promise<strin
       <div class="sign-box ${survey.verifiedBy ? "sign-box-verified" : ""}">
         <div class="meta-item-label" style="text-transform:uppercase;color:${
           survey.verifiedBy ? "#047857" : "#64748B"
-        };">Verifikator Admin Unit (verifiedById != createdById)</div>
+        };">Pengesahan Laporan Selesai (Alur 1 Pintu)</div>
         ${
           survey.verifiedBy
             ? `
@@ -1052,7 +1222,7 @@ export async function buildSurveyA4Html(survey: SerializedSurvey): Promise<strin
               )}</div>
               <div style="font-size:9px;color:#047857;">NIP. ${escapeHtml(
                 survey.verifiedBy.nip
-              )} • Role: ADMIN VERIFIKATOR</div>
+              )} • Role: ${escapeHtml(survey.verifiedBy.role)}</div>
               ${
                 survey.verificationNote
                   ? `<div style="margin-top:5px;font-size:8.5px;color:#065F46;background:#FFFFFF;padding:4px 6px;border-radius:5px;border:1px solid #A7F3D0;">Catatan: ${escapeHtml(
@@ -1065,7 +1235,7 @@ export async function buildSurveyA4Html(survey: SerializedSurvey): Promise<strin
               </div>
             `
             : `
-              <div style="font-size:10.5px;font-weight:700;color:#64748B;margin-top:6px;">Menunggu Verifikasi Admin</div>
+              <div style="font-size:10.5px;font-weight:700;color:#64748B;margin-top:6px;">Menunggu Pengesahan Pelaksana</div>
               <div style="font-size:8.5px;color:#64748B;margin-top:2px;">Status Saat Ini: ${escapeHtml(
                 survey.status
               )}</div>
@@ -1078,11 +1248,17 @@ export async function buildSurveyA4Html(survey: SerializedSurvey): Promise<strin
     </div>
 
     <div class="footer-note">
-      Dokumen ini dicetak dari sistem BMKG Post-Survey Telemetry &amp; Reporting System (db_postsurvei v5.1) • Hash Dokumen: ${docHash} • Atribusi Peta: © OpenStreetMap contributors
+      Dokumen ini dicetak dari sistem BMKG Post-Survey Telemetry &amp; Reporting System (db_postsurvei) • Hash Dokumen: ${docHash} • Atribusi Peta: © OpenStreetMap contributors
     </div>
   </div>
 </body>
 </html>`;
+}
+
+function docTitle(surveyCode: string, reportType: ReportType): string {
+  if (reportType === "pelaksanaan") return `Laporan Pelaksanaan ${surveyCode}`;
+  if (reportType === "teknis") return `Laporan Teknis & Analisis ${surveyCode}`;
+  return `Laporan Pasca-Survei ${surveyCode}`;
 }
 
 function resolveBrowserExecutablePath(): string | undefined {
@@ -1113,21 +1289,29 @@ function resolveBrowserExecutablePath(): string | undefined {
 }
 
 /**
- * Merender HTML A4 ke berkas PDF menggunakan Puppeteer (dengan fallback otomatis `%PDF-1.4`
- * apabila headless Chromium gagal diluncurkan).
+ * Merender satu atau beberapa tipe laporan HTML A4 ke berkas PDF menggunakan Puppeteer
+ * (dengan fallback otomatis `%PDF-1.4` apabila headless Chromium gagal diluncurkan).
  */
-export async function renderSurveyPdfFile(
+export async function renderSurveyPdfBatch(
   survey: SerializedSurvey,
-  destinationPath: string
-): Promise<{ usedFallback: boolean; fileSizeByte: number }> {
-  await fs.promises.mkdir(path.dirname(destinationPath), { recursive: true });
+  targets: Array<{ reportType: ReportType; destinationPath: string }>
+): Promise<{
+  results: Array<{
+    reportType: ReportType;
+    destinationPath: string;
+    usedFallback: boolean;
+    fileSizeByte: number;
+  }>;
+}> {
+  for (const t of targets) {
+    await fs.promises.mkdir(path.dirname(t.destinationPath), { recursive: true });
+  }
 
   const forceFallback = process.env.PDF_USE_FALLBACK === "true";
 
   if (!forceFallback) {
     let browser: Awaited<ReturnType<typeof puppeteer.launch>> | null = null;
     try {
-      const html = await buildSurveyA4Html(survey);
       const executablePath = resolveBrowserExecutablePath();
       browser = await puppeteer.launch({
         headless: true,
@@ -1141,25 +1325,42 @@ export async function renderSurveyPdfFile(
         timeout: 15000,
       });
 
+      const results: Array<{
+        reportType: ReportType;
+        destinationPath: string;
+        usedFallback: boolean;
+        fileSizeByte: number;
+      }> = [];
+
       const page = await browser.newPage();
-      await page.setContent(html, {
-        waitUntil: "domcontentloaded",
-        timeout: 15000,
-      });
+      for (const target of targets) {
+        const html = await buildSurveyA4Html(survey, target.reportType);
+        await page.setContent(html, {
+          waitUntil: "domcontentloaded",
+          timeout: 15000,
+        });
 
-      const pdfBuffer = await page.pdf({
-        format: "A4",
-        printBackground: true,
-        margin: {
-          top: "12mm",
-          right: "12mm",
-          bottom: "12mm",
-          left: "12mm",
-        },
-      });
+        const pdfBuffer = await page.pdf({
+          format: "A4",
+          printBackground: true,
+          margin: {
+            top: "12mm",
+            right: "12mm",
+            bottom: "12mm",
+            left: "12mm",
+          },
+        });
 
-      await fs.promises.writeFile(destinationPath, pdfBuffer);
-      return { usedFallback: false, fileSizeByte: pdfBuffer.length };
+        await fs.promises.writeFile(target.destinationPath, pdfBuffer);
+        results.push({
+          reportType: target.reportType,
+          destinationPath: target.destinationPath,
+          usedFallback: false,
+          fileSizeByte: pdfBuffer.length,
+        });
+      }
+
+      return { results };
     } catch (err) {
       console.warn(
         "Puppeteer PDF launch/render fallback aktif:",
@@ -1172,23 +1373,48 @@ export async function renderSurveyPdfFile(
     }
   }
 
-  const fallbackBuffer = buildFallbackSurveyPdfBuffer(survey);
-  await fs.promises.writeFile(destinationPath, fallbackBuffer);
-  return { usedFallback: true, fileSizeByte: fallbackBuffer.length };
+  const fallbackResults = [];
+  for (const target of targets) {
+    const fallbackBuffer = buildFallbackSurveyPdfBuffer(survey, target.reportType);
+    await fs.promises.writeFile(target.destinationPath, fallbackBuffer);
+    fallbackResults.push({
+      reportType: target.reportType,
+      destinationPath: target.destinationPath,
+      usedFallback: true,
+      fileSizeByte: fallbackBuffer.length,
+    });
+  }
+  return { results: fallbackResults };
+}
+
+export async function renderSurveyPdfFile(
+  survey: SerializedSurvey,
+  destinationPath: string,
+  reportType: ReportType = "lengkap"
+): Promise<{ usedFallback: boolean; fileSizeByte: number }> {
+  const { results } = await renderSurveyPdfBatch(survey, [
+    { reportType, destinationPath },
+  ]);
+  return {
+    usedFallback: results[0].usedFallback,
+    fileSizeByte: results[0].fileSizeByte,
+  };
 }
 
 /**
- * Menghasilkan dan menyimpan Laporan PDF A4 ke `storage/reports/Laporan_<surveyCode>.pdf`,
- * memperbarui `pdfReportUrl` & `pdfGeneratedAt` pada database (kecuali status sudah VERIFIED & telah terisi),
+ * Menghasilkan dan menyimpan Laporan PDF A4 (`pelaksanaan`, `teknis`, dan `lengkap`) ke `storage/reports/`,
+ * memperbarui `pdfReportUrl` & `pdfGeneratedAt` pada database (kecuali `preserveVerifiedFields`),
  * dan mengembalikan survei terbaru yang telah diserialisasi.
  */
 export async function generateAndSaveSurveyPdf(
   idOrCode: string | number,
-  options: { preserveVerifiedFields?: boolean } = {}
+  options: { preserveVerifiedFields?: boolean; reportType?: ReportType } = {}
 ): Promise<{
   survey: SerializedSurvey;
   pdfUrl: string;
   filePath: string;
+  pelaksanaanPdfUrl: string;
+  teknisPdfUrl: string;
   usedFallback: boolean;
   fileSizeByte: number;
 } | null> {
@@ -1201,47 +1427,56 @@ export async function generateAndSaveSurveyPdf(
   const reportsDir = resolveReportsDir();
   await fs.promises.mkdir(reportsDir, { recursive: true });
 
-  const standardName = buildStandardReportFileName(rawSurvey.surveyCode);
-  let targetPath = path.resolve(reportsDir, standardName);
-  let publicPdfUrl = `/storage/reports/${standardName}`;
+  const pelaksanaanName = buildReportFileName(rawSurvey.surveyCode, "pelaksanaan");
+  const teknisName = buildReportFileName(rawSurvey.surveyCode, "teknis");
+  const lengkapName = buildReportFileName(rawSurvey.surveyCode, "lengkap");
+
+  let lengkapPath = path.resolve(reportsDir, lengkapName);
+  let publicLengkapUrl = `/storage/reports/${lengkapName}`;
 
   if (options.preserveVerifiedFields && rawSurvey.status === SurveyStatus.VERIFIED) {
     if (rawSurvey.pdfReportUrl) {
       const existingSafe = resolveSafeReportFilePath(rawSurvey.pdfReportUrl);
       if (existingSafe) {
-        targetPath = existingSafe;
-        publicPdfUrl = rawSurvey.pdfReportUrl;
+        lengkapPath = existingSafe;
+        publicLengkapUrl = rawSurvey.pdfReportUrl;
       }
     }
-    const rendered = await renderSurveyPdfFile(serialized, targetPath);
-    return {
-      survey: serialized,
-      pdfUrl: publicPdfUrl,
-      filePath: targetPath,
-      usedFallback: rendered.usedFallback,
-      fileSizeByte: rendered.fileSizeByte,
-    };
   }
 
-  const rendered = await renderSurveyPdfFile(serialized, targetPath);
-  const now = new Date();
+  const pelaksanaanPath = path.resolve(reportsDir, pelaksanaanName);
+  const teknisPath = path.resolve(reportsDir, teknisName);
 
-  await prisma.survey.update({
-    where: { id: rawSurvey.id },
-    data: {
-      pdfReportUrl: publicPdfUrl,
-      pdfGeneratedAt: now,
-    },
-  });
+  const targets: Array<{ reportType: ReportType; destinationPath: string }> = [
+    { reportType: "lengkap", destinationPath: lengkapPath },
+    { reportType: "pelaksanaan", destinationPath: pelaksanaanPath },
+    { reportType: "teknis", destinationPath: teknisPath },
+  ];
+
+  const { results } = await renderSurveyPdfBatch(serialized, targets);
+  const mainResult = results[0];
+
+  if (!(options.preserveVerifiedFields && rawSurvey.status === SurveyStatus.VERIFIED)) {
+    const now = new Date();
+    await prisma.survey.update({
+      where: { id: rawSurvey.id },
+      data: {
+        pdfReportUrl: publicLengkapUrl,
+        pdfGeneratedAt: now,
+      },
+    });
+  }
 
   const refreshed = await findSurveyByIdOrCode(rawSurvey.id);
   const refreshedSerialized = refreshed ? serializeSurvey(refreshed) : serialized;
 
   return {
     survey: refreshedSerialized,
-    pdfUrl: publicPdfUrl,
-    filePath: targetPath,
-    usedFallback: rendered.usedFallback,
-    fileSizeByte: rendered.fileSizeByte,
+    pdfUrl: publicLengkapUrl,
+    filePath: lengkapPath,
+    pelaksanaanPdfUrl: `/storage/reports/${pelaksanaanName}`,
+    teknisPdfUrl: `/storage/reports/${teknisName}`,
+    usedFallback: mainResult.usedFallback,
+    fileSizeByte: mainResult.fileSizeByte,
   };
 }

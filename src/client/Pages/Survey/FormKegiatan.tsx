@@ -4,10 +4,13 @@ import AppLayout from "../../Components/AppLayout";
 import MiniMapPicker from "../../Components/MiniMapPicker";
 import type {
   PhotoItem,
+  PreSurveyPersonnel,
+  PreSurveyTicketItem,
   StationItem,
   SurveyItem,
   SurveyStatus,
 } from "../../types";
+import { INDONESIA_PROVINCES } from "../../utils/indonesiaProvinces";
 import {
   calculateWibInclusiveDurationPreview,
   formatFileSize,
@@ -21,6 +24,106 @@ interface FormKegiatanProps {
   surveys?: SurveyItem[];
   stations?: StationItem[];
   isNew?: boolean;
+}
+
+function parseTeamSummaryToList(teamSummary: string): PreSurveyPersonnel[] {
+  const raw = (teamSummary ?? "").trim();
+  if (!raw) return [];
+  const tokens =
+    raw.includes(";") || raw.includes("\n")
+      ? raw.split(/[;\n]+/)
+      : raw.split(/,\s+(?=[A-Z][^,]*(?:\(|\[|$))/);
+
+  const list: PreSurveyPersonnel[] = [];
+  for (const token of tokens) {
+    const trimmed = token.trim();
+    if (!trimmed) continue;
+    const bracketMatch = /^(.+?)\s*\[([^\]]+)\]\s*$/.exec(trimmed);
+    if (bracketMatch) {
+      const name = bracketMatch[1].trim();
+      const meta = bracketMatch[2].trim();
+      const nipMatch = /NIP:\s*([^•\-\]]+)/i.exec(meta);
+      const instMatch = /Instansi:\s*([^•\-\]]+)/i.exec(meta);
+      let institution = "BMKG";
+      if (instMatch) {
+        institution = instMatch[1].trim();
+      } else if (meta.includes("•")) {
+        const afterBullet = meta.split("•")[1] || "";
+        institution = afterBullet.split(" - ")[0].trim() || "BMKG";
+      }
+      const roleMatch = /\s-\s(.+)$/.exec(meta);
+      list.push({
+        name,
+        nip: nipMatch ? nipMatch[1].trim() || null : null,
+        institution,
+        roleInTeam: roleMatch ? roleMatch[1].trim() : "Anggota Tim",
+      });
+      continue;
+    }
+
+    const parenMatch = /^(.+?)\s*\(([^)]+)\)\s*$/.exec(trimmed);
+    if (parenMatch) {
+      list.push({
+        name: parenMatch[1].trim(),
+        nip: null,
+        institution: "BMKG",
+        roleInTeam: parenMatch[2].trim(),
+      });
+    } else {
+      list.push({
+        name: trimmed,
+        nip: null,
+        institution: "BMKG",
+        roleInTeam: "Anggota Tim",
+      });
+    }
+  }
+  return list;
+}
+
+function formatPersonnelListToSummary(list: PreSurveyPersonnel[]): string {
+  return list
+    .map((p) => {
+      const name = p.name.trim();
+      if (!name) return null;
+      const nip = (p.nip ?? "").trim();
+      const inst = (p.institution ?? "").trim() || "BMKG";
+      const role = (p.roleInTeam ?? "").trim();
+      const rolePart =
+        role && role.toLowerCase() !== "anggota tim" ? ` - ${role}` : "";
+      if (nip) {
+        return `${name} [NIP: ${nip} • ${inst}${rolePart}]`;
+      }
+      return `${name} [Instansi: ${inst}${rolePart}]`;
+    })
+    .filter((item): item is string => Boolean(item))
+    .join("; ");
+}
+
+function buildComposedLocationPreview(
+  locationDetail: string,
+  district: string,
+  city: string,
+  province: string
+): string {
+  const parts: string[] = [];
+  if (locationDetail.trim()) parts.push(locationDetail.trim());
+  if (district.trim()) {
+    parts.push(
+      /^kec\.?\s+/i.test(district.trim())
+        ? district.trim()
+        : `Kec. ${district.trim()}`
+    );
+  }
+  if (city.trim()) parts.push(city.trim());
+  if (province.trim()) {
+    parts.push(
+      /^prov\.?\s+/i.test(province.trim())
+        ? province.trim()
+        : `Prov. ${province.trim()}`
+    );
+  }
+  return parts.join(", ");
 }
 
 interface StagedPhotoItem {
@@ -141,19 +244,26 @@ function suggestNextSurveyCode(surveys: SurveyItem[]): string {
 export default function FormKegiatan({
   activeSurvey = null,
   surveys = [],
-  stations = [],
   isNew = false,
 }: FormKegiatanProps) {
   const [currentSurvey, setCurrentSurvey] = useState<SurveyItem | null>(
     isNew ? null : activeSurvey
   );
 
-  // Form state Bagian A
+  // State Auto-Fill Tiket Pra-Survei
+  const [ticketCatalog, setTicketCatalog] = useState<PreSurveyTicketItem[]>([]);
+  const [ticketCodeInput, setTicketCodeInput] = useState<string>("");
+  const [isFetchingTicket, setIsFetchingTicket] = useState<boolean>(false);
+  const [ticketSyncSource, setTicketSyncSource] = useState<string | null>(null);
+
+  // Form state Bagian A (Struktur Lokasi Baru: Provinsi, Kota/Kab, Kecamatan, Rincian)
   const [surveyCode, setSurveyCode] = useState<string>("");
   const [title, setTitle] = useState<string>("");
-  const [stationSelectValue, setStationSelectValue] = useState<string>("");
-  const [stationCode, setStationCode] = useState<string>("");
-  const [locationName, setLocationName] = useState<string>("");
+  const [province, setProvince] = useState<string>("");
+  const [city, setCity] = useState<string>("");
+  const [district, setDistrict] = useState<string>("");
+  const [locationDetail, setLocationDetail] = useState<string>("");
+  const [legacyLocationName, setLegacyLocationName] = useState<string>("");
   const [latitudeStr, setLatitudeStr] = useState<string>("-6.155000");
   const [longitudeStr, setLongitudeStr] = useState<string>("106.840000");
   const [plannedDeparture, setPlannedDeparture] = useState<string>("");
@@ -164,7 +274,11 @@ export default function FormKegiatan({
   const [actualReturn, setActualReturn] = useState<string>(
     getDefaultTodayWibInput(16, 30)
   );
-  const [teamSummary, setTeamSummary] = useState<string>("");
+  const [personnelList, setPersonnelList] = useState<PreSurveyPersonnel[]>([]);
+  const [newMemberName, setNewMemberName] = useState<string>("");
+  const [newMemberNip, setNewMemberNip] = useState<string>("");
+  const [newMemberInstitution, setNewMemberInstitution] = useState<string>("BMKG");
+  const [newMemberRole, setNewMemberRole] = useState<string>("Anggota Tim");
   const [fieldNotes, setFieldNotes] = useState<string>("");
 
   // State Bagian B (Foto)
@@ -193,6 +307,22 @@ export default function FormKegiatan({
     };
   }, []);
 
+  // Muat daftar katalog tiket Pra-Survei untuk dropdown & pencarian cepat
+  useEffect(() => {
+    let active = true;
+    fetch("/api/pre-survey-tickets", { headers: { Accept: "application/json" } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { tickets?: PreSurveyTicketItem[] } | null) => {
+        if (active && data?.tickets) {
+          setTicketCatalog(data.tickets);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Sinkronkan form saat navigasi Inertia berpindah ke survei lain atau /surveys/new
   useEffect(() => {
     stagedPhotosRef.current.forEach((item) =>
@@ -200,21 +330,25 @@ export default function FormKegiatan({
     );
     setStagedPhotos([]);
     setErrorMessage(null);
+    setTicketSyncSource(null);
 
     if (isNew || !activeSurvey) {
       setCurrentSurvey(null);
+      setTicketCodeInput("");
       setSurveyCode(suggestNextSurveyCode(surveys));
       setTitle("");
-      setStationSelectValue("");
-      setStationCode("");
-      setLocationName("");
+      setProvince("");
+      setCity("");
+      setDistrict("");
+      setLocationDetail("");
+      setLegacyLocationName("");
       setLatitudeStr("-6.155000");
       setLongitudeStr("106.840000");
       setPlannedDeparture("");
       setPlannedReturn("");
       setActualDeparture(getDefaultTodayWibInput(7, 30));
       setActualReturn(getDefaultTodayWibInput(16, 30));
-      setTeamSummary("");
+      setPersonnelList([]);
       setFieldNotes("");
       setUploadedPhotos([]);
       setEditedCaptions({});
@@ -222,27 +356,21 @@ export default function FormKegiatan({
     }
 
     setCurrentSurvey(activeSurvey);
+    setTicketCodeInput(activeSurvey.surveyCode);
     setSurveyCode(activeSurvey.surveyCode);
     setTitle(activeSurvey.title);
-    const matchedStation = stations.find(
-      (st) => st.stationCode === activeSurvey.stationCode
-    );
-    setStationSelectValue(
-      matchedStation
-        ? matchedStation.stationCode
-        : activeSurvey.locationName
-        ? "__MANUAL__"
-        : ""
-    );
-    setStationCode(activeSurvey.stationCode || "");
-    setLocationName(activeSurvey.locationName);
+    setProvince(activeSurvey.province || "");
+    setCity(activeSurvey.city || "");
+    setDistrict(activeSurvey.district || "");
+    setLocationDetail(activeSurvey.locationDetail || "");
+    setLegacyLocationName(activeSurvey.locationName || "");
     setLatitudeStr(activeSurvey.latitude.toFixed(6));
     setLongitudeStr(activeSurvey.longitude.toFixed(6));
     setPlannedDeparture(isoToWibInputValue(activeSurvey.plannedDeparture));
     setPlannedReturn(isoToWibInputValue(activeSurvey.plannedReturn));
     setActualDeparture(isoToWibInputValue(activeSurvey.actualDeparture));
     setActualReturn(isoToWibInputValue(activeSurvey.actualReturn));
-    setTeamSummary(activeSurvey.teamSummary);
+    setPersonnelList(parseTeamSummaryToList(activeSurvey.teamSummary));
     setFieldNotes(activeSurvey.fieldNotes || "");
     setUploadedPhotos(activeSurvey.photos || []);
 
@@ -287,39 +415,135 @@ export default function FormKegiatan({
     return calculateWibInclusiveDurationPreview(plannedDeparture, plannedReturn);
   }, [plannedDeparture, plannedReturn]);
 
-  const teamMemberCount = useMemo(() => {
-    const cleaned = teamSummary
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return cleaned.length;
-  }, [teamSummary]);
+  const composedLocationPreview = useMemo(
+    () =>
+      buildComposedLocationPreview(locationDetail, district, city, province) ||
+      legacyLocationName,
+    [locationDetail, district, city, province, legacyLocationName]
+  );
+
+  const teamSummaryComputed = useMemo(
+    () => formatPersonnelListToSummary(personnelList),
+    [personnelList]
+  );
+
+  const teamMemberCount = personnelList.length;
 
   const remainingQuota = Math.max(
     0,
     MAX_PHOTOS_PER_SURVEY - uploadedPhotos.length - stagedPhotos.length
   );
 
-  const handleStationChange = (selectedCode: string) => {
+  const handlePullPreSurveyTicket = async (overrideCode?: string) => {
+    if (isLocked || isFetchingTicket) return;
+    const code = (overrideCode ?? ticketCodeInput).trim();
+    if (!code) {
+      setErrorMessage("Masukkan atau pilih Kode Tiket Pra-Survei terlebih dahulu.");
+      return;
+    }
+
+    setErrorMessage(null);
+    setIsFetchingTicket(true);
+    try {
+      const res = await fetch(
+        `/api/pre-survey-tickets/${encodeURIComponent(code)}`,
+        { headers: { Accept: "application/json" } }
+      );
+      const data = await res.json();
+      if (!res.ok || !data.ticket) {
+        throw new Error(
+          data.message || `Tiket Pra-Survei "${code}" tidak ditemukan.`
+        );
+      }
+
+      const t = data.ticket as PreSurveyTicketItem;
+      setTicketCodeInput(t.ticketCode);
+      setSurveyCode(t.surveyCode || t.ticketCode);
+      setTitle(t.title || "");
+      setProvince(t.province || "");
+      setCity(t.city || "");
+      setDistrict(t.district || "");
+      setLocationDetail(t.locationDetail || t.locationName || "");
+      setLegacyLocationName(t.locationName || "");
+      setLatitudeStr(Number(t.latitude).toFixed(6));
+      setLongitudeStr(Number(t.longitude).toFixed(6));
+
+      const plannedDepWib = isoToWibInputValue(t.plannedDeparture);
+      const plannedRetWib = isoToWibInputValue(t.plannedReturn);
+      setPlannedDeparture(plannedDepWib);
+      setPlannedReturn(plannedRetWib);
+      if (plannedDepWib) {
+        setActualDeparture(plannedDepWib);
+      }
+      if (plannedRetWib) {
+        setActualReturn(plannedRetWib);
+      }
+
+      if (Array.isArray(t.personnel) && t.personnel.length > 0) {
+        setPersonnelList(t.personnel);
+      } else if (t.teamSummary) {
+        setPersonnelList(parseTeamSummaryToList(t.teamSummary));
+      }
+
+      setTicketSyncSource(t.source);
+      showToast(
+        `Data tiket ${t.ticketCode} berhasil ditarik (${t.personnel.length} personel). Lengkapi jadwal aktual kembali, catatan lapangan, dan foto!`
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Gagal menarik data dari Kode Tiket Pra-Survei."
+      );
+    } finally {
+      setIsFetchingTicket(false);
+    }
+  };
+
+  const handleAddPersonnel = () => {
     if (isLocked) return;
-    setStationSelectValue(selectedCode);
-
-    if (!selectedCode) {
+    if (!newMemberName.trim()) {
+      setErrorMessage("Nama personel tim wajib diisi.");
       return;
     }
+    setErrorMessage(null);
+    setPersonnelList((prev) => [
+      ...prev,
+      {
+        name: newMemberName.trim(),
+        nip: newMemberNip.trim() || null,
+        institution: newMemberInstitution.trim() || "BMKG",
+        roleInTeam: newMemberRole.trim() || "Anggota Tim",
+      },
+    ]);
+    setNewMemberName("");
+    setNewMemberNip("");
+    setNewMemberInstitution("BMKG");
+    setNewMemberRole("Anggota Tim");
+  };
 
-    if (selectedCode === "__MANUAL__") {
-      setStationCode("");
-      return;
-    }
+  const handleUpdatePersonnelField = (
+    idx: number,
+    field: keyof PreSurveyPersonnel,
+    value: string
+  ) => {
+    if (isLocked) return;
+    setPersonnelList((prev) =>
+      prev.map((item, i) =>
+        i === idx
+          ? {
+              ...item,
+              [field]:
+                field === "nip" ? (value.trim() ? value : null) : value,
+            }
+          : item
+      )
+    );
+  };
 
-    const station = stations.find((st) => st.stationCode === selectedCode);
-    if (station) {
-      setStationCode(station.stationCode);
-      setLocationName(station.stationName);
-      setLatitudeStr(station.latitude.toFixed(6));
-      setLongitudeStr(station.longitude.toFixed(6));
-    }
+  const handleRemovePersonnel = (idx: number) => {
+    if (isLocked) return;
+    setPersonnelList((prev) => prev.filter((_, i) => i !== idx));
   };
 
   const handleMapCoordChange = (lat: number, lon: number) => {
@@ -535,11 +759,30 @@ export default function FormKegiatan({
     if (isLocked || isSaving) return;
     setErrorMessage(null);
 
-    if (!surveyCode.trim() || !title.trim() || !locationName.trim() || !teamSummary.trim()) {
+    if (
+      !surveyCode.trim() ||
+      !title.trim() ||
+      !composedLocationPreview.trim() ||
+      !teamSummaryComputed.trim()
+    ) {
       setErrorMessage(
-        "Kode Survei, Judul Kegiatan, Nama Lokasi/Stasiun, dan Ringkasan Tim Lapangan wajib diisi."
+        "Kode Survei, Judul Kegiatan, Lokasi (Provinsi/Kota/Kecamatan/Rincian), dan minimal 1 Personel Tim Lapangan wajib diisi."
       );
       return;
+    }
+
+    if (
+      !province.trim() ||
+      !city.trim() ||
+      !district.trim() ||
+      !locationDetail.trim()
+    ) {
+      if (!legacyLocationName.trim()) {
+        setErrorMessage(
+          "Provinsi, Kota / Kabupaten, Kecamatan, dan Rincian Lokasi wajib dilengkapi."
+        );
+        return;
+      }
     }
 
     if (
@@ -611,15 +854,20 @@ export default function FormKegiatan({
       const payload = {
         surveyCode: surveyCode.trim(),
         title: title.trim(),
-        locationName: locationName.trim(),
-        stationCode: stationCode.trim() || null,
+        province: province.trim() || null,
+        city: city.trim() || null,
+        district: district.trim() || null,
+        locationDetail: locationDetail.trim() || null,
+        locationName: composedLocationPreview.trim(),
+        stationCode: currentSurvey?.stationCode || null,
         latitude: parsedLat,
         longitude: parsedLon,
         plannedDeparture: plannedDeparture || null,
         plannedReturn: plannedReturn || null,
         actualDeparture,
         actualReturn,
-        teamSummary: teamSummary.trim(),
+        personnel: personnelList,
+        teamSummary: teamSummaryComputed.trim(),
         fieldNotes: fieldNotes.trim() || null,
       };
 
@@ -883,6 +1131,93 @@ export default function FormKegiatan({
           )}
         </div>
 
+        {/* 1B. KOTAK AUTO-FILL DARI KODE TIKET PRA-SURVEI */}
+        {!isLocked && (
+          <section className="bg-indigo-50/70 rounded-[18px] border border-indigo-200 p-5 shadow-xs space-y-3">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center shadow-xs shrink-0">
+                  <span className="material-symbols-outlined text-[19px]">
+                    sync_alt
+                  </span>
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Tarik Otomatis dari Kode Tiket Pra-Survei
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    Ketik atau pilih Kode Tiket Pra-Survei (mis.{" "}
+                    <code className="font-mono font-bold text-[#4F46E5]">
+                      TIK-2026-004
+                    </code>
+                    ) lalu klik <strong>[Tarik Data Tiket]</strong> untuk mengisi otomatis judul, wilayah, koordinat, jadwal rencana, dan personel.
+                  </p>
+                </div>
+              </div>
+              {ticketSyncSource && (
+                <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold shrink-0">
+                  Sumber: {ticketSyncSource}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div className="flex-1 flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={ticketCodeInput}
+                  onChange={(e) => setTicketCodeInput(e.target.value)}
+                  placeholder="Masukkan Kode Tiket Pra-Survei (contoh: TIK-2026-004)"
+                  list="pre-survey-ticket-options"
+                  className="flex-1 h-10 px-3.5 bg-white border border-indigo-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                />
+                <datalist id="pre-survey-ticket-options">
+                  {ticketCatalog.map((t) => (
+                    <option key={t.ticketCode} value={t.ticketCode}>
+                      {t.ticketCode} — {t.title} ({t.province})
+                    </option>
+                  ))}
+                </datalist>
+
+                {ticketCatalog.length > 0 && (
+                  <select
+                    aria-label="Pilih Kode Tiket Pra-Survei"
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setTicketCodeInput(e.target.value);
+                        void handlePullPreSurveyTicket(e.target.value);
+                      }
+                    }}
+                    className="h-10 px-3 bg-white border border-indigo-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                  >
+                    <option value="">— Pilih dari Katalog Tiket —</option>
+                    {ticketCatalog.map((t) => (
+                      <option key={t.ticketCode} value={t.ticketCode}>
+                        {t.ticketCode} • {t.province || t.locationName}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <button
+                type="button"
+                disabled={isFetchingTicket}
+                onClick={() => void handlePullPreSurveyTicket()}
+                className="h-10 px-5 rounded-xl bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm transition-all disabled:opacity-60 shrink-0"
+              >
+                <span className="material-symbols-outlined text-[17px]">
+                  download
+                </span>
+                <span>
+                  {isFetchingTicket ? "Menarik Data..." : "Tarik Data Tiket"}
+                </span>
+              </button>
+            </div>
+          </section>
+        )}
+
         {/* 2. BAGIAN A — IDENTITAS, LOKASI, & PELAKSANAAN SURVEI */}
         <section className="bg-white rounded-[18px] border border-[#E5E7EB] p-6 shadow-sm space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
@@ -894,11 +1229,11 @@ export default function FormKegiatan({
               </div>
               <div>
                 <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-                  Bagian A — Identitas, Lokasi, &amp; Pelaksanaan Survei
+                  Bagian A — Identitas, Wilayah Lokasi, &amp; Pelaksanaan Survei
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Kode survei bersama pra-survei, auto-fill StationMaster,
-                  koordinat WGS-84, dan durasi aktual WIB inklusif
+                  Struktur lokasi Provinsi / Kota / Kecamatan, koordinat WGS-84,
+                  jadwal aktual WIB inklusif, dan daftar personel tim
                 </p>
               </div>
             </div>
@@ -915,7 +1250,8 @@ export default function FormKegiatan({
             <div className="lg:col-span-4 space-y-1.5">
               <label className="text-xs font-semibold text-slate-900 flex items-center justify-between">
                 <span>
-                  Kode Survei (surveyCode) <span className="text-rose-600">*</span>
+                  Kode Tiket / Survei (surveyCode){" "}
+                  <span className="text-rose-600">*</span>
                 </span>
                 {!currentSurvey && !isLocked && (
                   <button
@@ -932,11 +1268,11 @@ export default function FormKegiatan({
                 value={surveyCode}
                 onChange={(e) => setSurveyCode(e.target.value)}
                 disabled={isLocked}
-                placeholder="Contoh: SRV-2026-003"
+                placeholder="Contoh: TIK-2026-004 atau SRV-2026-003"
                 className="w-full h-11 px-3.5 bg-[#F4F5F7] border border-slate-200 rounded-xl text-sm font-mono font-bold text-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 focus:bg-white disabled:opacity-70 disabled:cursor-not-allowed"
               />
               <span className="block text-[11px] text-slate-500">
-                Atribut jembatan bersama Pra-Survei (tanpa foreign-key lintas DB)
+                Terisi otomatis saat tarik kode tiket Pra-Survei
               </span>
             </div>
 
@@ -955,79 +1291,100 @@ export default function FormKegiatan({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 disabled={isLocked}
-                placeholder="Contoh: Survei & Kalibrasi Sensor AWS Stasiun Meteorologi Kemayoran"
+                placeholder="Contoh: Kalibrasi & Pemeliharaan AWS Pesisir Anyer Banten"
                 className="w-full h-11 px-3.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-50 disabled:text-slate-600 disabled:cursor-not-allowed"
               />
               <span className="block text-[11px] text-slate-500">
-                Sertakan jenis kegiatan, objek sensor/peralatan, dan nama stasiun lokasi.
+                Sertakan jenis kegiatan, objek sensor/peralatan, dan lokasi survei.
               </span>
             </div>
           </div>
 
-          {/* Row 2: StationMaster + Koordinat WGS-84 + MiniMapPicker */}
+          {/* Row 2: Struktur Lokasi Baru (Provinsi, Kota/Kab, Kecamatan, Rincian) + Koordinat WGS-84 + MiniMapPicker */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div className="lg:col-span-7 space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-900 flex items-center justify-between">
-                  <span>Pilih Cepat Master Stasiun (StationMaster)</span>
-                  <span className="text-[11px] text-[#4F46E5] font-medium">
-                    Auto-fill lokasi &amp; koordinat WGS-84
-                  </span>
-                </label>
-                <div className="relative">
-                  <select
-                    value={stationSelectValue}
-                    onChange={(e) => handleStationChange(e.target.value)}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-900">
+                    Provinsi <span className="text-rose-600">*</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      aria-label="Provinsi"
+                      value={province}
+                      onChange={(e) => setProvince(e.target.value)}
+                      disabled={isLocked}
+                      className="w-full h-11 pl-3.5 pr-9 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 appearance-none focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-50 disabled:cursor-not-allowed"
+                    >
+                      <option value="">— Pilih Provinsi (38 Provinsi) —</option>
+                      {INDONESIA_PROVINCES.map((prov) => (
+                        <option key={prov} value={prov}>
+                          {prov}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="material-symbols-outlined absolute right-3 top-3 text-slate-500 pointer-events-none text-[18px]">
+                      expand_more
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-900">
+                    Kota / Kabupaten <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
                     disabled={isLocked}
-                    className="w-full h-11 pl-3.5 pr-10 bg-[#F4F5F7] border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 appearance-none focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:opacity-70 disabled:cursor-not-allowed"
-                  >
-                    <option value="">
-                      — Pilih Stasiun Master BMKG (Opsional) —
-                    </option>
-                    {stations.map((st) => (
-                      <option key={st.id} value={st.stationCode}>
-                        {st.stationName} ({st.stationCode})
-                      </option>
-                    ))}
-                    <option value="__MANUAL__">
-                      + Input Lokasi Pos Pengamatan Manual / Tambahan
-                    </option>
-                  </select>
-                  <span className="material-symbols-outlined absolute right-3 top-3 text-slate-500 pointer-events-none text-[20px]">
-                    expand_more
-                  </span>
+                    placeholder="Contoh: Kabupaten Serang / Kota Semarang"
+                    className="w-full h-11 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-50 disabled:cursor-not-allowed"
+                  />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-slate-900">
-                    Nama Lokasi / Stasiun (locationName){" "}
+                    Kecamatan <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    disabled={isLocked}
+                    placeholder="Contoh: Anyar / Semarang Utara"
+                    className="w-full h-11 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-50 disabled:cursor-not-allowed"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-900">
+                    Keterangan / Rincian Lokasi{" "}
                     <span className="text-rose-600">*</span>
                   </label>
                   <input
                     type="text"
-                    value={locationName}
-                    onChange={(e) => setLocationName(e.target.value)}
+                    value={locationDetail}
+                    onChange={(e) => setLocationDetail(e.target.value)}
                     disabled={isLocked}
-                    placeholder="Contoh: Stasiun Meteorologi Kemayoran"
+                    placeholder="Contoh: Pos Pengamatan Cuaca Pantai Anyer Km 12"
                     className="w-full h-11 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-50 disabled:cursor-not-allowed"
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-900">
-                    Kode Stasiun (WMO/ICAO Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    value={stationCode}
-                    onChange={(e) => setStationCode(e.target.value)}
-                    disabled={isLocked}
-                    placeholder="Contoh: WMO-96745"
-                    className="w-full h-11 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-50 disabled:cursor-not-allowed"
-                  />
-                </div>
               </div>
+
+              {composedLocationPreview && (
+                <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-600">
+                  <span className="font-semibold text-slate-700">
+                    Gabungan Lokasi Otomatis:{" "}
+                  </span>
+                  <span className="font-medium text-slate-900">
+                    {composedLocationPreview}
+                  </span>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-[#F4F5F7] p-3.5 rounded-2xl border border-slate-200/80">
                 <div className="space-y-1">
@@ -1069,8 +1426,10 @@ export default function FormKegiatan({
               <MiniMapPicker
                 latitude={parsedLat}
                 longitude={parsedLon}
-                locationLabel={locationName}
-                stationCode={stationCode}
+                locationLabel={composedLocationPreview}
+                regionLabel={
+                  [city, province].filter(Boolean).join(", ") || surveyCode
+                }
                 readOnly={isLocked}
                 onChange={handleMapCoordChange}
               />
@@ -1247,29 +1606,137 @@ export default function FormKegiatan({
             </div>
           </div>
 
-          {/* Row 4: teamSummary & fieldNotes */}
+          {/* Row 4: Daftar Personel Tim Pelaksana (Tanpa Batas Maksimal 10) & fieldNotes */}
           <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-900 flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
+            <div className="space-y-2.5 bg-[#F4F5F7] p-4 rounded-2xl border border-slate-200/80">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">
                     groups
                   </span>
-                  Susunan / Ringkasan Personel Tim Lapangan (teamSummary){" "}
+                  Daftar Personel Tim Lapangan (Internal NIP &amp; Eksternal Instansi){" "}
                   <span className="text-rose-600">*</span>
+                </label>
+                <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#4F46E5] border border-indigo-200 text-[11px] font-bold">
+                  {teamMemberCount} Personel (Tanpa Batas Jumlah)
                 </span>
-                <span className="text-[11px] text-slate-500 font-medium">
-                  {teamMemberCount} Personel Teridentifikasi
-                </span>
-              </label>
-              <input
-                type="text"
-                value={teamSummary}
-                onChange={(e) => setTeamSummary(e.target.value)}
-                disabled={isLocked}
-                placeholder="Contoh: Johanes Kevin, S.Tr.Inst (Ketua Tim), Ahmad Fauzi, Siti Rahmawati"
-                className="w-full h-11 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-50 disabled:cursor-not-allowed"
-              />
+              </div>
+
+              {personnelList.length > 0 && (
+                <div className="space-y-2">
+                  {personnelList.map((member, idx) => (
+                    <div
+                      key={`${idx}-${member.name}`}
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-slate-200"
+                    >
+                      <div className="sm:col-span-4">
+                        <input
+                          type="text"
+                          value={member.name}
+                          onChange={(e) =>
+                            handleUpdatePersonnelField(idx, "name", e.target.value)
+                          }
+                          disabled={isLocked}
+                          placeholder="Nama Personel"
+                          className="w-full h-9 px-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900 disabled:bg-slate-50"
+                        />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <input
+                          type="text"
+                          value={member.nip ?? ""}
+                          onChange={(e) =>
+                            handleUpdatePersonnelField(idx, "nip", e.target.value)
+                          }
+                          disabled={isLocked}
+                          placeholder="NIP (Opsional untuk Eksternal)"
+                          className="w-full h-9 px-2.5 rounded-lg border border-slate-200 font-mono text-xs text-slate-800 disabled:bg-slate-50"
+                        />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <input
+                          type="text"
+                          value={member.institution}
+                          onChange={(e) =>
+                            handleUpdatePersonnelField(
+                              idx,
+                              "institution",
+                              e.target.value
+                            )
+                          }
+                          disabled={isLocked}
+                          placeholder="Instansi (mis. BMKG / BPBD / BRIN)"
+                          className="w-full h-9 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-800 disabled:bg-slate-50"
+                        />
+                      </div>
+                      <div className="sm:col-span-2 flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={member.roleInTeam ?? ""}
+                          onChange={(e) =>
+                            handleUpdatePersonnelField(
+                              idx,
+                              "roleInTeam",
+                              e.target.value
+                            )
+                          }
+                          disabled={isLocked}
+                          placeholder="Peran"
+                          className="w-full h-9 px-2 rounded-lg border border-slate-200 text-[11px] text-slate-700 disabled:bg-slate-50"
+                        />
+                        {!isLocked && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemovePersonnel(idx)}
+                            title="Hapus Personel"
+                            className="w-8 h-9 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center shrink-0"
+                          >
+                            <span className="material-symbols-outlined text-[16px]">
+                              delete
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {!isLocked && (
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1">
+                  <input
+                    type="text"
+                    value={newMemberName}
+                    onChange={(e) => setNewMemberName(e.target.value)}
+                    placeholder="Nama personel baru..."
+                    className="sm:col-span-4 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30"
+                  />
+                  <input
+                    type="text"
+                    value={newMemberNip}
+                    onChange={(e) => setNewMemberNip(e.target.value)}
+                    placeholder="NIP (kosongkan jika eksternal)"
+                    className="sm:col-span-3 h-9 px-3 rounded-lg border border-slate-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30"
+                  />
+                  <input
+                    type="text"
+                    value={newMemberInstitution}
+                    onChange={(e) => setNewMemberInstitution(e.target.value)}
+                    placeholder="Instansi (BMKG / Eksternal)"
+                    className="sm:col-span-3 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddPersonnel}
+                    className="sm:col-span-2 h-9 px-3 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">
+                      person_add
+                    </span>
+                    <span>Tambah</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -1604,8 +2071,7 @@ export default function FormKegiatan({
           ) : (
             <div className="text-center py-8 px-4 rounded-2xl bg-[#F4F5F7] border border-slate-200/70 text-xs text-slate-500">
               Belum ada foto dokumentasi lapangan yang terunggah untuk survei
-              ini. Minimal 1 foto diperlukan sebelum mengajukan verifikasi ke
-              Admin.
+              ini. Minimal 1 foto diperlukan sebelum pengesahan laporan selesai.
             </div>
           )}
         </section>

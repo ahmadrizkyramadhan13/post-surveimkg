@@ -5,7 +5,7 @@ interface MiniMapPickerProps {
   latitude: number;
   longitude: number;
   locationLabel?: string;
-  stationCode?: string | null;
+  regionLabel?: string | null;
   readOnly?: boolean;
   onChange: (lat: number, lon: number) => void;
 }
@@ -41,7 +41,7 @@ export default function MiniMapPicker({
   latitude,
   longitude,
   locationLabel,
-  stationCode,
+  regionLabel,
   readOnly = false,
   onChange,
 }: MiniMapPickerProps) {
@@ -172,7 +172,7 @@ export default function MiniMapPicker({
 
         {/* Overlay Badge Koordinat Aktif */}
         <div className="pointer-events-none absolute top-2.5 right-2.5 z-[400] px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-sm border border-slate-200/80 shadow-xs text-[10px] font-semibold text-slate-800">
-          {stationCode ? `${stationCode} • WGS-84` : "Koordinat WGS-84"}
+          {regionLabel ? `${regionLabel} • WGS-84` : "Koordinat WGS-84"}
         </div>
 
         <div className="pointer-events-none absolute bottom-7 left-2.5 z-[400] max-w-[85%] px-2.5 py-1.5 rounded-xl bg-slate-900/80 backdrop-blur-sm text-white shadow-md">

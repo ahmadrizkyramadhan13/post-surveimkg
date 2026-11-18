@@ -17,6 +17,7 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
   const testRunSuffix = Date.now();
   const createdSurveyIds: number[] = [];
   const createdPhotoUrls: string[] = [];
+  const createdTicketCodes: string[] = [];
 
   let userAgent: ReturnType<typeof request.agent>;
   let adminAgent: ReturnType<typeof request.agent>;
@@ -79,6 +80,12 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
 
       await prisma.survey.deleteMany({
         where: { id: { in: createdSurveyIds } },
+      });
+    }
+
+    if (createdTicketCodes.length > 0) {
+      await prisma.preSurveyTicket.deleteMany({
+        where: { ticketCode: { in: createdTicketCodes } },
       });
     }
   });
@@ -478,5 +485,95 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
       `/api/photos/${lockedPhotoId}`
     );
     expect(deletePhotoLockedRes.status).toBe(403);
+  });
+
+  it("mendukung tarik auto-fill Tiket Pra-Survei (TIK-2026-004/005/006), sync-ticket internal, field Provinsi/Kota/Kecamatan, dan personel > 10 orang", async () => {
+    // 1. List katalog tiket Pra-Survei
+    const listTicketsRes = await userAgent.get("/api/pre-survey-tickets");
+    expect(listTicketsRes.status).toBe(200);
+    const codes = (listTicketsRes.body.tickets as Array<{ ticketCode: string }>).map(
+      (t) => t.ticketCode
+    );
+    expect(codes).toContain("TIK-2026-004");
+    expect(codes).toContain("TIK-2026-005");
+    expect(codes).toContain("TIK-2026-006");
+
+    // 2. Detail auto-fill TIK-2026-004 (Banten)
+    const detailRes = await userAgent.get("/api/pre-survey-tickets/TIK-2026-004");
+    expect(detailRes.status).toBe(200);
+    expect(detailRes.body.ticket.province).toBe("Banten");
+    expect(detailRes.body.ticket.city).toBe("Kabupaten Serang");
+    expect(detailRes.body.ticket.district).toBe("Anyar");
+    expect(detailRes.body.ticket.personnel.length).toBeGreaterThanOrEqual(3);
+
+    // 3. Internal sync-ticket dari web Pra-Survei ke db_postsurvei
+    const syncedCode = `TIK-SYNC-${testRunSuffix}`;
+    createdTicketCodes.push(syncedCode);
+    const syncRes = await request(app)
+      .post("/api/internal/sync-ticket")
+      .send({
+        ticketCode: syncedCode,
+        title: "Survei Kalibrasi AWS Sinkronisasi Antar-DB",
+        province: "Jawa Tengah",
+        city: "Kota Semarang",
+        district: "Semarang Utara",
+        locationDetail: "Pelabuhan Tanjung Emas Dermaga Nusantara",
+        latitude: -6.9478,
+        longitude: 110.4226,
+        plannedDeparture: "2026-05-01T08:00",
+        plannedReturn: "2026-05-04T17:00",
+        personnel: [
+          { name: "Ketua Tim Internal", nip: "199304122016021002", institution: "BMKG" },
+          { name: "Mitra Eksternal UNDIP", nip: null, institution: "UNDIP" },
+        ],
+      });
+    expect(syncRes.status).toBe(200);
+    expect(syncRes.body.ticket.ticketCode).toBe(syncedCode);
+
+    const pullSyncedRes = await userAgent.get(`/api/pre-survey-tickets/${syncedCode}`);
+    expect(pullSyncedRes.status).toBe(200);
+    expect(pullSyncedRes.body.ticket.locationName).toBe(
+      "Pelabuhan Tanjung Emas Dermaga Nusantara, Kec. Semarang Utara, Kota Semarang, Prov. Jawa Tengah"
+    );
+
+    // 4. Simpan survei dengan struktur wilayah baru & 12 personel (> 10 batas lama)
+    const manyPersonnel = Array.from({ length: 12 }, (_, idx) => ({
+      name: `Personel Lapangan #${idx + 1}`,
+      nip: idx % 2 === 0 ? `1990010120200110${String(idx + 10)}` : null,
+      institution: idx % 2 === 0 ? "BMKG Pusat" : "BPBD Daerah",
+      roleInTeam: idx === 0 ? "Ketua Tim" : "Anggota",
+    }));
+
+    const surveyCode = `TEST-F7-REGION-${testRunSuffix}`;
+    const createRegionRes = await userAgent.post("/api/surveys").send({
+      surveyCode,
+      title: "Survei Lapangan Struktur Wilayah & 12 Personel",
+      province: "Banten",
+      city: "Kabupaten Serang",
+      district: "Anyar",
+      locationDetail: "Pos Pengamatan Pantai Anyer Km 12",
+      latitude: -6.0715,
+      longitude: 105.8872,
+      plannedDeparture: "2026-05-01T08:00",
+      plannedReturn: "2026-05-04T17:00",
+      actualDeparture: "2026-05-01T08:00",
+      actualReturn: "2026-05-04T16:00",
+      personnel: manyPersonnel,
+      fieldNotes: "Pengujian 12 personel internal & eksternal serta wilayah lengkap.",
+    });
+
+    expect(createRegionRes.status).toBe(201);
+    createdSurveyIds.push(createRegionRes.body.survey.id);
+    expect(createRegionRes.body.survey.province).toBe("Banten");
+    expect(createRegionRes.body.survey.city).toBe("Kabupaten Serang");
+    expect(createRegionRes.body.survey.district).toBe("Anyar");
+    expect(createRegionRes.body.survey.locationDetail).toBe(
+      "Pos Pengamatan Pantai Anyer Km 12"
+    );
+    expect(createRegionRes.body.survey.locationName).toBe(
+      "Pos Pengamatan Pantai Anyer Km 12, Kec. Anyar, Kabupaten Serang, Prov. Banten"
+    );
+    expect(createRegionRes.body.survey.teamSummary).toContain("Personel Lapangan #12");
+    expect(createRegionRes.body.survey.teamSummary).toContain("BPBD Daerah");
   });
 });

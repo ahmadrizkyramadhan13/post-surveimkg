@@ -18,8 +18,12 @@ export default function AppLayout({
   activeSubTab,
   activeSurveyId = "SRV-2026-001",
 }: AppLayoutProps) {
-  const { props } = usePage<{ auth?: { user?: AuthUser | null } }>();
+  const { props } = usePage<{
+    auth?: { user?: AuthUser | null };
+    preSurveyUrl?: string;
+  }>();
   const user = props.auth?.user ?? null;
+  const preSurveyUrl = props.preSurveyUrl || "http://localhost:3001";
 
   const [pythonOnline, setPythonOnline] = useState<boolean>(true);
   const [switchingRole, setSwitchingRole] = useState<boolean>(false);
@@ -146,8 +150,18 @@ export default function AppLayout({
             </button>
           </nav>
 
-          {/* Sisi Kanan: Status Python, Quick Switch Demo, Profil User, & Logout */}
+          {/* Sisi Kanan: Link Pra-Survei, Status Python, Quick Switch Demo, Profil User, & Logout */}
           <div className="flex items-center gap-2.5 shrink-0">
+            <a
+              href={preSurveyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Buka Web Pra-Survei BMKG (Tab Baru)"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-[#4F46E5] border border-indigo-200 text-xs font-bold transition-all"
+            >
+              <span>↗ Buka Web Pra-Survei</span>
+            </a>
+
             {/* Indikator Python Analytics */}
             <div
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
@@ -240,7 +254,7 @@ export default function AppLayout({
                 }`}
               >
                 <span>📊</span>
-                <span>1. Olah Data Python &amp; Raw CSV</span>
+                <span>1. Olah Data Python &amp; Raw Data (.CSV/.TXT)</span>
               </button>
               <button
                 type="button"
@@ -252,7 +266,7 @@ export default function AppLayout({
                 }`}
               >
                 <span>📄</span>
-                <span>2. Pratinjau Laporan PDF &amp; Verifikasi Admin</span>
+                <span>2. Pratinjau Laporan PDF &amp; Pengesahan</span>
               </button>
             </div>
           </div>

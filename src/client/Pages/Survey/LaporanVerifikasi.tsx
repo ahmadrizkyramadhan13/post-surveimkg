@@ -20,6 +20,8 @@ import type {
   BlandAltmanPoint,
   DatasetItem,
   ParameterItem,
+  PreSurveyPersonnel,
+  ReportType,
   StationItem,
   SurveyItem,
   SurveyStatus,
@@ -82,15 +84,65 @@ function formatSigned(val: number, digits = 3): string {
   return `0.${"0".repeat(digits)}`;
 }
 
+function parseTeamSummaryToRows(teamSummary: string): PreSurveyPersonnel[] {
+  const raw = (teamSummary ?? "").trim();
+  if (!raw) return [];
+  const tokens =
+    raw.includes(";") || raw.includes("\n")
+      ? raw.split(/[;\n]+/)
+      : raw.split(/,\s+(?=[A-Z][^,]*(?:\(|\[|$))/);
+  const rows: PreSurveyPersonnel[] = [];
+  for (const token of tokens) {
+    const trimmed = token.trim();
+    if (!trimmed) continue;
+    const bracketMatch = /^(.+?)\s*\[([^\]]+)\]\s*$/.exec(trimmed);
+    if (bracketMatch) {
+      const name = bracketMatch[1].trim();
+      const meta = bracketMatch[2].trim();
+      const nipMatch = /NIP:\s*([^•\-\]]+)/i.exec(meta);
+      const instMatch = /Instansi:\s*([^•\-\]]+)/i.exec(meta);
+      let institution = "BMKG";
+      if (instMatch) {
+        institution = instMatch[1].trim();
+      } else if (meta.includes("•")) {
+        const afterBullet = meta.split("•")[1] || "";
+        institution = afterBullet.split(" - ")[0].trim() || "BMKG";
+      }
+      const roleMatch = /\s-\s(.+)$/.exec(meta);
+      rows.push({
+        name,
+        nip: nipMatch ? nipMatch[1].trim() || null : null,
+        institution,
+        roleInTeam: roleMatch ? roleMatch[1].trim() : undefined,
+      });
+      continue;
+    }
+    const parenMatch = /^(.+?)\s*\(([^)]+)\)\s*$/.exec(trimmed);
+    if (parenMatch) {
+      rows.push({
+        name: parenMatch[1].trim(),
+        nip: null,
+        institution: "BMKG",
+        roleInTeam: parenMatch[2].trim(),
+      });
+    } else {
+      rows.push({ name: trimmed, nip: null, institution: "BMKG" });
+    }
+  }
+  return rows;
+}
+
 function GeoMapPreviewSvg({
   latitude,
   longitude,
-  stationCode,
+  surveyCode,
+  regionLabel,
   locationName,
 }: {
   latitude: number;
   longitude: number;
-  stationCode: string | null;
+  surveyCode: string;
+  regionLabel?: string;
   locationName: string;
 }) {
   const latMin = (latitude - 0.08).toFixed(3);
@@ -114,7 +166,7 @@ function GeoMapPreviewSvg({
       <div className="relative">
         <svg
           viewBox="0 0 360 170"
-          className="w-full h-36 block bg-[#EEF2FF]"
+          className="w-full h-40 block bg-[#EEF2FF]"
           role="img"
           aria-label={`Peta lokasi ${locationName}`}
         >
@@ -173,32 +225,32 @@ function GeoMapPreviewSvg({
           <circle cx="180" cy="85" r="3" fill="#FFFFFF" />
           <rect
             x="194"
-            y="60"
-            width="148"
-            height="34"
+            y="58"
+            width="154"
+            height="36"
             rx="6"
             fill="#FFFFFF"
-            fillOpacity="0.94"
+            fillOpacity="0.95"
             stroke="#CBD5E1"
           />
           <text
             x="202"
-            y="74"
+            y="72"
             fontSize="9"
             fontWeight="700"
             fill="#1E293B"
             fontFamily="monospace"
           >
-            {stationCode || "TITIK SURVEI"}
+            {surveyCode}
           </text>
           <text
             x="202"
-            y="87"
+            y="86"
             fontSize="8.5"
             fill="#475569"
             fontFamily="sans-serif"
           >
-            {locationName.slice(0, 24)}
+            {(regionLabel || locationName).slice(0, 26)}
           </text>
           <text x="8" y="14" fontSize="8" fill="#64748B" fontFamily="monospace">
             {latMax}°
@@ -282,7 +334,7 @@ function DatasetReportSection({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] bg-white border border-slate-200 rounded-lg px-3 py-2">
         <div>
-          <span className="text-slate-500">Berkas Raw CSV:</span>{" "}
+          <span className="text-slate-500">Berkas Raw (.CSV/.TXT):</span>{" "}
           <span className="font-mono font-semibold text-slate-800 break-all">
             {dataset.originalFileName}
           </span>
@@ -573,6 +625,7 @@ export default function LaporanVerifikasi({
   }, [parameters]);
 
   const [noteInput, setNoteInput] = useState<string>("");
+  const [previewMode, setPreviewMode] = useState<ReportType>("pelaksanaan");
   const [actionBusy, setActionBusy] = useState<boolean>(false);
   const [banner, setBanner] = useState<{
     type: "success" | "error";
@@ -614,13 +667,14 @@ export default function LaporanVerifikasi({
 
   const survey = surveyState;
   const isVerified = survey?.status === "VERIFIED";
-  const isSelfCreated = Boolean(
-    authUser && survey && authUser.id === survey.createdById
-  );
   const hasDatasets = (survey?.datasets.length ?? 0) > 0;
   const hasPhotos = (survey?.photos.length ?? 0) > 0;
-  const canSubmitVerification =
+  const canVerifyAndPublish =
     Boolean(survey) && !isVerified && hasDatasets && hasPhotos;
+  const personnelRows = useMemo(
+    () => (survey ? parseTeamSummaryToRows(survey.teamSummary) : []),
+    [survey?.teamSummary]
+  );
 
   async function refreshMasterStations() {
     const res = await fetch(
@@ -1023,8 +1077,7 @@ export default function LaporanVerifikasi({
               <p className="text-xs text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span>
                   Lokasi:{" "}
-                  <strong className="text-slate-700">{survey.locationName}</strong>{" "}
-                  ({survey.stationCode || "Non-Stasiun"})
+                  <strong className="text-slate-700">{survey.locationName}</strong>
                 </span>
                 <span>•</span>
                 <span>
@@ -1067,7 +1120,7 @@ export default function LaporanVerifikasi({
             {survey && (
               <button
                 type="button"
-                onClick={() => router.visit(`/surveys/${survey.surveyCode}`)}
+                onClick={() => router.visit(`/surveys/${survey.surveyCode}/edit`)}
                 className="h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 transition"
               >
                 <span className="material-symbols-outlined text-[15px]">
@@ -1129,8 +1182,8 @@ export default function LaporanVerifikasi({
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* KOLOM KIRI (8 KOLOM): Kanvas Pratinjau Lembar A4 Standar ISO 216 */}
-            <div className="lg:col-span-8 bg-[#E5E7EB]/60 border border-[#E5E7EB] rounded-[18px] p-4 sm:p-6 overflow-x-auto">
-              <div className="flex items-center justify-between mb-3 px-1">
+            <div className="lg:col-span-8 bg-[#E5E7EB]/60 border border-[#E5E7EB] rounded-[18px] p-4 sm:p-6 overflow-x-auto space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[15px] text-indigo-600">
                     article
@@ -1142,6 +1195,43 @@ export default function LaporanVerifikasi({
                     ? `PDF: ${survey.pdfGeneratedAtWib}`
                     : "Belum di-render ke PDF"}
                 </span>
+              </div>
+
+              {/* Mode Pratinjau Laporan (Pelaksanaan vs Teknis vs Lengkap) */}
+              <div className="flex flex-wrap items-center gap-1.5 bg-white/90 p-1.5 rounded-xl border border-slate-200 max-w-[820px] mx-auto">
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode("pelaksanaan")}
+                  className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                    previewMode === "pelaksanaan"
+                      ? "bg-[#4F46E5] text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
+                >
+                  1. Pratinjau Laporan Pelaksanaan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode("teknis")}
+                  className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                    previewMode === "teknis"
+                      ? "bg-[#4F46E5] text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
+                >
+                  2. Pratinjau Laporan Teknis &amp; Analisis
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode("lengkap")}
+                  className={`px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                    previewMode === "lengkap"
+                      ? "bg-slate-900 text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
+                >
+                  Gabungan Lengkap
+                </button>
               </div>
 
               {/* Kertas A4 Bersih (Tanpa Top Navigation Bar di Dalam Kertas) */}
@@ -1178,10 +1268,14 @@ export default function LaporanVerifikasi({
                         Badan Meteorologi, Klimatologi, dan Geofisika
                       </p>
                       <h2 className="text-sm sm:text-base font-extrabold text-slate-900 uppercase tracking-tight">
-                        Laporan Evaluasi Telemetry Pasca-Survei Lapangan
+                        {previewMode === "pelaksanaan"
+                          ? "Laporan Pelaksanaan Survei Lapangan & Dokumentasi"
+                          : previewMode === "teknis"
+                          ? "Laporan Teknis & Analisis Komparasi Data Telemetri"
+                          : "Laporan Pelaksanaan & Evaluasi Telemetri Pasca-Survei"}
                       </h2>
                       <p className="text-[11px] text-slate-500">
-                        BMKG Post-Survey Telemetry & Reporting System • Zona Waktu Indonesia Barat (WIB)
+                        BMKG Post-Survey Telemetry &amp; Reporting System • Zona Waktu Indonesia Barat (WIB)
                       </p>
                     </div>
                   </div>
@@ -1195,289 +1289,390 @@ export default function LaporanVerifikasi({
                   </div>
                 </header>
 
-                {/* BAGIAN I — Identitas, Lokasi Geospasial & Ringkasan Lapangan */}
-                <section className="space-y-3">
-                  <div className="flex items-center gap-2 border-b border-slate-200 pb-1.5">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
-                      Bagian I
-                    </span>
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Identitas, Lokasi Geospasial & Ringkasan Lapangan
-                    </h3>
-                  </div>
+                {/* BAGIAN PELAKSANAAN: Identitas, Wilayah, Peta Lokasi WGS-84, Personel, Catatan, & Foto */}
+                {(previewMode === "pelaksanaan" || previewMode === "lengkap") && (
+                  <>
+                    <section className="space-y-3">
+                      <div className="flex items-center gap-2 border-b border-slate-200 pb-1.5">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+                          Bagian I
+                        </span>
+                        <h3 className="text-sm font-bold text-slate-900">
+                          Identitas Tiket, Wilayah Lokasi, Peta Geospasial &amp; Jadwal
+                        </h3>
+                      </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-                    <div className="border border-slate-200 rounded-lg overflow-hidden text-xs">
-                      <table className="w-full border-collapse">
-                        <tbody className="divide-y divide-slate-200">
-                          <tr>
-                            <td className="px-3 py-2 bg-slate-50 font-semibold text-slate-600 w-36">
-                              Judul Kegiatan
-                            </td>
-                            <td className="px-3 py-2 font-bold text-slate-900">
-                              {survey.title}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 bg-slate-50 font-semibold text-slate-600">
-                              Lokasi & Stasiun
-                            </td>
-                            <td className="px-3 py-2 text-slate-800">
-                              {survey.locationName}{" "}
-                              <span className="font-mono text-[11px] text-indigo-700">
-                                ({survey.stationCode || "Non-Stasiun"})
-                              </span>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 bg-slate-50 font-semibold text-slate-600">
-                              Jadwal Rencana
-                            </td>
-                            <td className="px-3 py-2 text-slate-700">
-                              {survey.plannedDepartureWib && survey.plannedReturnWib
-                                ? `${survey.plannedDepartureWib} s/d ${survey.plannedReturnWib}`
-                                : "Tidak ditentukan"}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 bg-slate-50 font-semibold text-slate-600">
-                              Realisasi Aktual
-                            </td>
-                            <td className="px-3 py-2 text-slate-800">
-                              <div>{survey.actualDepartureWib}</div>
-                              <div className="text-slate-500">
-                                s/d {survey.actualReturnWib}
-                              </div>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 bg-slate-50 font-semibold text-slate-600">
-                              Durasi Kalender
-                            </td>
-                            <td className="px-3 py-2 font-bold text-indigo-700">
-                              {survey.durationDays} Hari (Inklusif)
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 bg-slate-50 font-semibold text-slate-600">
-                              Ringkasan Tim
-                            </td>
-                            <td className="px-3 py-2 text-slate-800">
-                              {survey.teamSummary}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                        <div className="border border-slate-200 rounded-lg overflow-hidden text-xs">
+                          <table className="w-full border-collapse">
+                            <tbody className="divide-y divide-slate-200">
+                              <tr>
+                                <td className="px-3 py-2 bg-slate-50 font-semibold text-slate-600 w-36">
+                                  Judul Kegiatan
+                                </td>
+                                <td className="px-3 py-2 font-bold text-slate-900">
+                                  {survey.title}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td className="px-3 py-2 bg-slate-50 font-semibold text-slate-600">
+                                  Provinsi
+                                </td>
+                                <td className="px-3 py-2 font-semibold text-slate-800">
+                                  {survey.province || "-"}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td className="px-3 py-2 bg-slate-50 font-semibold text-slate-600">
+                                  Kota / Kecamatan
+                                </td>
+                                <td className="px-3 py-2 text-slate-800">
+                                  {[
+                                    survey.city,
+                                    survey.district
+                                      ? `Kec. ${survey.district}`
+                                      : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(", ") || "-"}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td className="px-3 py-2 bg-slate-50 font-semibold text-slate-600">
+                                  Rincian Lokasi
+                                </td>
+                                <td className="px-3 py-2 text-slate-800">
+                                  {survey.locationDetail || survey.locationName}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td className="px-3 py-2 bg-slate-50 font-semibold text-slate-600">
+                                  Jadwal Rencana
+                                </td>
+                                <td className="px-3 py-2 text-slate-700">
+                                  {survey.plannedDeparture && survey.plannedReturn
+                                    ? `${survey.plannedDepartureWib} s/d ${survey.plannedReturnWib}`
+                                    : "Mengikuti jadwal aktual"}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td className="px-3 py-2 bg-slate-50 font-semibold text-slate-600">
+                                  Realisasi Aktual
+                                </td>
+                                <td className="px-3 py-2 text-slate-800">
+                                  <div>{survey.actualDepartureWib}</div>
+                                  <div className="text-slate-500">
+                                    s/d {survey.actualReturnWib}
+                                  </div>
+                                </td>
+                              </tr>
+                              <tr>
+                                <td className="px-3 py-2 bg-slate-50 font-semibold text-slate-600">
+                                  Durasi Kalender
+                                </td>
+                                <td className="px-3 py-2 font-bold text-indigo-700">
+                                  {survey.durationDays} Hari (Inklusif)
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
 
-                    <GeoMapPreviewSvg
-                      latitude={survey.latitude}
-                      longitude={survey.longitude}
-                      stationCode={survey.stationCode}
-                      locationName={survey.locationName}
-                    />
-                  </div>
-
-                  <div className="rounded-lg border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-xs">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                      Catatan Lapangan Pelaksana
-                    </p>
-                    <p className="text-slate-700 leading-relaxed whitespace-pre-line">
-                      {survey.fieldNotes ||
-                        "Tidak ada catatan kondisi lapangan tambahan."}
-                    </p>
-                  </div>
-                </section>
-
-                {/* BAGIAN II — Hasil Komparasi Telemetri & Analisis Statistik Python */}
-                <section className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
-                        Bagian II
-                      </span>
-                      <h3 className="text-sm font-bold text-slate-900">
-                        Hasil Komparasi Telemetri & Analisis Statistik Python
-                      </h3>
-                    </div>
-                    <span className="text-[11px] font-semibold text-slate-500">
-                      Total {survey.datasets.length} Dataset Terolah
-                    </span>
-                  </div>
-
-                  {survey.datasets.length === 0 ? (
-                    <div className="rounded-lg border border-dashed border-amber-300 bg-amber-50 p-5 text-center text-xs text-amber-800">
-                      Belum ada dataset Raw CSV yang diunggah untuk survei ini. Unggah minimal 1 dataset di menu{" "}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          router.visit(`/surveys/${survey.surveyCode}/telemetry`)
-                        }
-                        className="underline font-bold"
-                      >
-                        Olah Data Python & Raw CSV
-                      </button>
-                      .
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {survey.datasets.map((dataset, idx) => (
-                        <DatasetReportSection
-                          key={dataset.id}
-                          dataset={dataset}
-                          index={idx}
+                        <GeoMapPreviewSvg
+                          latitude={survey.latitude}
+                          longitude={survey.longitude}
+                          surveyCode={survey.surveyCode}
+                          regionLabel={[survey.city, survey.province]
+                            .filter(Boolean)
+                            .join(", ")}
+                          locationName={survey.locationName}
                         />
-                      ))}
-                    </div>
-                  )}
-                </section>
+                      </div>
 
-                {/* BAGIAN III — Dokumentasi Foto Lapangan & Pengesahan Verifikasi */}
-                <section className="space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
-                        Bagian III
-                      </span>
-                      <h3 className="text-sm font-bold text-slate-900">
-                        Dokumentasi Foto Lapangan & Pengesahan Verifikasi
-                      </h3>
-                    </div>
-                    <span className="text-[11px] text-slate-500">
-                      {survey.photos.length} Foto Lapangan
-                    </span>
-                  </div>
-
-                  {survey.photos.length === 0 ? (
-                    <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-xs text-slate-500">
-                      Belum ada dokumentasi foto lapangan. Tambahkan minimal 1 foto di halaman Informasi Survei & Foto.
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      {survey.photos.map((photo, pIdx) => (
-                        <figure
-                          key={photo.id}
-                          className="rounded-lg border border-slate-200 overflow-hidden bg-slate-50"
-                        >
-                          <img
-                            src={photo.photoUrl}
-                            alt={photo.caption || `Foto lapangan ${pIdx + 1}`}
-                            onError={(e) => {
-                              e.currentTarget.src = PHOTO_FALLBACK_SVG;
-                            }}
-                            className="w-full h-40 object-cover bg-slate-100"
-                          />
-                          <figcaption className="px-3 py-2 bg-white border-t border-slate-200 text-xs">
-                            <p className="font-semibold text-slate-800">
-                              {photo.caption || `Dokumentasi Lapangan #${pIdx + 1}`}
-                            </p>
-                            <p className="text-[10px] text-slate-500 mt-0.5">
-                              Foto #{pIdx + 1} • {formatFileSize(photo.fileSizeByte)}
-                            </p>
-                          </figcaption>
-                        </figure>
-                      ))}
-                    </div>
-                  )}
-
-                  {survey.revisionNote && (
-                    <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900">
-                      <p className="font-bold uppercase tracking-wider text-[10px] text-rose-700">
-                        Catatan Permintaan Revisi Admin
-                      </p>
-                      <p className="mt-1">{survey.revisionNote}</p>
-                    </div>
-                  )}
-
-                  {/* Blok Pengesahan 1 Pintu */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                    <div className="rounded-lg border border-slate-200 p-3.5 bg-slate-50/60">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        Pelaksana / Pembuat Laporan
-                      </p>
-                      <p className="text-sm font-bold text-slate-900 mt-2">
-                        {survey.createdBy.name}
-                      </p>
-                      <p className="text-xs font-mono text-slate-600">
-                        NIP. {survey.createdBy.nip}
-                      </p>
-                      <p className="text-[11px] text-slate-500 mt-2">
-                        Peran Pembuat: {survey.createdBy.role}
-                      </p>
-                    </div>
-
-                    <div
-                      className={`rounded-lg border p-3.5 ${
-                        isVerified
-                          ? "border-emerald-300 bg-emerald-50/70"
-                          : "border-slate-200 bg-slate-50/60"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                          Verifikator Admin Unit (1 Pintu)
-                        </p>
-                        {isVerified && (
-                          <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold uppercase">
-                            TERVERIFIKASI
+                      {/* Tabel Daftar Personel Pelaksana */}
+                      <div className="rounded-lg border border-slate-200 overflow-hidden text-xs">
+                        <div className="px-3 py-2 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                            Daftar Personel Pelaksana ({personnelRows.length || 1} Personel)
                           </span>
+                          <span className="text-[10px] text-slate-500">
+                            Internal NIP &amp; Eksternal Instansi
+                          </span>
+                        </div>
+                        {personnelRows.length > 0 ? (
+                          <table className="w-full border-collapse">
+                            <thead>
+                              <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 text-[11px]">
+                                <th className="px-3 py-1.5 text-center w-10">No</th>
+                                <th className="px-3 py-1.5 text-left">Nama Personel</th>
+                                <th className="px-3 py-1.5 text-left">NIP (Opsional)</th>
+                                <th className="px-3 py-1.5 text-left">Instansi / Peran</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {personnelRows.map((p, idx) => (
+                                <tr key={`${idx}-${p.name}`}>
+                                  <td className="px-3 py-1.5 text-center text-slate-500">
+                                    {idx + 1}
+                                  </td>
+                                  <td className="px-3 py-1.5 font-semibold text-slate-900">
+                                    {p.name}
+                                  </td>
+                                  <td className="px-3 py-1.5 font-mono text-[11px] text-slate-600">
+                                    {p.nip || "-"}
+                                  </td>
+                                  <td className="px-3 py-1.5 text-slate-700">
+                                    {p.institution}
+                                    {p.roleInTeam ? ` (${p.roleInTeam})` : ""}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        ) : (
+                          <p className="px-3 py-2 text-slate-700">
+                            {survey.teamSummary}
+                          </p>
                         )}
                       </div>
-                      {survey.verifiedBy ? (
-                        <>
-                          <p className="text-sm font-bold text-slate-900 mt-2">
-                            {survey.verifiedBy.name}
-                          </p>
-                          <p className="text-xs font-mono text-slate-600">
-                            NIP. {survey.verifiedBy.nip}
-                          </p>
-                          <p className="text-[11px] text-emerald-800 mt-1.5 font-medium">
-                            Disahkan: {survey.verifiedAtWib}
-                          </p>
-                          {survey.verificationNote && (
-                            <p className="text-[11px] text-slate-700 mt-1 italic">
-                              “{survey.verificationNote}”
-                            </p>
-                          )}
-                        </>
-                      ) : (
-                        <p className="text-xs text-slate-500 mt-3 leading-relaxed">
-                          Menunggu pengesahan Admin Verifikator (Wajib berbeda dari pembuat laporan).
+
+                      <div className="rounded-lg border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-xs">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                          Ringkasan Kegiatan Harian &amp; Catatan Lapangan
                         </p>
+                        <p className="text-slate-700 leading-relaxed whitespace-pre-line">
+                          {survey.fieldNotes ||
+                            "Tidak ada catatan kondisi lapangan tambahan."}
+                        </p>
+                      </div>
+                    </section>
+
+                    <section className="space-y-4">
+                      <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+                            {previewMode === "pelaksanaan" ? "Bagian II" : "Bagian III"}
+                          </span>
+                          <h3 className="text-sm font-bold text-slate-900">
+                            Dokumentasi Foto Lapangan
+                          </h3>
+                        </div>
+                        <span className="text-[11px] text-slate-500">
+                          {survey.photos.length} Foto Lapangan
+                        </span>
+                      </div>
+
+                      {survey.photos.length === 0 ? (
+                        <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-xs text-slate-500">
+                          Belum ada dokumentasi foto lapangan. Tambahkan minimal 1 foto di halaman Informasi Survei &amp; Foto.
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                          {survey.photos.map((photo, pIdx) => (
+                            <figure
+                              key={photo.id}
+                              className="rounded-lg border border-slate-200 overflow-hidden bg-slate-50"
+                            >
+                              <img
+                                src={photo.photoUrl}
+                                alt={photo.caption || `Foto lapangan ${pIdx + 1}`}
+                                onError={(e) => {
+                                  e.currentTarget.src = PHOTO_FALLBACK_SVG;
+                                }}
+                                className="w-full h-40 object-cover bg-slate-100"
+                              />
+                              <figcaption className="px-3 py-2 bg-white border-t border-slate-200 text-xs">
+                                <p className="font-semibold text-slate-800">
+                                  {photo.caption || `Dokumentasi Lapangan #${pIdx + 1}`}
+                                </p>
+                                <p className="text-[10px] text-slate-500 mt-0.5">
+                                  Foto #{pIdx + 1} • {formatFileSize(photo.fileSizeByte)}
+                                </p>
+                              </figcaption>
+                            </figure>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  </>
+                )}
+
+                {/* BAGIAN TEKNIS: Identitas Alat, Analisis Statistik Python, Grafik, SHA-256 & Sampel Mentah */}
+                {(previewMode === "teknis" || previewMode === "lengkap") && (
+                  <section className="space-y-4">
+                    {previewMode === "teknis" && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                        <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 text-xs space-y-1.5">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            Identitas Tiket &amp; Lokasi Pengujian
+                          </p>
+                          <p className="font-bold text-slate-900">{survey.title}</p>
+                          <p className="text-slate-700">{survey.locationName}</p>
+                          <p className="text-slate-600">
+                            Pelaksanaan: {survey.actualDepartureWib} s/d {survey.actualReturnWib}
+                          </p>
+                        </div>
+                        <GeoMapPreviewSvg
+                          latitude={survey.latitude}
+                          longitude={survey.longitude}
+                          surveyCode={survey.surveyCode}
+                          regionLabel={[survey.city, survey.province]
+                            .filter(Boolean)
+                            .join(", ")}
+                          locationName={survey.locationName}
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-1.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+                          {previewMode === "teknis" ? "Bagian I" : "Bagian II"}
+                        </span>
+                        <h3 className="text-sm font-bold text-slate-900">
+                          Identitas Alat, Analisis Statistik Python &amp; Sampel Data Mentah
+                        </h3>
+                      </div>
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        Total {survey.datasets.length} Dataset Terolah
+                      </span>
+                    </div>
+
+                    {survey.datasets.length === 0 ? (
+                      <div className="rounded-lg border border-dashed border-amber-300 bg-amber-50 p-5 text-center text-xs text-amber-800">
+                        Belum ada dataset Raw CSV/TXT yang diunggah untuk survei ini. Unggah minimal 1 dataset di menu{" "}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            router.visit(`/surveys/${survey.surveyCode}/telemetry`)
+                          }
+                          className="underline font-bold"
+                        >
+                          Olah Data Python &amp; Raw Data
+                        </button>
+                        .
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {survey.datasets.map((dataset, idx) => (
+                          <DatasetReportSection
+                            key={dataset.id}
+                            dataset={dataset}
+                            index={idx}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                {survey.revisionNote && (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900">
+                    <p className="font-bold uppercase tracking-wider text-[10px] text-rose-700">
+                      Catatan Permintaan Revisi
+                    </p>
+                    <p className="mt-1">{survey.revisionNote}</p>
+                  </div>
+                )}
+
+                {/* Blok Pengesahan 1 Pintu (Alur 1 Aktor Pelaksana) */}
+                <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-200">
+                  <div className="rounded-lg border border-slate-200 p-3.5 bg-slate-50/60">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Pelaksana / Pembuat Laporan
+                    </p>
+                    <p className="text-sm font-bold text-slate-900 mt-2">
+                      {survey.createdBy.name}
+                    </p>
+                    <p className="text-xs font-mono text-slate-600">
+                      NIP. {survey.createdBy.nip}
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-2">
+                      Peran Pembuat: {survey.createdBy.role}
+                    </p>
+                  </div>
+
+                  <div
+                    className={`rounded-lg border p-3.5 ${
+                      isVerified
+                        ? "border-emerald-300 bg-emerald-50/70"
+                        : "border-slate-200 bg-slate-50/60"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Pengesahan Laporan Selesai (1 Pintu)
+                      </p>
+                      {isVerified && (
+                        <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold uppercase">
+                          TERVERIFIKASI
+                        </span>
                       )}
                     </div>
+                    {survey.verifiedBy ? (
+                      <>
+                        <p className="text-sm font-bold text-slate-900 mt-2">
+                          {survey.verifiedBy.name}
+                        </p>
+                        <p className="text-xs font-mono text-slate-600">
+                          NIP. {survey.verifiedBy.nip}
+                        </p>
+                        <p className="text-[11px] text-emerald-800 mt-1.5 font-medium">
+                          Disahkan: {survey.verifiedAtWib}
+                        </p>
+                        {survey.verificationNote && (
+                          <p className="text-[11px] text-slate-700 mt-1 italic">
+                            “{survey.verificationNote}”
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-xs text-slate-500 mt-3 leading-relaxed">
+                        Siap disahkan langsung oleh pelaksana melalui tombol &ldquo;Simpan &amp; Sahkan Laporan Selesai&rdquo;.
+                      </p>
+                    )}
                   </div>
                 </section>
               </article>
             </div>
 
-            {/* KOLOM KANAN (4 KOLOM): Panel Kontrol Aksi & Verifikasi */}
+            {/* KOLOM KANAN (4 KOLOM): Panel Unduhan 2 Jenis PDF & Pengesahan 1 Pintu */}
             <aside className="lg:col-span-4 lg:sticky lg:top-6 space-y-4">
-              {/* Kartu 1 — Unduhan Arsip & Dokumen Resmi */}
+              {/* Kartu 1 — Unduhan 2 Jenis Laporan PDF & Raw Data */}
               <section className="bg-white border border-[#E5E7EB] rounded-[18px] p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-3">
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-[20px] text-[#4F46E5]">
                     download_for_offline
                   </span>
                   <h3 className="text-sm font-bold text-slate-900">
-                    Unduhan Arsip & Dokumen
+                    Unduhan 2 Jenis Laporan PDF &amp; Raw Data
                   </h3>
                 </div>
                 <p className="text-xs text-slate-500">
                   {survey.pdfGeneratedAtWib
-                    ? `Berkas PDF A4 terakhir di-render pada ${survey.pdfGeneratedAtWib}.`
-                    : "Berkas PDF belum di-generate. Anda tetap dapat mengunduh agar sistem men-render otomatis."}
+                    ? `Berkas PDF terakhir di-render pada ${survey.pdfGeneratedAtWib}.`
+                    : "Sistem men-render PDF A4 otomatis saat tombol unduh ditekan."}
                 </p>
 
                 <div className="space-y-2 pt-1">
                   <a
-                    href={`/api/surveys/${survey.surveyCode}/download-pdf`}
+                    href={`/api/surveys/${survey.surveyCode}/download-pdf?type=pelaksanaan`}
                     className="w-full h-10 px-4 rounded-xl bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition shadow-sm"
                   >
                     <span className="material-symbols-outlined text-[17px]">
                       picture_as_pdf
                     </span>
-                    Unduh Laporan PDF (A4)
+                    Laporan Pelaksanaan (.PDF)
+                  </a>
+
+                  <a
+                    href={`/api/surveys/${survey.surveyCode}/download-pdf?type=teknis`}
+                    className="w-full h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition shadow-sm"
+                  >
+                    <span className="material-symbols-outlined text-[17px]">
+                      analytics
+                    </span>
+                    Laporan Teknis &amp; Analisis (.PDF)
                   </a>
 
                   {survey.datasets.length <= 1 ? (
@@ -1490,7 +1685,7 @@ export default function LaporanVerifikasi({
                       <span className="material-symbols-outlined text-[16px]">
                         csv
                       </span>
-                      Unduh Raw CSV Asli
+                      Unduh Raw Data Asli (.csv/.txt)
                     </a>
                   ) : (
                     <div>
@@ -1502,7 +1697,7 @@ export default function LaporanVerifikasi({
                         <span className="material-symbols-outlined text-[16px]">
                           folder_zip
                         </span>
-                        Unduh Raw CSV Asli ({survey.datasets.length} Dataset)
+                        Unduh Raw Data Asli ({survey.datasets.length} Dataset)
                       </button>
                       {showRawSelector && (
                         <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-1.5">
@@ -1533,24 +1728,24 @@ export default function LaporanVerifikasi({
                 </div>
               </section>
 
-              {/* Kartu 2 — Aksi Pelaksana & Status Pengajuan */}
+              {/* Kartu 2 — Pengesahan Mandiri 1 Aktor Pelaksana (Self-Publish) */}
               <section className="bg-white border border-[#E5E7EB] rounded-[18px] p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[20px] text-indigo-600">
-                      send
+                    <span className="material-symbols-outlined text-[20px] text-emerald-600">
+                      verified_user
                     </span>
                     <h3 className="text-sm font-bold text-slate-900">
-                      Status & Pengajuan Pelaksana
+                      Pengesahan Laporan Selesai (1 Pintu)
                     </h3>
                   </div>
                 </div>
 
-                {/* Ceklis Prasyarat Pengajuan */}
+                {/* Ceklis Prasyarat Pengesahan */}
                 <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-600">
-                      Dataset Raw CSV Terolah (min. 1)
+                      Dataset Alat (.CSV / .TXT) Terolah (min. 1)
                     </span>
                     <span
                       className={`font-bold ${
@@ -1575,146 +1770,87 @@ export default function LaporanVerifikasi({
                 </div>
 
                 {isVerified ? (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 flex items-start gap-2">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800 flex items-start gap-2">
                     <span className="material-symbols-outlined text-[18px] shrink-0">
                       lock
                     </span>
                     <span>
-                      Laporan telah diverifikasi dan <strong>terkunci secara permanen</strong>. Seluruh data survei, foto, dan dataset tidak dapat diubah lagi.
+                      Laporan telah disahkan oleh <strong>{survey.verifiedBy?.name}</strong> pada{" "}
+                      <strong>{survey.verifiedAtWib}</strong> dan{" "}
+                      <strong>terkunci permanen (VERIFIED)</strong>.
                     </span>
                   </div>
                 ) : (
-                  <div className="space-y-2">
-                    <button
-                      type="button"
-                      disabled={actionBusy}
-                      onClick={() => void handleGeneratePdf()}
-                      className="w-full h-9 px-4 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">
-                        refresh
-                      </span>
-                      Perbarui / Cetak Ulang PDF
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={actionBusy || !canSubmitVerification}
-                      onClick={() => void handleSubmitVerification()}
-                      className="w-full h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">
-                        task_alt
-                      </span>
-                      {survey.status === "PROCESSED"
-                        ? "Ajukan Ulang & Segarkan PDF"
-                        : "Ajukan Verifikasi Admin"}
-                    </button>
-                  </div>
-                )}
-              </section>
-
-              {/* Kartu 3 — Panel Keputusan Verifikator Admin (1 Pintu) */}
-              <section className="bg-white border border-[#E5E7EB] rounded-[18px] p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-3.5">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[20px] text-emerald-600">
-                    verified_user
-                  </span>
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Panel Verifikasi Admin (1 Pintu)
-                  </h3>
-                </div>
-
-                {!isAdmin ? (
-                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 leading-relaxed">
-                    Keputusan <strong>Verifikasi (VERIFIED)</strong> atau{" "}
-                    <strong>Permintaan Revisi</strong> hanya dapat dieksekusi oleh akun dengan peran{" "}
-                    <strong className="text-slate-800">ADMIN</strong>. Peran Anda saat ini:{" "}
-                    <span className="font-mono font-bold text-indigo-700">
-                      {authUser?.role || "USER"}
-                    </span>
-                    .
-                  </div>
-                ) : isVerified ? (
-                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-800">
-                    Disahkan oleh <strong>{survey.verifiedBy?.name}</strong> (
-                    {survey.verifiedBy?.nip}) pada{" "}
-                    <strong>{survey.verifiedAtWib}</strong>.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {isSelfCreated && (
-                      <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 flex items-start gap-2">
-                        <span className="material-symbols-outlined text-[18px] shrink-0 text-rose-600">
-                          gavel
-                        </span>
-                        <div>
-                          <p className="font-bold">
-                            Pelanggaran Pemisahan Kewenangan (verifiedById ≠ createdById)
-                          </p>
-                          <p className="mt-0.5 text-[11px] leading-relaxed">
-                            Anda adalah pembuat laporan ini ({survey.createdBy.name}). Sesuai Aturan Emas #2, Anda tidak dapat memverifikasi laporan Anda sendiri.
-                          </p>
-                        </div>
-                      </div>
-                    )}
-
-                    {survey.status !== "PROCESSED" && (
-                      <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                        Laporan saat ini berstatus <strong>{survey.status}</strong>. Pelaksana perlu menekan{" "}
-                        <strong>Ajukan Verifikasi Admin</strong> (status{" "}
-                        <code>PROCESSED</code>) sebelum disahkan ke{" "}
-                        <code>VERIFIED</code>.
-                      </div>
-                    )}
-
+                  <div className="space-y-2.5">
                     <div>
                       <label
                         htmlFor="admin-decision-note"
                         className="block text-xs font-semibold text-slate-700 mb-1"
                       >
-                        Catatan Pengesahan / Alasan Revisi Admin
+                        Catatan Pengesahan / Ringkasan Penutup (Opsional)
                       </label>
                       <textarea
                         id="admin-decision-note"
-                        rows={3}
+                        rows={2}
                         value={noteInput}
                         onChange={(e) => setNoteInput(e.target.value)}
-                        placeholder="Opsional untuk pengesahan; wajib min. 5 karakter jika meminta revisi..."
+                        placeholder="Contoh: Seluruh data survei & dokumentasi telah lengkap..."
                         className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 gap-2">
-                      <button
-                        type="button"
-                        disabled={
-                          actionBusy ||
-                          isSelfCreated ||
-                          survey.status !== "PROCESSED" ||
-                          !hasDatasets ||
-                          !hasPhotos
-                        }
-                        onClick={() => void handleVerifySurvey()}
-                        className="w-full h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <span className="material-symbols-outlined text-[16px]">
-                          verified
-                        </span>
-                        Sahkan & Kunci Laporan (VERIFIED)
-                      </button>
+                    <button
+                      type="button"
+                      disabled={actionBusy || !canVerifyAndPublish}
+                      onClick={() => void handleVerifySurvey()}
+                      className="w-full h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <span className="material-symbols-outlined text-[17px]">
+                        verified
+                      </span>
+                      Simpan &amp; Sahkan Laporan Selesai
+                    </button>
 
+                    <div className="grid grid-cols-1 gap-2 pt-1">
                       <button
                         type="button"
                         disabled={actionBusy}
-                        onClick={() => void handleRequestRevision()}
-                        className="w-full h-9 px-4 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-40"
+                        onClick={() => void handleGeneratePdf()}
+                        className="w-full h-9 px-4 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50"
                       >
                         <span className="material-symbols-outlined text-[16px]">
-                          assignment_return
+                          refresh
                         </span>
-                        Kembalikan untuk Revisi (REVISION)
+                        Perbarui / Render Ulang PDF Pratinjau
                       </button>
+
+                      {survey.status === "DRAFT" && (
+                        <button
+                          type="button"
+                          disabled={actionBusy || !canVerifyAndPublish}
+                          onClick={() => void handleSubmitVerification()}
+                          className="w-full h-9 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-40"
+                        >
+                          <span className="material-symbols-outlined text-[15px]">
+                            save
+                          </span>
+                          Simpan sebagai PROCESSED (Belum Kunci)
+                        </button>
+                      )}
+
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          disabled={actionBusy}
+                          onClick={() => void handleRequestRevision()}
+                          className="w-full h-9 px-4 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-40"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">
+                            assignment_return
+                          </span>
+                          Kembalikan untuk Revisi (REVISION)
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}

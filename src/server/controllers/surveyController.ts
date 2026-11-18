@@ -9,7 +9,10 @@ import {
 } from "../utils/date";
 import {
   buildSurveyAuditSnapshot,
+  composeLocationName,
   findSurveyByIdOrCode,
+  formatPersonnelToTeamSummary,
+  type PersonnelEntry,
   serializeSurvey,
   SURVEY_INCLUDE,
 } from "../services/surveyService";
@@ -72,6 +75,10 @@ function parseOptionalDate(value: unknown): Date | null {
 interface ParsedSurveyPayload {
   surveyCode: string;
   title: string;
+  province: string | null;
+  city: string | null;
+  district: string | null;
+  locationDetail: string | null;
   locationName: string;
   stationCode: string | null;
   latitude: number;
@@ -85,6 +92,28 @@ interface ParsedSurveyPayload {
   fieldNotes: string | null;
 }
 
+function normalizePersonnelArray(raw: unknown): PersonnelEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const list: PersonnelEntry[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const obj = item as Record<string, unknown>;
+    const name = typeof obj.name === "string" ? obj.name.trim() : "";
+    if (!name) continue;
+    const nip = typeof obj.nip === "string" && obj.nip.trim() ? obj.nip.trim() : null;
+    const institution =
+      typeof obj.institution === "string" && obj.institution.trim()
+        ? obj.institution.trim()
+        : "BMKG";
+    const roleInTeam =
+      typeof obj.roleInTeam === "string" && obj.roleInTeam.trim()
+        ? obj.roleInTeam.trim()
+        : undefined;
+    list.push({ name, nip, institution, roleInTeam });
+  }
+  return list;
+}
+
 async function parseAndValidateSurveyPayload(
   body: Record<string, unknown>,
   fallbackSurveyCode?: string
@@ -94,6 +123,11 @@ async function parseAndValidateSurveyPayload(
   const surveyCode = normalizeRequiredText(rawSurveyCode, "Kode survei (surveyCode)");
   const title = normalizeRequiredText(body.title, "Judul kegiatan survei (title)");
   const stationCode = normalizeOptionalText(body.stationCode);
+
+  const province = normalizeOptionalText(body.province);
+  const city = normalizeOptionalText(body.city);
+  const district = normalizeOptionalText(body.district);
+  const locationDetail = normalizeOptionalText(body.locationDetail);
 
   let rawLocationName = normalizeOptionalText(body.locationName);
   let rawLat = parseOptionalCoordinate(body.latitude);
@@ -111,9 +145,20 @@ async function parseAndValidateSurveyPayload(
     }
   }
 
+  const hasRegionFields = Boolean(province || city || district || locationDetail);
+  const composedLocationName = hasRegionFields
+    ? composeLocationName({
+        locationDetail,
+        district,
+        city,
+        province,
+        fallbackLocationName: rawLocationName,
+      })
+    : rawLocationName;
+
   const locationName = normalizeRequiredText(
-    rawLocationName,
-    "Nama lokasi/stasiun (locationName)"
+    composedLocationName,
+    "Lokasi pelaksanaan survei (Provinsi / Kota / Kecamatan / Rincian Lokasi)"
   );
   const latitude = parseCoordinate(rawLat, "Latitude (WGS-84)", -90, 90);
   const longitude = parseCoordinate(rawLon, "Longitude (WGS-84)", -180, 180);
@@ -148,8 +193,14 @@ async function parseAndValidateSurveyPayload(
     );
   }
 
+  const parsedPersonnel = normalizePersonnelArray(body.personnel);
+  const rawTeamSummary =
+    parsedPersonnel.length > 0
+      ? formatPersonnelToTeamSummary(parsedPersonnel)
+      : body.teamSummary;
+
   const teamSummary = normalizeRequiredText(
-    body.teamSummary,
+    rawTeamSummary,
     "Ringkasan tim lapangan (teamSummary)"
   );
   const fieldNotes = normalizeOptionalText(body.fieldNotes);
@@ -157,6 +208,10 @@ async function parseAndValidateSurveyPayload(
   return {
     surveyCode,
     title,
+    province,
+    city,
+    district,
+    locationDetail,
     locationName,
     stationCode,
     latitude,

@@ -43,6 +43,11 @@ import {
   verifySurvey,
 } from "./controllers/verificationController";
 import {
+  getPreSurveyTicketByCode,
+  getPreSurveyTickets,
+  syncPreSurveyTicket,
+} from "./controllers/ticketController";
+import {
   createParameter,
   createStation,
   deleteParameter,
@@ -154,6 +159,11 @@ export function createApp() {
     showSurveyWorkspacePage(req, res, "Survey/LaporanVerifikasi")
   );
 
+  // API Integrasi Ringan Antar-Database Tiket Pra-Survei (Fase 7)
+  app.get("/api/pre-survey-tickets", requireAuth, getPreSurveyTickets);
+  app.get("/api/pre-survey-tickets/:ticketCode", requireAuth, getPreSurveyTicketByCode);
+  app.post("/api/internal/sync-ticket", syncPreSurveyTicket);
+
   // API Daftar Survei, Kegiatan Survei (Fase 3), Multi-Upload Foto, & Unduhan
   app.get("/api/surveys", requireAuth, listSurveysApi);
   app.post("/api/surveys", requireAuth, createSurvey);
@@ -174,10 +184,10 @@ export function createApp() {
   app.get("/api/surveys/:id/download-raw-all", requireAuth, downloadSurveyRawCsv);
   app.get("/api/surveys/:id/download-pdf", requireAuth, downloadSurveyPdf);
 
-  // API Generator PDF A4, Pengajuan Verifikasi, Verifikasi 1 Pintu, & Revisi (Fase 5)
+  // API Generator PDF A4, Pengajuan Verifikasi, & Pengesahan 1 Pintu (Self-Publish Fase 7)
   app.post("/api/surveys/:id/generate-pdf", requireAuth, generateSurveyPdfEndpoint);
   app.post("/api/surveys/:id/submit-verification", requireAuth, submitForVerification);
-  app.post("/api/surveys/:id/verify", requireAuth, requireAdmin, verifySurvey);
+  app.post("/api/surveys/:id/verify", requireAuth, verifySurvey);
   app.post("/api/surveys/:id/request-revision", requireAuth, requireAdmin, requestSurveyRevision);
 
   // API Master Data (StationMaster & ParameterMaster) & Audit Log (Fase 5)

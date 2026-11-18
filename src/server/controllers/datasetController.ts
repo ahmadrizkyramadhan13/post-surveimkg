@@ -24,7 +24,11 @@ const LOCKED_ERROR_MESSAGE =
 function sanitizeFileName(rawName: string): string {
   const base = path.basename(rawName || "dataset.csv");
   const cleaned = base.replace(/[^a-zA-Z0-9._-]/g, "_");
-  return cleaned.toLowerCase().endsWith(".csv") ? cleaned : `${cleaned}.csv`;
+  const lower = cleaned.toLowerCase();
+  if (lower.endsWith(".csv") || lower.endsWith(".txt")) {
+    return cleaned;
+  }
+  return `${cleaned}.csv`;
 }
 
 function combineInstrumentAndStandard(

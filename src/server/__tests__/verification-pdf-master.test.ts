@@ -46,10 +46,10 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
     expect(loginAdmin.status).toBe(200);
     adminAhmadId = loginAdmin.body.user.id;
 
-    const suhu = await prisma.parameterMaster.findUniqueOrThrow({
-      where: { parameterCode: "SUHU_UDARA" },
+    const aws = await prisma.parameterMaster.findUniqueOrThrow({
+      where: { parameterCode: "AWS" },
     });
-    suhuParamId = suhu.id;
+    suhuParamId = aws.id;
   });
 
   afterAll(async () => {
@@ -63,13 +63,20 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
     if (createdSurveyIds.length > 0) {
       const surveys = await prisma.survey.findMany({
         where: { id: { in: createdSurveyIds } },
-        select: { id: true, pdfReportUrl: true },
+        select: { id: true, surveyCode: true, pdfReportUrl: true },
       });
       for (const s of surveys) {
-        if (s.pdfReportUrl) {
-          const pdfPath = resolveSafeReportFilePath(s.pdfReportUrl);
-          if (pdfPath && fs.existsSync(pdfPath)) {
-            await fs.promises.unlink(pdfPath).catch(() => undefined);
+        for (const candidateUrl of [
+          s.pdfReportUrl,
+          `/storage/reports/Laporan_${s.surveyCode}.pdf`,
+          `/storage/reports/Laporan_Pelaksanaan_${s.surveyCode}.pdf`,
+          `/storage/reports/Laporan_Teknis_${s.surveyCode}.pdf`,
+        ]) {
+          if (candidateUrl) {
+            const pdfPath = resolveSafeReportFilePath(candidateUrl);
+            if (pdfPath && fs.existsSync(pdfPath)) {
+              await fs.promises.unlink(pdfPath).catch(() => undefined);
+            }
           }
         }
       }
@@ -276,50 +283,84 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
   );
 
   it(
-    "menegakkan pemisahan otorisasi (verifiedById != createdById -> HTTP 403), serta menolak verifikasi oleh role USER",
+    "mengizinkan pengesahan mandiri 1 pintu (self-publish) oleh pelaksana (USER maupun ADMIN) menjadi VERIFIED dan mengunduh 2 jenis PDF (?type=pelaksanaan & ?type=teknis)",
     { timeout: 45000 },
     async () => {
-      const code = `TEST-F5-SOD-${suffix}`;
-      // Admin Ahmad bertindak sebagai pembuat survei
-      const adminSurveyId = await createFullSurveyWithDatasetAndPhoto(
-        adminAgent,
+      const code = `TEST-F7-SELF-${suffix}`;
+      // Pelaksana USER (Johanes Kevin) membuat survei lengkap dengan foto + dataset
+      const userSurveyId = await createFullSurveyWithDatasetAndPhoto(
+        userAgent,
         code,
         true,
         true
       );
 
-      const submitRes = await adminAgent.post(
-        `/api/surveys/${adminSurveyId}/submit-verification`
+      // Pelaksana USER langsung mengesahkan laporannya sendiri (status DRAFT -> VERIFIED tanpa menunggu ADMIN berbeda)
+      const selfVerifyRes = await userAgent
+        .post(`/api/surveys/${userSurveyId}/verify`)
+        .send({ verificationNote: "Self-publish selesai oleh pelaksana lapangan." });
+      expect(selfVerifyRes.status).toBe(200);
+      expect(selfVerifyRes.body.survey.status).toBe("VERIFIED");
+      expect(selfVerifyRes.body.survey.createdById).toBe(userKevinId);
+      expect(selfVerifyRes.body.survey.verifiedById).toBe(userKevinId);
+      expect(selfVerifyRes.body.survey.verifiedAtWib).toContain("WIB");
+      expect(selfVerifyRes.body.pelaksanaanPdfUrl).toContain(
+        `Laporan_Pelaksanaan_${code}.pdf`
       );
-      expect(submitRes.status).toBe(200);
-      expect(submitRes.body.survey.status).toBe("PROCESSED");
-
-      // Admin Ahmad mencoba memverifikasi laporannya sendiri -> wajib HTTP 403!
-      const selfVerifyRes = await adminAgent
-        .post(`/api/surveys/${adminSurveyId}/verify`)
-        .send({ verificationNote: "Mencoba self-verify" });
-      expect(selfVerifyRes.status).toBe(403);
-      expect(String(selfVerifyRes.body.message).toLowerCase()).toContain(
-        "pemisahan kewenangan"
+      expect(selfVerifyRes.body.teknisPdfUrl).toContain(
+        `Laporan_Teknis_${code}.pdf`
       );
 
-      // Pastikan status tetap PROCESSED dan verifiedById masih null
-      const checkSurvey = await prisma.survey.findUniqueOrThrow({
-        where: { id: adminSurveyId },
-      });
-      expect(checkSurvey.status).toBe("PROCESSED");
-      expect(checkSurvey.verifiedById).toBeNull();
-
-      // Akun role USER tidak boleh memverifikasi maupun meminta revisi (HTTP 403)
-      const userVerifyRes = await userAgent.post(
-        `/api/surveys/${adminSurveyId}/verify`
+      // Uji unduh Laporan Pelaksanaan (.PDF)
+      const dlPelaksanaanRes = await userAgent.get(
+        `/api/surveys/${code}/download-pdf?type=pelaksanaan`
       );
-      expect(userVerifyRes.status).toBe(403);
+      expect(dlPelaksanaanRes.status).toBe(200);
+      expect(dlPelaksanaanRes.headers["content-type"]).toContain("application/pdf");
+      expect(dlPelaksanaanRes.headers["content-disposition"]).toContain(
+        `Laporan_Pelaksanaan_${code}.pdf`
+      );
+      expect(
+        Buffer.from(dlPelaksanaanRes.body).subarray(0, 4).toString("utf-8")
+      ).toBe("%PDF");
 
-      const userRevisionRes = await userAgent
-        .post(`/api/surveys/${adminSurveyId}/request-revision`)
-        .send({ revisionNote: "Coba revisi oleh user biasa" });
-      expect(userRevisionRes.status).toBe(403);
+      // Uji unduh Laporan Teknis & Analisis (.PDF)
+      const dlTeknisRes = await userAgent.get(
+        `/api/surveys/${code}/download-pdf?type=teknis`
+      );
+      expect(dlTeknisRes.status).toBe(200);
+      expect(dlTeknisRes.headers["content-type"]).toContain("application/pdf");
+      expect(dlTeknisRes.headers["content-disposition"]).toContain(
+        `Laporan_Teknis_${code}.pdf`
+      );
+      expect(
+        Buffer.from(dlTeknisRes.body).subarray(0, 4).toString("utf-8")
+      ).toBe("%PDF");
+
+      // Parameter type tidak valid -> HTTP 400
+      const badTypeRes = await userAgent.get(
+        `/api/surveys/${code}/download-pdf?type=tidak_valid`
+      );
+      expect(badTypeRes.status).toBe(400);
+
+      // Setelah VERIFIED, mutasi & verify ulang wajib ditolak HTTP 403
+      const reverifyLockedRes = await userAgent.post(
+        `/api/surveys/${userSurveyId}/verify`
+      );
+      expect(reverifyLockedRes.status).toBe(403);
+
+      const editLockedRes = await userAgent
+        .put(`/api/surveys/${userSurveyId}`)
+        .send({
+          title: "Ubah setelah self-publish VERIFIED",
+          locationName: "Kemayoran",
+          latitude: -6.155,
+          longitude: 106.84,
+          actualDeparture: "2026-04-01T08:00",
+          actualReturn: "2026-04-03T16:00",
+          teamSummary: "Tim",
+        });
+      expect(editLockedRes.status).toBe(403);
     }
   );
 

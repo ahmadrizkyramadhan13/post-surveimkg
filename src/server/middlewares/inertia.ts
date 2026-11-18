@@ -66,6 +66,7 @@ export function inertiaMiddleware(version = "5.1.0") {
           auth: {
             user: req.session?.user ?? null,
           },
+          preSurveyUrl: process.env.PRE_SURVEY_URL || "http://localhost:3001",
           ...props,
         },
         url: req.originalUrl || req.url,
