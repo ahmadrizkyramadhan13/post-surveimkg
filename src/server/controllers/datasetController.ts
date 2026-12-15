@@ -632,8 +632,8 @@ export async function deleteDataset(req: Request, res: Response) {
 
 /**
  * POST /api/surveys/:id/mark-processed
- * Menyimpan status survei menjadi `PROCESSED` setelah dataset CSV selesai diolah
- * untuk dilanjutkan ke tahap Pratinjau Laporan PDF & Verifikasi Admin.
+ * Menyimpan status survei menjadi `PROCESSED` setelah dataset CSV/TXT selesai diolah
+ * agar siap dipublikasikan/disahkan oleh pelaksana pada tahap Pratinjau Laporan PDF & Pengesahan.
  */
 export async function markSurveyProcessed(req: Request, res: Response) {
   try {

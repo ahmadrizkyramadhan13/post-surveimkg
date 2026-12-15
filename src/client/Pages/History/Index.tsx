@@ -128,7 +128,7 @@ export default function HistoryIndex({
           <div className="flex flex-col max-w-3xl">
             <div className="flex items-center gap-2 mb-1.5">
               <span className="px-2.5 py-0.5 rounded-full bg-[#E2DFFF] text-[#3323CC] text-[10px] uppercase tracking-wider font-bold">
-                Resmi db_postsurvei
+                Resmi db_survei
               </span>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
               <span className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">
@@ -141,7 +141,7 @@ export default function HistoryIndex({
             <p className="text-sm text-slate-600 mt-1">
               Repositori publik dan dokumentasi resmi kegiatan survei lapangan
               beserta hasil olahan statistik deskriptif Python di{" "}
-              <code className="font-mono">db_postsurvei</code>.
+              <code className="font-mono">db_survei</code>.
             </p>
           </div>
 
@@ -692,7 +692,7 @@ export default function HistoryIndex({
                 {surveys.length}
               </strong>{" "}
               kegiatan survei di repositori{" "}
-              <code className="font-mono">db_postsurvei</code>
+              <code className="font-mono">db_survei</code>
             </span>
           </div>
           <div className="text-[11px] text-slate-500">

@@ -387,7 +387,7 @@ export async function updateSurvey(req: Request, res: Response) {
 
     return res.status(200).json({
       message: returnedToDraft
-        ? `Perubahan ${updated.surveyCode} disimpan. Status otomatis kembali ke DRAFT untuk diajukan ulang.`
+        ? `Perubahan ${updated.surveyCode} disimpan. Status laporan kembali ke DRAFT.`
         : `Kegiatan survei ${updated.surveyCode} berhasil diperbarui.`,
       survey: serializeSurvey(updated),
     });

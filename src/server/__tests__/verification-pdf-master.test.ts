@@ -2,6 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
+import { PostSurveyStatus } from "@prisma/client";
 import { createApp } from "../app";
 import { prisma } from "../utils/db";
 import {
@@ -15,7 +16,7 @@ const TINY_PNG_BUFFER = Buffer.from(
   "base64"
 );
 
-describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Master Data CRUD", () => {
+describe("Fase 5 — Generator PDF A4 Puppeteer, Pengesahan 1 Aktor (Self-Publish), & RBAC Master Data", () => {
   const app = createApp();
   const suffix = Date.now();
   const createdSurveyIds: number[] = [];
@@ -370,7 +371,7 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
   );
 
   it(
-    "menjalankan siklus lengkap submit-verification -> request-revision -> REVISION->DRAFT -> verify (VERIFIED) -> terkunci 403",
+    "menjalankan siklus 1 aktor (DRAFT -> mark-processed -> verify VERIFIED -> terkunci 403), menangani legacy REVISION->DRAFT, dan menutup rute 2 aktor lama (404)",
     { timeout: 45000 },
     async () => {
       const codeNoPhoto = `TEST-F5-NOPHOTO-${suffix}`;
@@ -381,11 +382,22 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
         true
       );
 
-      // Gagal mengajukan verifikasi jika foto < 1 (HTTP 400)
-      const failSubmitRes = await userAgent.post(
+      // Pastikan endpoint 2 aktor lama (/submit-verification & /request-revision) sudah dihapus (404)
+      const removedSubmitRes = await userAgent.post(
         `/api/surveys/${noPhotoSurveyId}/submit-verification`
       );
-      expect(failSubmitRes.status).toBe(400);
+      expect(removedSubmitRes.status).toBe(404);
+
+      const removedRevisionRes = await adminAgent
+        .post(`/api/surveys/${noPhotoSurveyId}/request-revision`)
+        .send({ revisionNote: "Coba rute revisi 2 aktor yang sudah dihapus" });
+      expect(removedRevisionRes.status).toBe(404);
+
+      // Gagal mengesahkan laporan (verify) jika foto < 1 (HTTP 400)
+      const failVerifyRes = await userAgent.post(
+        `/api/surveys/${noPhotoSurveyId}/verify`
+      );
+      expect(failVerifyRes.status).toBe(400);
 
       // Tambah 1 foto agar syarat lengkap (>=1 dataset & >=1 foto)
       const addPhotoRes = await userAgent
@@ -394,67 +406,54 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
           filename: "foto-susulan.png",
           contentType: "image/png",
         })
-        .field("captions", JSON.stringify(["Foto kelengkapan pengajuan"]));
+        .field("captions", JSON.stringify(["Foto kelengkapan pengesahan"]));
       expect(addPhotoRes.status).toBe(201);
 
-      // Ajukan verifikasi -> PROCESSED + generate PDF
-      const submit1Res = await userAgent.post(
-        `/api/surveys/${noPhotoSurveyId}/submit-verification`
+      // Simpan status PROCESSED (siap disahkan, belum terkunci) via mark-processed
+      const procRes = await userAgent.post(
+        `/api/surveys/${noPhotoSurveyId}/mark-processed`
       );
-      expect(submit1Res.status).toBe(200);
-      expect(submit1Res.body.survey.status).toBe("PROCESSED");
-      expect(submit1Res.body.reportPdfPath).toContain(
-        `Laporan_${codeNoPhoto}.pdf`
-      );
-      createdReportUrls.push(submit1Res.body.reportPdfPath);
+      expect(procRes.status).toBe(200);
+      expect(procRes.body.survey.status).toBe("PROCESSED");
 
-      // Tolak request-revision jika revisionNote < 5 karakter
-      const shortNoteRes = await adminAgent
-        .post(`/api/surveys/${noPhotoSurveyId}/request-revision`)
-        .send({ revisionNote: "kur" });
-      expect(shortNoteRes.status).toBe(400);
-
-      // Admin meminta revisi -> REVISION
-      const revRes = await adminAgent
-        .post(`/api/surveys/${noPhotoSurveyId}/request-revision`)
-        .send({
-          revisionNote: "Mohon lengkapi deskripsi kondisi cuaca lapangan pada catatan.",
-        });
-      expect(revRes.status).toBe(200);
-      expect(revRes.body.survey.status).toBe("REVISION");
-      expect(revRes.body.survey.revisionNote).toContain("deskripsi kondisi cuaca");
-
-      // Pelaksana mengedit survei berstatus REVISION -> otomatis kembali ke DRAFT
-      const editRes = await userAgent.put(`/api/surveys/${noPhotoSurveyId}`).send({
-        title: `Uji Verifikasi & PDF (${codeNoPhoto}) - Revisi`,
-        locationName: "Stasiun Meteorologi Kemayoran",
-        stationCode: "WMO-96745",
-        latitude: -6.155,
-        longitude: 106.84,
-        actualDeparture: "2026-04-01T08:00",
-        actualReturn: "2026-04-03T16:00",
-        teamSummary: "Johanes Kevin, S.Tr.Inst",
-        fieldNotes: "Catatan telah dilengkapi: cuaca cerah berawan, instalasi aman.",
+      // Simulasi baris lama berstatus enum REVISION di database -> tetap aman saat diedit (kembali ke DRAFT)
+      await prisma.postSurvey.update({
+        where: { id: noPhotoSurveyId },
+        data: { status: PostSurveyStatus.REVISION },
       });
-      expect(editRes.status).toBe(200);
-      expect(editRes.body.survey.status).toBe("DRAFT");
 
-      // Ajukan ulang verifikasi -> PROCESSED
-      const submit2Res = await userAgent.post(
-        `/api/surveys/${noPhotoSurveyId}/submit-verification`
+      const editLegacyRevRes = await userAgent
+        .put(`/api/surveys/${noPhotoSurveyId}`)
+        .send({
+          title: `Uji 1 Aktor (${codeNoPhoto}) - Diperbarui`,
+          locationName: "Stasiun Meteorologi Kemayoran",
+          stationCode: "WMO-96745",
+          latitude: -6.155,
+          longitude: 106.84,
+          actualDeparture: "2026-04-01T08:00",
+          actualReturn: "2026-04-03T16:00",
+          teamSummary: "Johanes Kevin, S.Tr.Inst",
+          fieldNotes: "Catatan telah dilengkapi: cuaca cerah berawan, instalasi aman.",
+        });
+      expect(editLegacyRevRes.status).toBe(200);
+      expect(editLegacyRevRes.body.survey.status).toBe("DRAFT");
+
+      // Tandai PROCESSED lalu sahkan oleh pelaksana (USER) -> VERIFIED & terkunci permanen
+      const proc2Res = await userAgent.post(
+        `/api/surveys/${noPhotoSurveyId}/mark-processed`
       );
-      expect(submit2Res.status).toBe(200);
-      expect(submit2Res.body.survey.status).toBe("PROCESSED");
+      expect(proc2Res.status).toBe(200);
+      expect(proc2Res.body.survey.status).toBe("PROCESSED");
 
-      // Admin Ahmad memverifikasi laporan buatan Kevin (berbeda ID!) -> VERIFIED & terkunci
-      const verifyRes = await adminAgent
+      const verifyRes = await userAgent
         .post(`/api/surveys/${noPhotoSurveyId}/verify`)
-        .send({ verificationNote: "Dokumen lengkap, metrik deskriptif telah ditinjau." });
+        .send({ verificationNote: "Dokumen lengkap, disahkan mandiri oleh pelaksana." });
       expect(verifyRes.status).toBe(200);
       expect(verifyRes.body.survey.status).toBe("VERIFIED");
       expect(verifyRes.body.survey.createdById).toBe(userKevinId);
-      expect(verifyRes.body.survey.verifiedById).toBe(adminAhmadId);
+      expect(verifyRes.body.survey.verifiedById).toBe(userKevinId);
       expect(verifyRes.body.survey.verifiedAtWib).toContain("WIB");
+      createdReportUrls.push(verifyRes.body.reportPdfPath);
 
       // Mutasi setelah VERIFIED wajib ditolak HTTP 403
       const editLockedRes = await userAgent
@@ -470,35 +469,34 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
         });
       expect(editLockedRes.status).toBe(403);
 
-      const submitLockedRes = await userAgent.post(
-        `/api/surveys/${noPhotoSurveyId}/submit-verification`
+      const procLockedRes = await userAgent.post(
+        `/api/surveys/${noPhotoSurveyId}/mark-processed`
       );
-      expect(submitLockedRes.status).toBe(403);
+      expect(procLockedRes.status).toBe(403);
 
-      const reviseLockedRes = await adminAgent
-        .post(`/api/surveys/${noPhotoSurveyId}/request-revision`)
-        .send({ revisionNote: "Coba revisi dokumen terkunci" });
-      expect(reviseLockedRes.status).toBe(403);
-
-      // Verifikasi jejak PostAuditLog untuk SUBMIT_VERIFICATION, REQUEST_REVISION, VERIFY_SURVEY
+      // Verifikasi jejak PostAuditLog untuk MARK_PROCESSED & VERIFY_SURVEY dengan actorId asli
       const surveyLogs = await prisma.postAuditLog.findMany({
         where: { entityType: "PostSurvey", entityId: String(noPhotoSurveyId) },
-        select: { action: true },
+        select: { action: true, actorId: true },
       });
       const actions = surveyLogs.map((l) => l.action);
-      expect(actions).toContain("SUBMIT_VERIFICATION");
-      expect(actions).toContain("REQUEST_REVISION");
+      expect(actions).toContain("MARK_PROCESSED");
       expect(actions).toContain("VERIFY_SURVEY");
+      const verifyLog = surveyLogs.find((l) => l.action === "VERIFY_SURVEY");
+      expect(verifyLog?.actorId).toBe(userKevinId);
     }
   );
 
-  it("melindungi CRUD Master Data (StationMaster & ParameterMaster) & AuditLog dengan RBAC ADMIN (USER -> 403)", async () => {
+  it("melindungi CRUD Master Data (StationMaster & ParameterMaster) & AuditLog dengan RBAC ADMIN (USER -> 403 pada POST/PUT/DELETE)", async () => {
     const testStationCode = `WMO-T${String(suffix).slice(-5)}`;
     const testParamCode = `PARAM_TEST_${String(suffix).slice(-5)}`;
 
-    // USER boleh baca list master, tapi ditolak HTTP 403 untuk mutasi & audit logs
+    // USER boleh baca list master (GET 200), tapi ditolak HTTP 403 untuk POST/PUT/DELETE & audit logs
     const userGetStations = await userAgent.get("/api/master/stations");
     expect(userGetStations.status).toBe(200);
+
+    const userGetParams = await userAgent.get("/api/master/parameters");
+    expect(userGetParams.status).toBe(200);
 
     const userCreateStation = await userAgent
       .post("/api/master/stations")
@@ -536,6 +534,17 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
     const stationId = adminCreateStation.body.station.id as number;
     createdStationIds.push(stationId);
 
+    // USER ditolak 403 saat mencoba PUT/DELETE stasiun yang ada
+    const userUpdateStation = await userAgent
+      .put(`/api/master/stations/${stationId}`)
+      .send({ stationName: "Coba Ubah oleh USER" });
+    expect(userUpdateStation.status).toBe(403);
+
+    const userDeleteStation = await userAgent.delete(
+      `/api/master/stations/${stationId}`
+    );
+    expect(userDeleteStation.status).toBe(403);
+
     const adminUpdateStation = await adminAgent
       .put(`/api/master/stations/${stationId}`)
       .send({
@@ -564,6 +573,17 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
     const paramId = adminCreateParam.body.parameter.id as number;
     createdParameterIds.push(paramId);
 
+    // USER ditolak 403 saat mencoba PUT/DELETE parameter yang ada
+    const userUpdateParam = await userAgent
+      .put(`/api/master/parameters/${paramId}`)
+      .send({ parameterName: "Coba Ubah Parameter oleh USER", unit: "mm" });
+    expect(userUpdateParam.status).toBe(403);
+
+    const userDeleteParam = await userAgent.delete(
+      `/api/master/parameters/${paramId}`
+    );
+    expect(userDeleteParam.status).toBe(403);
+
     const adminUpdateParam = await adminAgent
       .put(`/api/master/parameters/${paramId}`)
       .send({
@@ -578,12 +598,13 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
     );
     expect(adminDeleteParam.status).toBe(200);
 
-    // ADMIN membaca AuditLog dengan relasi actor dan atWib
+    // ADMIN membaca AuditLog dengan relasi actorId asli dan atWib
     const adminAuditRes = await adminAgent.get("/api/audit-logs?limit=20");
     expect(adminAuditRes.status).toBe(200);
     expect(Array.isArray(adminAuditRes.body.auditLogs)).toBe(true);
     expect(adminAuditRes.body.auditLogs.length).toBeGreaterThan(0);
     expect(adminAuditRes.body.auditLogs[0].atWib).toContain("WIB");
     expect(adminAuditRes.body.auditLogs[0].actor.nip).toBeTruthy();
+    expect(adminAuditRes.body.auditLogs[0].actorId).toBe(adminAhmadId);
   });
 });

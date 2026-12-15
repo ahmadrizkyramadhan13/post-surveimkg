@@ -1175,7 +1175,7 @@ export async function buildSurveyA4Html(
         </svg>
         <div>
           <div class="kop-title">BADAN METEOROLOGI, KLIMATOLOGI, DAN GEOFISIKA (BMKG)</div>
-          <div class="kop-sub">Sistem Telemetri &amp; Pelaporan Pasca-Survei Lapangan • Database Mandiri db_postsurvei</div>
+          <div class="kop-sub">Sistem Telemetri &amp; Pelaporan Pasca-Survei Lapangan • Database Terpadu db_survei</div>
         </div>
       </div>
       <div class="kop-right">
@@ -1248,7 +1248,7 @@ export async function buildSurveyA4Html(
     </div>
 
     <div class="footer-note">
-      Dokumen ini dicetak dari sistem BMKG Post-Survey Telemetry &amp; Reporting System (db_postsurvei) • Hash Dokumen: ${docHash} • Atribusi Peta: © OpenStreetMap contributors
+      Dokumen ini dicetak dari sistem BMKG Post-Survey Telemetry &amp; Reporting System (db_survei) • Hash Dokumen: ${docHash} • Atribusi Peta: © OpenStreetMap contributors
     </div>
   </div>
 </body>

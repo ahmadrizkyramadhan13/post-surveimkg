@@ -21,8 +21,8 @@ function getStatusBadge(status: SurveyStatus) {
   switch (status) {
     case "PROCESSED":
       return {
-        label: "Menunggu Verifikasi (PROCESSED)",
-        shortLabel: "Menunggu Verifikasi",
+        label: "Siap Disahkan (PROCESSED)",
+        shortLabel: "Siap Disahkan",
         bg: "bg-[#E2DFFF] text-[#3323CC]",
         dot: "bg-[#4F46E5]",
         pinColor: "#4F46E5",
@@ -37,16 +37,16 @@ function getStatusBadge(status: SurveyStatus) {
       };
     case "REVISION":
       return {
-        label: "Perlu Revisi (REVISION)",
-        shortLabel: "Perlu Revisi",
+        label: "Draf Perbaikan (REVISION)",
+        shortLabel: "Draf Perbaikan",
         bg: "bg-rose-100 text-rose-800",
         dot: "bg-rose-600",
         pinColor: "#E11D48",
       };
     case "VERIFIED":
       return {
-        label: "Terverifikasi (VERIFIED)",
-        shortLabel: "Terverifikasi",
+        label: "Arsip Terpublikasi (VERIFIED)",
+        shortLabel: "Arsip Terpublikasi",
         bg: "bg-emerald-100 text-emerald-800",
         dot: "bg-emerald-600",
         pinColor: "#16A34A",
@@ -243,7 +243,7 @@ export default function DashboardIndex({
               Peta Sebaran &amp; Dashboard Pasca-Survei (PRD v5.1)
             </span>
             <span className="ml-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200/70 text-[10px] font-bold tracking-wider">
-              DATABASE: db_postsurvei
+              DATABASE: db_survei
             </span>
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-500">
@@ -305,11 +305,11 @@ export default function DashboardIndex({
         {/* BARIS ATAS: 4 Kartu KPI Gaya Bento Canto Light (Tanpa Garis Border Warna di Atas Kartu) */}
         <div className="w-full px-4 lg:px-7 mb-7">
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-            {/* Kartu 1: Featured Solid Indigo #4F46E5 - Menunggu Verifikasi (PROCESSED) */}
+            {/* Kartu 1: Featured Solid Indigo #4F46E5 - Siap Disahkan / Data Terolah (PROCESSED) */}
             <div className="bg-[#4F46E5] text-white rounded-[18px] p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between min-h-[210px]">
               <div className="flex items-center justify-between">
                 <span className="text-indigo-100 text-[10px] font-bold tracking-wider uppercase">
-                  STATUS TAHAP I • ANTREAN AKTIF
+                  DATA TEROLAH • SIAP PUBLIKASI
                 </span>
                 <div className="bg-white/20 w-8 h-8 rounded-full flex items-center justify-center text-white">
                   <span className="material-symbols-outlined text-[18px]">
@@ -319,7 +319,7 @@ export default function DashboardIndex({
               </div>
               <div className="mt-2">
                 <h3 className="font-bold text-white text-[15px]">
-                  Menunggu Verifikasi (PROCESSED)
+                  Siap Disahkan (PROCESSED)
                 </h3>
                 <div className="flex items-baseline mt-1">
                   <span className="text-[34px] font-extrabold text-white leading-none">
@@ -330,7 +330,7 @@ export default function DashboardIndex({
                   </span>
                 </div>
                 <p className="text-indigo-100 text-xs mt-1">
-                  Dataset &amp; PDF siap diperiksa Admin
+                  Data terolah &amp; siap dipublikasikan oleh pelaksana
                 </p>
               </div>
               <div className="flex items-end gap-1.5 my-2 h-5">
@@ -344,14 +344,14 @@ export default function DashboardIndex({
               <div className="flex justify-between items-center mt-2 pt-3 border-t border-white/20">
                 <span className="bg-white/20 text-white text-[11px] px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" />
-                  Siap Verifikasi
+                  Siap Disahkan
                 </span>
                 <button
                   type="button"
                   onClick={() => setStatusFilter("PROCESSED")}
                   className="text-white text-xs font-semibold hover:underline flex items-center gap-0.5"
                 >
-                  Verifikasi Admin →
+                  Sahkan Laporan →
                 </button>
               </div>
             </div>
@@ -360,7 +360,7 @@ export default function DashboardIndex({
             <div className="bg-white rounded-[18px] p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between min-h-[210px] border border-[#E5E7EB]">
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 text-[10px] font-bold tracking-wider uppercase">
-                  STATUS TAHAP II • PENYUSUNAN
+                  PENYUSUNAN LAPORAN
                 </span>
                 <div className="bg-[#E2DFFF] text-[#4F46E5] w-8 h-8 rounded-full flex items-center justify-center">
                   <span className="material-symbols-outlined text-[18px]">
@@ -381,14 +381,14 @@ export default function DashboardIndex({
                   </span>
                 </div>
                 <p className="text-slate-500 text-xs mt-1">
-                  Penyusunan kegiatan, foto &amp; CSV oleh Tim
+                  Sedang disusun (kegiatan, foto &amp; raw data)
                 </p>
               </div>
               <div className="h-5 my-2" />
               <div className="flex justify-between items-center mt-2 pt-3 border-t border-slate-100">
                 <span className="bg-indigo-50 text-[#4F46E5] text-[11px] px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#4F46E5]" />
-                  Sedang Diinput
+                  Sedang Disusun
                 </span>
                 <button
                   type="button"
@@ -400,50 +400,50 @@ export default function DashboardIndex({
               </div>
             </div>
 
-            {/* Kartu 3: Clean White #FFFFFF - Perlu Revisi (REVISION) */}
+            {/* Kartu 3: Clean White #FFFFFF - Total Kegiatan Survei (TOTAL) */}
             <div className="bg-white rounded-[18px] p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between min-h-[210px] border border-[#E5E7EB]">
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 text-[10px] font-bold tracking-wider uppercase">
-                  STATUS TAHAP III • KOREKSI
+                  REKAPITULASI KEGIATAN
                 </span>
-                <div className="bg-amber-100 text-amber-600 w-8 h-8 rounded-full flex items-center justify-center">
+                <div className="bg-slate-100 text-slate-700 w-8 h-8 rounded-full flex items-center justify-center">
                   <span className="material-symbols-outlined text-[18px]">
-                    rule_folder
+                    folder_copy
                   </span>
                 </div>
               </div>
               <div className="mt-2">
                 <h3 className="font-bold text-slate-900 text-[15px]">
-                  Perlu Revisi (REVISION)
+                  Total Kegiatan Survei
                 </h3>
                 <div className="flex items-baseline mt-1">
                   <span className="text-[34px] font-extrabold text-slate-900 leading-none">
-                    {kpi.REVISION}
+                    {kpi.TOTAL}
                   </span>
                   <span className="text-slate-500 text-xs font-normal ml-2">
-                    laporan survei
+                    laporan tercatat
                   </span>
                 </div>
                 <p className="text-slate-500 text-xs mt-1">
-                  Menunggu perbaikan catatan Admin
+                  Seluruh laporan pasca-survei di db_survei
                 </p>
               </div>
               <div className="h-5 my-2" />
               <div className="flex justify-between items-center mt-2 pt-3 border-t border-slate-100">
-                <span className="bg-amber-100/80 text-amber-800 text-[11px] px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1">
-                  ⚠ Catatan Revisi
+                <span className="bg-slate-100 text-slate-700 text-[11px] px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1">
+                  Semua Status
                 </span>
                 <button
                   type="button"
-                  onClick={() => setStatusFilter("REVISION")}
-                  className="text-amber-600 text-xs font-semibold hover:underline flex items-center gap-0.5"
+                  onClick={() => setStatusFilter("ALL")}
+                  className="text-slate-700 text-xs font-semibold hover:underline flex items-center gap-0.5"
                 >
-                  Perbaiki →
+                  Tampilkan Semua →
                 </button>
               </div>
             </div>
 
-            {/* Kartu 4: Clean White #FFFFFF, Angka Hijau Zamrud #16A34A - Terverifikasi (VERIFIED) */}
+            {/* Kartu 4: Clean White #FFFFFF, Angka Hijau Zamrud #16A34A - Arsip Terpublikasi (VERIFIED) */}
             <div className="bg-white rounded-[18px] p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between min-h-[210px] border border-[#E5E7EB]">
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 text-[10px] font-bold tracking-wider uppercase">
@@ -457,7 +457,7 @@ export default function DashboardIndex({
               </div>
               <div className="mt-2">
                 <h3 className="font-bold text-slate-900 text-[15px]">
-                  Terverifikasi (VERIFIED)
+                  Arsip Terpublikasi (VERIFIED)
                 </h3>
                 <div className="flex items-baseline mt-1">
                   <span className="text-[34px] font-extrabold text-[#16A34A] leading-none">
@@ -468,7 +468,7 @@ export default function DashboardIndex({
                   </span>
                 </div>
                 <p className="text-slate-500 text-xs mt-1">
-                  Tersimpan di Portal Histori &amp; siap unduh
+                  Terkunci permanen &amp; siap unduh PDF
                 </p>
               </div>
               <div className="h-5 my-2" />
@@ -787,7 +787,7 @@ export default function DashboardIndex({
                     <span className="text-slate-500">Skema Basis Data:</span>
                     <span className="font-semibold text-slate-800 flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                      db_postsurvei (MySQL 8.0)
+                      db_survei (MySQL 8.0)
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-xs py-1">
@@ -814,7 +814,7 @@ export default function DashboardIndex({
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Semua data telemetri, log validasi instrumen, dan draf
-                  pelaporan di db_postsurvei
+                  pelaporan di db_survei
                 </p>
               </div>
 
@@ -843,16 +843,20 @@ export default function DashboardIndex({
                     <option value="ALL">
                       Status: Semua Laporan ({kpi.TOTAL})
                     </option>
-                    <option value="PROCESSED">
-                      Status: PROCESSED ({kpi.PROCESSED})
+                    <option value="DRAFT">
+                      Status: Draf Laporan / DRAFT ({kpi.DRAFT})
                     </option>
-                    <option value="DRAFT">Status: DRAFT ({kpi.DRAFT})</option>
-                    <option value="REVISION">
-                      Status: REVISION ({kpi.REVISION})
+                    <option value="PROCESSED">
+                      Status: Siap Disahkan / PROCESSED ({kpi.PROCESSED})
                     </option>
                     <option value="VERIFIED">
-                      Status: VERIFIED ({kpi.VERIFIED})
+                      Status: Arsip Terpublikasi / VERIFIED ({kpi.VERIFIED})
                     </option>
+                    {kpi.REVISION > 0 && (
+                      <option value="REVISION">
+                        Status: Draf Perbaikan / REVISION ({kpi.REVISION})
+                      </option>
+                    )}
                   </select>
                   <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[18px] pointer-events-none">
                     expand_more
@@ -1052,7 +1056,7 @@ export default function DashboardIndex({
                   {filteredSurveys.length}
                 </strong>{" "}
                 dari <strong className="text-slate-900">{kpi.TOTAL}</strong>{" "}
-                catatan survei di <code className="font-mono">db_postsurvei</code>
+                catatan survei di <code className="font-mono">db_survei</code>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-7 h-7 rounded-full bg-[#4F46E5] text-white text-xs font-bold flex items-center justify-center">

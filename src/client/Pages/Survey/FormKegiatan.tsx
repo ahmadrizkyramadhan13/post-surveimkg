@@ -190,40 +190,40 @@ function getStatusBannerMeta(status: SurveyStatus, isNew: boolean) {
         badgeClass: "bg-amber-100 text-amber-900",
         icon: "edit_document",
         description:
-          "Silakan lengkapi metadata kegiatan aktual, narasi lapangan, dan galeri foto dokumentasi. Status akan beralih ke PROCESSED setelah diajukan ke Verifikator Admin.",
+          "Silakan lengkapi metadata kegiatan aktual, narasi lapangan, dan galeri foto dokumentasi sebelum melanjutkan ke pengolahan data telemetri.",
       };
     case "PROCESSED":
       return {
-        title: "Status Laporan Saat Ini: Menunggu Verifikasi (PROCESSED)",
+        title: "Status Laporan Saat Ini: Siap Disahkan / Data Terolah (PROCESSED)",
         badge: "PROCESSED",
         accentBar: "bg-[#4F46E5]",
         iconBg: "bg-indigo-50 text-[#4F46E5]",
         badgeClass: "bg-[#E2DFFF] text-[#3323CC]",
         icon: "hourglass_top",
         description:
-          "Laporan telah diajukan ke Verifikator Admin BMKG. Anda masih dapat melakukan koreksi data atau melengkapi foto selama belum diverifikasi.",
+          "Data telemetri telah terolah. Anda masih dapat memperbarui informasi atau melengkapi foto sebelum mengesahkan laporan menjadi arsip permanen.",
       };
     case "REVISION":
       return {
-        title: "Status Laporan Saat Ini: Perlu Revisi (REVISION)",
+        title: "Status Laporan Saat Ini: Draf Perbaikan (REVISION)",
         badge: "REVISION",
         accentBar: "bg-rose-600",
         iconBg: "bg-rose-50 text-rose-600",
         badgeClass: "bg-rose-100 text-rose-800",
         icon: "assignment_late",
         description:
-          "Verifikator Admin mengembalikan laporan ini untuk diperbaiki. Menyimpan perubahan data kegiatan maupun foto akan mengembalikan status ke DRAFT.",
+          "Menyimpan perubahan data kegiatan maupun foto akan mengembalikan status laporan ke DRAFT.",
       };
     case "VERIFIED":
       return {
-        title: "Status Laporan Saat Ini: Terverifikasi & Terkunci (VERIFIED)",
+        title: "Status Laporan Saat Ini: Arsip Terpublikasi & Terkunci (VERIFIED)",
         badge: "VERIFIED • TERKUNCI",
         accentBar: "bg-emerald-600",
         iconBg: "bg-emerald-50 text-emerald-700",
         badgeClass: "bg-emerald-100 text-emerald-800",
         icon: "verified",
         description:
-          "Laporan telah disahkan oleh Admin dan diarsipkan permanen. Seluruh kolom metadata dan galeri foto dalam mode baca-saja (read-only).",
+          "Laporan telah disahkan dan diarsipkan permanen. Seluruh kolom metadata dan galeri foto dalam mode baca-saja (read-only).",
       };
   }
 }
@@ -1061,26 +1061,27 @@ export default function FormKegiatan({
             )}
           </div>
 
-          {/* Kotak Peringatan Revisi Admin (Tampil saat status === REVISION) */}
+          {/* Kotak Catatan Perbaikan untuk data lama berstatus REVISION */}
           {currentSurvey?.status === "REVISION" && (
-            <div className="bg-rose-50 border border-rose-200 text-rose-900 rounded-[18px] p-4 shadow-sm flex items-start gap-3">
-              <span className="material-symbols-outlined text-rose-600 text-[24px] shrink-0 mt-0.5">
-                warning
+            <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-[18px] p-4 shadow-sm flex items-start gap-3">
+              <span className="material-symbols-outlined text-amber-600 text-[24px] shrink-0 mt-0.5">
+                info
               </span>
               <div className="space-y-1 min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-rose-800 uppercase tracking-wider">
-                    Catatan Permintaan Revisi dari Admin Verifikator
+                  <span className="text-xs font-bold text-amber-800 uppercase tracking-wider">
+                    Catatan Perbaikan Laporan
                   </span>
-                  <span className="text-[11px] font-semibold text-rose-700">
+                  <span className="text-[11px] font-semibold text-amber-700">
                     Menyimpan perubahan data atau foto otomatis mengembalikan
                     status ke DRAFT
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed text-rose-950 font-medium bg-white/70 rounded-xl p-3 border border-rose-200/70">
-                  {currentSurvey.revisionNote ||
-                    "Admin meminta perbaikan data kegiatan atau kelengkapan foto dokumentasi."}
-                </p>
+                {currentSurvey.revisionNote && (
+                  <p className="text-xs leading-relaxed text-amber-950 font-medium bg-white/70 rounded-xl p-3 border border-amber-200/70">
+                    {currentSurvey.revisionNote}
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -1093,12 +1094,12 @@ export default function FormKegiatan({
               </span>
               <div className="space-y-0.5 min-w-0 flex-1">
                 <div className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-                  Arsip Terverifikasi &amp; Terkunci Permanen (Read-Only)
+                  Arsip Terpublikasi &amp; Terkunci Permanen (Read-Only)
                 </div>
                 <p className="text-xs text-emerald-900 leading-relaxed">
-                  Diverifikasi oleh{" "}
+                  Disahkan oleh{" "}
                   <strong>
-                    {currentSurvey.verifiedBy?.name || "Admin BMKG"}
+                    {currentSurvey.verifiedBy?.name || currentSurvey.createdBy.name}
                   </strong>{" "}
                   pada <strong>{currentSurvey.verifiedAtWib}</strong>.
                   {currentSurvey.verificationNote

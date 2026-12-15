@@ -58,18 +58,60 @@ describe("Fase 2 — Autentikasi (Role dari DB), Proteksi Route, Dashboard, Hist
     expect(histRes.body.props.archiveStats.verifiedCount).toBeGreaterThanOrEqual(1);
   });
 
-  it("mendukung quick-switch demo ke akun ADMIN dan mengunduh CSV (dengan SHA-256) serta PDF", async () => {
-    const agent = request.agent(app);
-
-    const switchRes = await agent
+  it("menolak bypass ssoMock tanpa sandi dan memastikan endpoint quick-switch demo sudah dihapus (404)", async () => {
+    const quickSwitchRes = await request(app)
       .post("/api/auth/quick-switch")
       .send({ nip: "199905222026031001" });
-    expect(switchRes.status).toBe(200);
-    expect(switchRes.body.user.role).toBe("ADMIN");
-    expect(switchRes.body.user.name).toBeTruthy();
+    expect(quickSwitchRes.status).toBe(404);
+
+    const ssoNoPasswordRes = await request(app)
+      .post("/api/auth/login")
+      .send({ identifier: "ahmad.rizky@bmkg.go.id", password: "", ssoMock: true });
+    expect(ssoNoPasswordRes.status).toBe(400);
+
+    const ssoWrongPasswordRes = await request(app)
+      .post("/api/auth/login")
+      .send({
+        identifier: "ahmad.rizky@bmkg.go.id",
+        password: "bukan_password_asli",
+        ssoMock: true,
+      });
+    expect(ssoWrongPasswordRes.status).toBe(401);
+  });
+
+  it("mendukung login bcrypt untuk semua akun db_survei (budi, kevin, ahmad), logout bersih, serta unduh CSV (SHA-256) dan PDF", async () => {
+    // 1. Login akun Budi Santoso (USER dari PRA-SURVEIMKG) & uji logout bersih
+    const budiAgent = request.agent(app);
+    const budiLogin = await budiAgent.post("/api/auth/login").send({
+      identifier: "budi.santoso@bmkg.go.id",
+      password: "User@Bmkg2026",
+    });
+    expect(budiLogin.status).toBe(200);
+    expect(budiLogin.body.user.role).toBe("USER");
+    expect(budiLogin.body.user.email).toBe("budi.santoso@bmkg.go.id");
+
+    const budiLogout = await budiAgent
+      .post("/api/auth/logout")
+      .set("Accept", "application/json");
+    expect(budiLogout.status).toBe(200);
+
+    const afterLogoutApi = await budiAgent
+      .get("/api/surveys")
+      .set("Accept", "application/json");
+    expect(afterLogoutApi.status).toBe(401);
+
+    // 2. Login akun ADMIN (Ahmad Rizky Ramadhan) via bcrypt & unduh CSV/PDF
+    const adminAgent = request.agent(app);
+    const adminLogin = await adminAgent.post("/api/auth/login").send({
+      identifier: "ahmad.rizky@bmkg.go.id",
+      password: "Admin@Bmkg2026",
+    });
+    expect(adminLogin.status).toBe(200);
+    expect(adminLogin.body.user.role).toBe("ADMIN");
+    expect(adminLogin.body.user.name).toBeTruthy();
 
     // Unduh Raw CSV untuk SRV-2026-001
-    const rawRes = await agent.get("/api/surveys/SRV-2026-001/download-raw");
+    const rawRes = await adminAgent.get("/api/surveys/SRV-2026-001/download-raw");
     expect(rawRes.status).toBe(200);
     expect(rawRes.headers["content-type"]).toContain("text/csv");
     expect(rawRes.headers["x-checksum-sha256"]).toBe(
@@ -78,7 +120,7 @@ describe("Fase 2 — Autentikasi (Role dari DB), Proteksi Route, Dashboard, Hist
     expect(rawRes.text).toContain("timestamp,standard_value,sensor_value");
 
     // Unduh Laporan PDF untuk SRV-2026-001
-    const pdfRes = await agent.get("/api/surveys/SRV-2026-001/download-pdf");
+    const pdfRes = await adminAgent.get("/api/surveys/SRV-2026-001/download-pdf");
     expect(pdfRes.status).toBe(200);
     expect(pdfRes.headers["content-type"]).toContain("application/pdf");
   });

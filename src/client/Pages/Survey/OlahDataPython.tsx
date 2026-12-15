@@ -349,7 +349,7 @@ export default function OlahDataPython({
 
     if (datasets.length === 0) {
       setErrorMessage(
-        "Minimal 1 dataset CSV wajib diunggah dan diolah sebelum melanjutkan ke Pratinjau Laporan PDF & Verifikasi Admin."
+        "Minimal 1 dataset CSV/TXT wajib diunggah dan diolah sebelum melanjutkan ke Pratinjau Laporan PDF & Pengesahan."
       );
       setShowUploadPanel(true);
       return;
@@ -523,7 +523,7 @@ export default function OlahDataPython({
             </span>
             <div>
               <div className="font-bold text-rose-900">
-                Catatan Revisi dari Verifikator Admin:
+                Catatan Perbaikan Laporan:
               </div>
               <p className="mt-0.5 text-rose-800">
                 {currentSurvey.revisionNote}

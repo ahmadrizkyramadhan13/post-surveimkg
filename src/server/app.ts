@@ -8,7 +8,6 @@ import { requireAdmin, requireAuth } from "./middlewares/auth";
 import {
   login,
   logout,
-  quickSwitch,
   showLoginPage,
 } from "./controllers/authController";
 import {
@@ -38,8 +37,6 @@ import {
 } from "./controllers/datasetController";
 import {
   generateSurveyPdfEndpoint,
-  requestSurveyRevision,
-  submitForVerification,
   verifySurvey,
 } from "./controllers/verificationController";
 import {
@@ -115,11 +112,10 @@ export function createApp() {
     }
   });
 
-  // Rute Autentikasi (Layar 1)
+  // Rute Autentikasi (Layar 1 — 100% bcrypt ke tabel User bersama db_survei)
   app.get("/login", showLoginPage);
   app.post("/api/auth/login", login);
   app.post("/api/auth/logout", logout);
-  app.post("/api/auth/quick-switch", quickSwitch);
 
   // Rute Halaman Utama
   app.get("/", (req, res) => {
@@ -182,11 +178,9 @@ export function createApp() {
   app.get("/api/surveys/:id/download-raw-all", requireAuth, downloadSurveyRawCsv);
   app.get("/api/surveys/:id/download-pdf", requireAuth, downloadSurveyPdf);
 
-  // API Generator PDF A4, Pengajuan Verifikasi, & Pengesahan 1 Pintu (Self-Publish Fase 7)
+  // API Generator PDF A4 & Pengesahan 1 Pintu (Alur 1 Aktor Self-Publish)
   app.post("/api/surveys/:id/generate-pdf", requireAuth, generateSurveyPdfEndpoint);
-  app.post("/api/surveys/:id/submit-verification", requireAuth, submitForVerification);
   app.post("/api/surveys/:id/verify", requireAuth, verifySurvey);
-  app.post("/api/surveys/:id/request-revision", requireAuth, requireAdmin, requestSurveyRevision);
 
   // API Master Data (StationMaster & ParameterMaster) & Audit Log (Fase 5)
   app.get("/api/master/stations", requireAuth, listStations);

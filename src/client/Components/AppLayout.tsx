@@ -12,8 +12,6 @@ interface AppLayoutProps {
   activeSurveyId?: number | string;
 }
 
-const ENABLE_DEMO_LOGIN = import.meta.env.VITE_ENABLE_DEMO_LOGIN === "true";
-
 export default function AppLayout({
   children,
   activeTab,
@@ -28,7 +26,6 @@ export default function AppLayout({
   const preSurveyUrl = props.preSurveyUrl || "http://localhost:3001";
 
   const [pythonOnline, setPythonOnline] = useState<boolean>(true);
-  const [switchingRole, setSwitchingRole] = useState<boolean>(false);
 
   useEffect(() => {
     let mounted = true;
@@ -52,23 +49,6 @@ export default function AppLayout({
 
   const navigateTo = (url: string) => {
     router.visit(url);
-  };
-
-  const handleQuickSwitch = async (nip: string) => {
-    if (switchingRole) return;
-    setSwitchingRole(true);
-    try {
-      const res = await fetch("/api/auth/quick-switch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ nip }),
-      });
-      if (res.ok) {
-        router.reload();
-      }
-    } finally {
-      setSwitchingRole(false);
-    }
   };
 
   const handleLogout = async () => {
@@ -152,7 +132,7 @@ export default function AppLayout({
             </button>
           </nav>
 
-          {/* Sisi Kanan: Link Pra-Survei, Status Python, Quick Switch Demo, Profil User, & Logout */}
+          {/* Sisi Kanan: Link Pra-Survei, Status Python, Profil User, & Logout */}
           <div className="flex items-center gap-2.5 shrink-0">
             <a
               href={preSurveyUrl}
@@ -180,39 +160,6 @@ export default function AppLayout({
               />
               <span>{pythonOnline ? "Python Online" : "Python Offline"}</span>
             </div>
-
-            {/* Quick Switch Role/User untuk Demo Dev (hanya dirender bila VITE_ENABLE_DEMO_LOGIN=true) */}
-            {ENABLE_DEMO_LOGIN && (
-              <div
-                className="hidden xl:flex items-center bg-[#F2F4F6] p-0.5 rounded-full border border-slate-200/80 text-[11px]"
-                title="Quick Switch Akun Demo (Diambil dari db_survei)"
-              >
-                <button
-                  type="button"
-                  disabled={switchingRole}
-                  onClick={() => handleQuickSwitch("199408142019021002")}
-                  className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
-                    user?.role === "USER"
-                      ? "bg-white text-[#4F46E5] shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  USER: Kevin
-                </button>
-                <button
-                  type="button"
-                  disabled={switchingRole}
-                  onClick={() => handleQuickSwitch("199905222026031001")}
-                  className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
-                    user?.role === "ADMIN"
-                      ? "bg-white text-[#4F46E5] shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  ADMIN: Ahmad
-                </button>
-              </div>
-            )}
 
             {/* Info Pengguna Aktif & Badge Role dari DB */}
             {user && (

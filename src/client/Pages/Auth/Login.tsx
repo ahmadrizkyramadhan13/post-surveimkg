@@ -5,38 +5,15 @@ interface LoginProps {
   database?: string;
 }
 
-const ENABLE_DEMO_LOGIN = import.meta.env.VITE_ENABLE_DEMO_LOGIN === "true";
-
 export default function Login({ database = "db_survei" }: LoginProps) {
-  const [selectedDemo, setSelectedDemo] = useState<"user" | "admin">("user");
-  const [identifier, setIdentifier] = useState<string>(
-    ENABLE_DEMO_LOGIN ? "johanes.kevin@bmkg.go.id" : ""
-  );
-  const [password, setPassword] = useState<string>(
-    ENABLE_DEMO_LOGIN ? "User@Bmkg2026" : ""
-  );
+  const [identifier, setIdentifier] = useState<string>("");
+  const [password, setPassword] = useState<string>("");
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [rememberMe, setRememberMe] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  /**
-   * 1-Klik Autofill untuk kemudahan Demo (hanya aktif saat VITE_ENABLE_DEMO_LOGIN === "true"):
-   * HANYA mengisi input Email/NIP & Kata Sandi. Tidak mengirim role ke backend.
-   */
-  const applyDemoAccount = (target: "user" | "admin") => {
-    setSelectedDemo(target);
-    setErrorMsg(null);
-    if (target === "user") {
-      setIdentifier("johanes.kevin@bmkg.go.id");
-      setPassword("User@Bmkg2026");
-    } else {
-      setIdentifier("ahmad.rizky@bmkg.go.id");
-      setPassword("Admin@Bmkg2026");
-    }
-  };
-
-  const submitLogin = async (e: React.FormEvent, ssoMock = false) => {
+  const submitLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setErrorMsg(null);
@@ -52,7 +29,6 @@ export default function Login({ database = "db_survei" }: LoginProps) {
         body: JSON.stringify({
           identifier,
           password,
-          ssoMock,
         }),
       });
 
@@ -153,8 +129,8 @@ export default function Login({ database = "db_survei" }: LoginProps) {
                     3. Laporan PDF &amp; Portal Arsip Histori
                   </h2>
                   <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                    Pencetakan laporan A4 ber-peta OpenStreetMap serta publikasi arsip terverifikasi
-                    Admin.
+                    Pencetakan laporan A4 ber-peta OpenStreetMap serta publikasi arsip laporan
+                    terverifikasi.
                   </p>
                 </div>
               </div>
@@ -186,80 +162,6 @@ export default function Login({ database = "db_survei" }: LoginProps) {
               </p>
             </div>
 
-            {/* QUICK DEMO SWITCHER (1-KLIK AUTOFILL) — hanya dirender bila VITE_ENABLE_DEMO_LOGIN=true */}
-            {ENABLE_DEMO_LOGIN && (
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 mb-5">
-                <div className="flex items-center justify-between mb-2.5">
-                  <span className="text-[11px] font-bold text-slate-600 tracking-wider uppercase flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-sm text-[#4F46E5]">bolt</span>
-                    QUICK DEMO SWITCHER (1-KLIK AUTOFILL)
-                  </span>
-                  <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full font-mono">
-                    {database}
-                  </span>
-                </div>
-
-                {/* Grid 2 Kartu Demo */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  {/* Kartu User: Johanes Kevin */}
-                  <button
-                    type="button"
-                    onClick={() => applyDemoAccount("user")}
-                    className={`text-left p-3 rounded-xl transition-all flex flex-col justify-between relative cursor-pointer focus:outline-none ${
-                      selectedDemo === "user"
-                        ? "border-2 border-[#4F46E5] bg-indigo-50/50"
-                        : "border border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50/80"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full mb-1">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
-                        USER (Tim Survei)
-                      </span>
-                      {selectedDemo === "user" && (
-                        <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">
-                          check_circle
-                        </span>
-                      )}
-                    </div>
-                    <div className="font-bold text-xs text-slate-900 truncate">
-                      Johanes Kevin, S.Tr.Inst
-                    </div>
-                    <div className="text-[11px] font-mono text-slate-500 mt-0.5">
-                      199408142019021002
-                    </div>
-                  </button>
-
-                  {/* Kartu Admin: Ahmad Rizky Ramadhan */}
-                  <button
-                    type="button"
-                    onClick={() => applyDemoAccount("admin")}
-                    className={`text-left p-3 rounded-xl transition-all flex flex-col justify-between relative cursor-pointer focus:outline-none ${
-                      selectedDemo === "admin"
-                        ? "border-2 border-[#4F46E5] bg-indigo-50/50"
-                        : "border border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50/80"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full mb-1">
-                      <span className="text-[10px] font-bold text-[#4F46E5] uppercase tracking-wide">
-                        ADMIN (Verifikator)
-                      </span>
-                      {selectedDemo === "admin" && (
-                        <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">
-                          check_circle
-                        </span>
-                      )}
-                    </div>
-                    <div className="font-bold text-xs text-slate-900 truncate">
-                      Ahmad Rizky Ramadhan
-                    </div>
-                    <div className="text-[11px] font-mono text-indigo-900/80 mt-0.5">
-                      199905222026031001
-                    </div>
-                  </button>
-                </div>
-              </div>
-            )}
-
             {errorMsg && (
               <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
                 <span className="material-symbols-outlined text-[18px] text-rose-600">error</span>
@@ -268,7 +170,7 @@ export default function Login({ database = "db_survei" }: LoginProps) {
             )}
 
             {/* Form Autentikasi (Tanpa Role Selector) */}
-            <form className="space-y-4" onSubmit={(e) => submitLogin(e, false)}>
+            <form className="space-y-4" onSubmit={submitLogin}>
               {/* Input NIP / Email Kedinasan */}
               <div>
                 <label
@@ -314,11 +216,6 @@ export default function Login({ database = "db_survei" }: LoginProps) {
                     </span>
                     Kata Sandi
                   </label>
-                  {ENABLE_DEMO_LOGIN && (
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                      Demo Aktif
-                    </span>
-                  )}
                 </div>
                 <div className="relative">
                   <input
@@ -344,7 +241,7 @@ export default function Login({ database = "db_survei" }: LoginProps) {
                 </div>
               </div>
 
-              {/* Baris Opsi: Checkbox & Lupa Sandi */}
+              {/* Baris Opsi: Checkbox Ingat Sesi */}
               <div className="flex items-center justify-between pt-0.5">
                 <label className="flex items-center gap-2 cursor-pointer select-none">
                   <input
@@ -355,13 +252,6 @@ export default function Login({ database = "db_survei" }: LoginProps) {
                   />
                   <span className="text-xs text-slate-600">Ingat sesi saya di perangkat ini</span>
                 </label>
-                {ENABLE_DEMO_LOGIN && (
-                  <span className="text-xs font-semibold text-[#4F46E5]">
-                    {selectedDemo === "admin"
-                      ? "Sandi Demo: Admin@Bmkg2026"
-                      : "Sandi Demo: User@Bmkg2026"}
-                  </span>
-                )}
               </div>
 
               {/* Tombol Aksi Utama */}
@@ -381,19 +271,6 @@ export default function Login({ database = "db_survei" }: LoginProps) {
                     <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
                   </>
                 )}
-              </button>
-
-              {/* Tombol SSO Opsional Sekunder */}
-              <button
-                type="button"
-                disabled={loading}
-                onClick={(e) => submitLogin(e, true)}
-                className="w-full h-11 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.99] focus:outline-none"
-              >
-                <span className="material-symbols-outlined text-[18px] text-indigo-600">
-                  security
-                </span>
-                <span>Masuk dengan SSO BMKG (Intranet Terpadu)</span>
               </button>
             </form>
           </div>
