@@ -7,179 +7,414 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// Hanya 2 peran sesuai keputusan konsultasi Pak Najib
 enum Role {
-  USER
-  ADMIN
+  USER // Penguji alat & Tim Survei
+  ADMIN // Verifikator surat, persetujuan, & pengelola katalog
 }
 
-// Siklus status laporan pasca-survei (v5.1)
 enum SurveyStatus {
+  DRAFT // Baru dibuat, alat/surat belum lengkap
+  POSTPONED // Ditunda karena ada >= 1 alat berstatus TERKENDALA
+  WAITING_ADMIN_VERIFY // 100% alat LOLOS/SIAP & 2 surat terunggah, diajukan ke Admin
+  REVISION_REQUIRED // Dikembalikan oleh Admin karena surat/data perlu diperbaiki
+  NEEDS_REVISION // Alias selaras dengan layar prototipe @docs/stitch/ (Layar 2, 7, 8)
+  ON_SURVEY // Disetujui Admin, stok dipotong, tim sedang di lapangan
+  RETURN_CHECKED // Barang tiba di kantor (returnedAt), ceklis kembali diisi USER
+  COMPLETED // Pengembalian dikonfirmasi Admin, stok & status alat diperbarui
+}
+
+enum DocumentType {
+  APPROVAL_LETTER // Surat Persetujuan Unit / Approval Kapus (WAJIB)
+  BMN_EXIT_PERMIT // Surat Izin Keluar Barang BMN (WAJIB)
+  REQUEST_LETTER // Surat Permintaan Survei / Peminjaman Alat Eksternal (OPSIONAL)
+  PKS_DOCUMENT // Perjanjian Kerja Sama / PKS (OPSIONAL)
+}
+
+enum PreTestStatus {
+  BELUM_DIUJI // Default awal: wajib diubah sebelum pengajuan
+  LOLOS // Alat Utama siap berangkat
+  TERKENDALA // Alat Utama bermasalah -> memicu status POSTPONED
+}
+
+enum SupportPreCheckStatus {
+  BELUM_DIUJI // Default awal: wajib diubah sebelum pengajuan
+  SIAP // Alat Pendukung siap sesuai jumlah
+  TERKENDALA // Alat Pendukung kurang/bermasalah -> memicu status POSTPONED
+}
+
+enum UnitCondition {
+  BAIK
+  RUSAK
+  HILANG
+}
+
+enum ReturnCondition {
+  BAIK
+  RUSAK
+  HILANG
+}
+
+enum UnitAvailability {
+  TERSEDIA
+  DIPINJAM
+  DALAM_PERBAIKAN
+  HILANG
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  nip          String   @unique
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  createdSurveys        Survey[]         @relation("SurveyCreator")
+  verifiedDepartureList Survey[]         @relation("DepartureAdminVerifier")
+  verifiedReturnList    Survey[]         @relation("ReturnAdminVerifier")
+  verifiedDocuments     SurveyDocument[]
+  testedMainItems       SurveyMainItem[]
+  auditLogs             AuditLog[]
+
+  postSurveysCreated   PostSurvey[]      @relation("PostSurveyCreatedBy")
+  postSurveysVerified  PostSurvey[]      @relation("PostSurveyVerifiedBy")
+  postPhotosUploaded   PostSurveyPhoto[] @relation("PostPhotoUploadedBy")
+  postDatasetsUploaded RawDataset[]      @relation("PostDatasetUploadedBy")
+  postAuditLogs        PostAuditLog[]    @relation("PostAuditActor")
+}
+
+model Station {
+  id           Int      @id @default(autoincrement())
+  stationCode  String   @unique
+  wmoId        String?  @unique
+  locationName String
+  latitude     Float
+  longitude    Float
+  createdAt    DateTime @default(now())
+
+  surveys Survey[]
+}
+
+model MainEquipmentUnit {
+  id            Int              @id @default(autoincrement())
+  equipmentCode String           @unique // Wajib: 1 alat = 1 kode unik
+  bmnNumber     String? // Opsional (tidak wajib)
+  name          String
+  category      String
+  division      String           @default("METEOROLOGI") // METEOROLOGI | KLIMATOLOGI | GEOFISIKA
+  matra         String           @default("DARAT") // DARAT | LAUT | UDARA
+  photoUrl      String
+  condition     UnitCondition    @default(BAIK)
+  availability  UnitAvailability @default(TERSEDIA)
+  lastNotes     String?          @db.Text
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  surveyUsages SurveyMainItem[]
+}
+
+model SupportEquipmentCatalog {
+  id           Int      @id @default(autoincrement())
+  name         String   @unique
+  photoUrl     String
+  unit         String   @default("Set")
+  totalStock   Int
+  availableQty Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  surveyUsages SurveySupportItem[]
+}
+
+model Survey {
+  id         Int          @id @default(autoincrement())
+  surveyCode String       @unique
+  title      String
+  division   String       @default("METEOROLOGI")
+  matras     String       @default("[\"DARAT\"]")
+  status     SurveyStatus @default(DRAFT)
+
+  stationId      Int?
+  station        Station? @relation(fields: [stationId], references: [id])
+  stationCode    String?
+  province       String?
+  city           String?
+  district       String?
+  locationDetail String?  @db.Text
+  locationName   String
+  latitude       Float
+  longitude      Float
+
+  plannedDeparture DateTime
+  plannedReturn    DateTime
+
+  actualDeparture DateTime?
+  returnedAt      DateTime?
+  scheduleNotes   String?   @db.Text
+
+  leaderName  String
+  leaderNip   String?
+  createdById Int
+  createdBy   User   @relation("SurveyCreator", fields: [createdById], references: [id])
+
+  revisionNotes String? @db.Text
+
+  verifiedByAdminId Int?
+  verifiedByAdmin   User?     @relation("DepartureAdminVerifier", fields: [verifiedByAdminId], references: [id])
+  verifiedAt        DateTime?
+
+  returnVerifiedById Int?
+  returnVerifiedBy   User?     @relation("ReturnAdminVerifier", fields: [returnVerifiedById], references: [id])
+  returnCompletedAt  DateTime?
+
+  teamMembers  SurveyTeamMember[]
+  documents    SurveyDocument[]
+  mainItems    SurveyMainItem[]
+  supportItems SurveySupportItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([plannedDeparture, plannedReturn])
+}
+
+model SurveyTeamMember {
+  id          Int     @id @default(autoincrement())
+  surveyId    Int
+  memberName  String
+  memberNip   String?
+  institution String? @default("BMKG")
+  roleInTeam  String  @default("Anggota Tim")
+
+  survey Survey @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@index([surveyId])
+}
+
+model SurveyDocument {
+  id             Int          @id @default(autoincrement())
+  surveyId       Int
+  docType        DocumentType
+  documentNumber String?
+  fileUrl        String?
+  fileSizeByte   Int?
+  mimeType       String?
+  isUploaded     Boolean      @default(false)
+  isVerified     Boolean      @default(false)
+  verifiedById   Int?
+  verifiedAt     DateTime?
+  adminNotes     String?      @db.Text
+  uploadedAt     DateTime     @default(now())
+
+  survey     Survey @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  verifiedBy User?  @relation(fields: [verifiedById], references: [id])
+
+  @@unique([surveyId, docType])
+}
+
+model SurveyMainItem {
+  id         Int @id @default(autoincrement())
+  surveyId   Int
+  mainUnitId Int
+
+  preTestStatus PreTestStatus @default(BELUM_DIUJI)
+  preTestNotes  String?       @db.Text
+  testedById    Int?
+  testedAt      DateTime?
+  testVoltage   String?       @db.VarChar(100) // Voltase / Kondisi saat uji fungsi
+
+  isReturned      Boolean          @default(false)
+  returnCondition ReturnCondition?
+  returnNotes     String?          @db.Text
+  returnedAt      DateTime?
+
+  survey   Survey            @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  mainUnit MainEquipmentUnit @relation(fields: [mainUnitId], references: [id])
+  testedBy User?             @relation(fields: [testedById], references: [id])
+
+  @@unique([surveyId, mainUnitId])
+}
+
+model SurveySupportItem {
+  id               Int @id @default(autoincrement())
+  surveyId         Int
+  supportCatalogId Int
+
+  qtyBrought     Int
+  preCheckStatus SupportPreCheckStatus @default(BELUM_DIUJI)
+  preCheckNotes  String?               @db.Text
+
+  qtyReturnedGood  Int?
+  qtyDamagedOrLost Int?      @default(0)
+  returnNotes      String?   @db.Text
+  returnedAt       DateTime?
+
+  survey         Survey                  @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  supportCatalog SupportEquipmentCatalog @relation(fields: [supportCatalogId], references: [id])
+
+  @@unique([surveyId, supportCatalogId])
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  actorId    Int
+  action     String
+  entity     String
+  entityId   String
+  beforeJson Json?
+  afterJson  Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor User @relation(fields: [actorId], references: [id])
+
+  @@index([entity, entityId])
+}
+
+// ============================================================================
+// DOMAIN PASCA-SURVEI (POST-SURVEIMKG) — DATABASE TUNGGAL `db_survei`
+// Catatan: Model `User` dan enum `Role` menggunakan tabel bersama milik sistem.
+// ============================================================================
+
+enum PostSurveyStatus {
   DRAFT
   PROCESSED
   REVISION
   VERIFIED
 }
 
-model User {
-  id              Int        @id @default(autoincrement())
-  name            String
-  nip             String     @unique
-  email           String     @unique
-  passwordHash    String
-  role            Role       @default(USER)
-  unitKerja       String     @default("Tim Kalibrasi & Instrumentasi BMKG")
-  isActive        Boolean    @default(true)
-  createdSurveys  Survey[]   @relation("SurveyCreator")
-  verifiedSurveys Survey[]   @relation("SurveyVerifier")
-  auditLogs       AuditLog[]
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
-}
-
-model StationMaster {
-  id          Int      @id @default(autoincrement())
-  stationCode String   @unique // Contoh: WMO-96745
-  stationName String
-  latitude    Float
-  longitude   Float
-  address     String?  @db.Text
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-}
-
-model ParameterMaster {
-  id            Int          @id @default(autoincrement())
-  parameterCode String       @unique // SUHU_UDARA, KELEMBABAN, TEKANAN, KECEPATAN_ANGIN, RADIASI_SURYA
-  parameterName String
-  unit          String       // °C, %, hPa, m/s, W/m²
-  description   String?      @db.Text
-  isActive      Boolean      @default(true)
-  datasets      RawDataset[]
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-}
-
-model Survey {
-  id                Int           @id @default(autoincrement())
-  surveyCode        String        @unique // Atribut jembatan bersama Pra-Survei (contoh: SRV-2026-001)
-  title             String
-  province          String?       // Provinsi lokasi pelaksanaan survei
-  city              String?       // Kota / Kabupaten lokasi pelaksanaan survei
-  district          String?       // Kecamatan lokasi pelaksanaan survei
-  locationDetail    String?       @db.Text // Keterangan / rincian lokasi lapangan
-  locationName      String        // Gabungan rapi lokasi pelaksanaan survei
-  stationCode       String?       // Opsional: Kode WMO / Stasiun referensi (kompatibilitas lama)
-  latitude          Float         // WGS-84 Latitude
-  longitude         Float         // WGS-84 Longitude
-  plannedDeparture  DateTime?     // Opsional: Referensi tanggal rencana berangkat dari Pra-Survei (UTC)
-  plannedReturn     DateTime?     // Opsional: Referensi tanggal rencana kembali dari Pra-Survei (UTC)
-  actualDeparture   DateTime      // Wajib: Waktu berangkat aktual (disimpan UTC, tampil WIB)
-  actualReturn      DateTime      // Wajib: Waktu kembali aktual (disimpan UTC, tampil WIB)
-  durationDays      Int           // Dihitung otomatis di server: (DATE(actualReturn) - DATE(actualDeparture)) + 1
-  teamSummary       String        @db.Text // Ringkasan ketua & anggota tim pelaksana (internal NIP / eksternal Instansi)
-  fieldNotes        String?       @db.Text // Catatan kegiatan & narasi histori survei
-  status            SurveyStatus  @default(DRAFT)
-  pdfReportUrl      String?       // Path file PDF laporan hasil generate
-  pdfGeneratedAt    DateTime?
-  revisionNote      String?       @db.Text // Catatan koreksi jika status = REVISION
-  verificationNote  String?       @db.Text // Catatan pengesahan saat status = VERIFIED
-  createdById       Int
-  verifiedById      Int?          // ID pelaksana/pejabat pengesah laporan (mendukung self-publish 1 aktor)
-  verifiedAt        DateTime?
-  createdBy         User          @relation("SurveyCreator", fields: [createdById], references: [id])
-  verifiedBy        User?         @relation("SurveyVerifier", fields: [verifiedById], references: [id])
-  photos            SurveyPhoto[]
-  datasets          RawDataset[]
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
-
-  @@index([status])
-  @@index([stationCode])
-  @@index([province])
-  @@index([actualDeparture, actualReturn])
-}
-
-model PreSurveyTicket {
-  id               Int       @id @default(autoincrement())
-  ticketCode       String    @unique // Kode tiket Pra-Survei (mis. TIK-2026-004 / SRV-2026-001)
+model PostSurvey {
+  id               Int              @id @default(autoincrement())
+  surveyCode       String           @unique
   title            String
+  stationCode      String?
+  locationName     String
   province         String?
   city             String?
   district         String?
-  locationDetail   String?   @db.Text
-  locationName     String
+  locationDetail   String?          @db.Text
   latitude         Float
   longitude        Float
   plannedDeparture DateTime?
   plannedReturn    DateTime?
-  personnelJson    Json?     // Array { name, nip, institution, roleInTeam } tanpa batas maksimal 10 orang
-  source           String    @default("sync")
-  syncedAt         DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  actualDeparture  DateTime
+  actualReturn     DateTime
+  durationDays     Int
+  teamSummary      String           @db.Text
+  fieldNotes       String           @db.Text
+  status           PostSurveyStatus @default(DRAFT)
+  revisionNote     String?          @db.Text
+  pdfReportUrl     String?
+  pdfGeneratedAt   DateTime?
+  createdById      Int
+  verifiedById     Int?
+  verifiedAt       DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
 
-  @@index([ticketCode])
+  createdBy  User              @relation("PostSurveyCreatedBy", fields: [createdById], references: [id])
+  verifiedBy User?             @relation("PostSurveyVerifiedBy", fields: [verifiedById], references: [id])
+  photos     PostSurveyPhoto[]
+  datasets   RawDataset[]
+  auditLogs  PostAuditLog[]
+
+  @@index([status])
+  @@index([province])
+  @@index([createdById])
+  @@map("post_surveys")
 }
 
-model SurveyPhoto {
-  id           Int      @id @default(autoincrement())
+model PostSurveyPhoto {
+  id           Int       @id @default(autoincrement())
   surveyId     Int
-  photoUrl     String
-  caption      String   @db.VarChar(300) // Wajib diisi untuk keterangan foto di PDF & Portal Histori
-  fileSizeByte Int
+  fileName     String
+  filePath     String
   mimeType     String
-  sortOrder    Int      @default(0)
-  uploadedAt   DateTime @default(now())
-  survey       Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  fileSize     Int
+  caption      String    @db.VarChar(300)
+  takenAt      DateTime?
+  uploadedById Int
+  createdAt    DateTime  @default(now())
 
-  @@index([surveyId])
+  survey     PostSurvey @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  uploadedBy User       @relation("PostPhotoUploadedBy", fields: [uploadedById], references: [id])
+
+  @@map("post_survey_photos")
+}
+
+model ParameterMaster {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique
+  name        String
+  unit        String
+  description String?  @db.Text
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  datasets RawDataset[]
+
+  @@map("post_parameter_masters")
 }
 
 model RawDataset {
-  id               Int             @id @default(autoincrement())
+  id               Int      @id @default(autoincrement())
   surveyId         Int
   parameterId      Int
-  equipmentCode    String?         // Opsional: Kode alat uji (mis. CAL-TH-01)
-  instrumentName   String?         // Opsional: Nama & SN instrumen (mis. Vaisala HMP155 • SN: 2021-99812)
+  equipmentCode    String?
+  instrumentName   String?
+  standardName     String?
   originalFileName String
-  rawFileUrl       String          // Path file CSV mentah untuk fitur "Unduh Raw Data"
-  fileSizeByte     Int
-  sha256Checksum   String          @db.VarChar(64) // Hash integritas file CSV mentah
-  rowCount         Int             // Jumlah baris valid yang dianalisis Python
-  droppedRowCount  Int             @default(0) // Jumlah baris kosong/NaN yang dibersihkan otomatis
-  isConstantSeries Boolean         @default(false) // True jika varians data = 0 (SD = 0)
-  pearsonR         Float?          // Null jika isConstantSeries == true
-  maeValue         Float
-  rmseValue        Float
-  baMeanBias       Float           // Bland-Altman Mean Difference (sensor - standard)
-  baSdDiff         Float           // Standar deviasi selisih
-  baUpperLoa       Float           // Mean Bias + 1.96 * SD
-  baLowerLoa       Float           // Mean Bias - 1.96 * SD
-  timeSeriesJson   Json            // Data deret waktu untuk grafik perbandingan
-  blandAltmanJson  Json            // Titik koordinat (mean, diff) untuk Bland-Altman plot
-  topSamplesJson   Json            // 5 baris pertama CSV (timestamp, standard_value, sensor_value, diff)
-  processedAt      DateTime        @default(now())
-  createdAt        DateTime        @default(now())
-  survey           Survey          @relation(fields: [surveyId], references: [id], onDelete: Cascade)
-  parameter        ParameterMaster @relation(fields: [parameterId], references: [id])
+  storedFilePath   String
+  fileSize         Int
+  sha256Hash       String
+  rowCount         Int
+  metricsJson      Json
+  chartSeriesJson  Json
+  sampleRowsJson   Json
+  uploadedById     Int
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
-  @@index([surveyId])
-  @@index([parameterId])
+  survey     PostSurvey      @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  parameter  ParameterMaster @relation(fields: [parameterId], references: [id])
+  uploadedBy User            @relation("PostDatasetUploadedBy", fields: [uploadedById], references: [id])
+
+  @@map("post_raw_datasets")
 }
 
-model AuditLog {
-  id        Int      @id @default(autoincrement())
-  actorId   Int
-  action    String   // CREATE_SURVEY, UPLOAD_RAW_CSV, GENERATE_PDF, SUBMIT_VERIFICATION, VERIFY_SURVEY, REQUEST_REVISION
-  entity    String   // Survey, RawDataset, SurveyPhoto, StationMaster, ParameterMaster
-  entityId  String
-  before    Json?
-  after     Json?
-  ipAddress String?
-  at        DateTime @default(now()) // Disimpan UTC, ditampilkan WIB
-  actor     User     @relation(fields: [actorId], references: [id])
+model StationMaster {
+  id          Int      @id @default(autoincrement())
+  stationCode String   @unique
+  name        String
+  province    String?
+  city        String?
+  latitude    Float
+  longitude   Float
+  elevation   Float?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  @@index([entity, entityId])
-  @@index([actorId])
+  @@map("post_station_masters")
+}
+
+model PostAuditLog {
+  id          Int      @id @default(autoincrement())
+  surveyId    Int?
+  actorId     Int
+  action      String
+  entityType  String?
+  entityId    String?
+  detailsJson Json?
+  createdAt   DateTime @default(now())
+
+  survey PostSurvey? @relation(fields: [surveyId], references: [id], onDelete: SetNull)
+  actor  User        @relation("PostAuditActor", fields: [actorId], references: [id])
+
+  @@map("post_audit_logs")
 }

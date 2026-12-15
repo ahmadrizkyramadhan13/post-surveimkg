@@ -32,22 +32,22 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
   beforeAll(async () => {
     userAgent = request.agent(app);
     const loginUser = await userAgent.post("/api/auth/login").send({
-      identifier: "199304122016021002", // Johanes Kevin (USER)
-      password: "bmkg12345",
+      identifier: "johanes.kevin@bmkg.go.id", // Johanes Kevin (USER)
+      password: "User@Bmkg2026",
     });
     expect(loginUser.status).toBe(200);
     userKevinId = loginUser.body.user.id;
 
     adminAgent = request.agent(app);
     const loginAdmin = await adminAgent.post("/api/auth/login").send({
-      identifier: "199805222024011001", // Ahmad Rizky Ramadhan (ADMIN)
-      password: "bmkg12345",
+      identifier: "ahmad.rizky@bmkg.go.id", // Ahmad Rizky Ramadhan (ADMIN)
+      password: "Admin@Bmkg2026",
     });
     expect(loginAdmin.status).toBe(200);
     adminAhmadId = loginAdmin.body.user.id;
 
     const aws = await prisma.parameterMaster.findUniqueOrThrow({
-      where: { parameterCode: "AWS" },
+      where: { code: "AWS" },
     });
     suhuParamId = aws.id;
   });
@@ -61,7 +61,7 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
     }
 
     if (createdSurveyIds.length > 0) {
-      const surveys = await prisma.survey.findMany({
+      const surveys = await prisma.postSurvey.findMany({
         where: { id: { in: createdSurveyIds } },
         select: { id: true, surveyCode: true, pdfReportUrl: true },
       });
@@ -83,59 +83,64 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
 
       const datasets = await prisma.rawDataset.findMany({
         where: { surveyId: { in: createdSurveyIds } },
-        select: { id: true, rawFileUrl: true },
+        select: { id: true, storedFilePath: true },
       });
       for (const ds of datasets) {
-        const csvPath = resolveSafeRawCsvFilePath(ds.rawFileUrl);
+        const csvPath = resolveSafeRawCsvFilePath(ds.storedFilePath);
         if (csvPath && fs.existsSync(csvPath)) {
           await fs.promises.unlink(csvPath).catch(() => undefined);
         }
       }
 
-      const photos = await prisma.surveyPhoto.findMany({
+      const photos = await prisma.postSurveyPhoto.findMany({
         where: { surveyId: { in: createdSurveyIds } },
-        select: { id: true, photoUrl: true },
+        select: { id: true, filePath: true },
       });
       for (const ph of photos) {
-        const imgPath = resolveSafePhotoFilePath(ph.photoUrl);
+        const imgPath = resolveSafePhotoFilePath(ph.filePath);
         if (imgPath && fs.existsSync(imgPath)) {
           await fs.promises.unlink(imgPath).catch(() => undefined);
         }
       }
 
       if (datasets.length > 0) {
-        await prisma.auditLog.deleteMany({
+        await prisma.postAuditLog.deleteMany({
           where: {
-            entity: "RawDataset",
+            entityType: "RawDataset",
             entityId: { in: datasets.map((d) => String(d.id)) },
           },
         });
       }
       if (photos.length > 0) {
-        await prisma.auditLog.deleteMany({
+        await prisma.postAuditLog.deleteMany({
           where: {
-            entity: "SurveyPhoto",
+            entityType: "PostSurveyPhoto",
             entityId: { in: photos.map((p) => String(p.id)) },
           },
         });
       }
 
-      await prisma.auditLog.deleteMany({
+      await prisma.postAuditLog.deleteMany({
         where: {
-          entity: "Survey",
-          entityId: { in: createdSurveyIds.map((id) => String(id)) },
+          OR: [
+            { surveyId: { in: createdSurveyIds } },
+            {
+              entityType: "PostSurvey",
+              entityId: { in: createdSurveyIds.map((id) => String(id)) },
+            },
+          ],
         },
       });
 
-      await prisma.survey.deleteMany({
+      await prisma.postSurvey.deleteMany({
         where: { id: { in: createdSurveyIds } },
       });
     }
 
     if (createdStationIds.length > 0) {
-      await prisma.auditLog.deleteMany({
+      await prisma.postAuditLog.deleteMany({
         where: {
-          entity: "StationMaster",
+          entityType: "StationMaster",
           entityId: { in: createdStationIds.map((id) => String(id)) },
         },
       });
@@ -145,9 +150,9 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
     }
 
     if (createdParameterIds.length > 0) {
-      await prisma.auditLog.deleteMany({
+      await prisma.postAuditLog.deleteMany({
         where: {
-          entity: "ParameterMaster",
+          entityType: "ParameterMaster",
           entityId: { in: createdParameterIds.map((id) => String(id)) },
         },
       });
@@ -240,7 +245,7 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
       );
 
       // Pastikan status awal adalah DRAFT sebelum generate-pdf
-      const beforeSurvey = await prisma.survey.findUniqueOrThrow({
+      const beforeSurvey = await prisma.postSurvey.findUniqueOrThrow({
         where: { id: surveyId },
       });
       expect(beforeSurvey.status).toBe("DRAFT");
@@ -271,9 +276,9 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
         "%PDF"
       );
 
-      const auditPdf = await prisma.auditLog.findFirst({
+      const auditPdf = await prisma.postAuditLog.findFirst({
         where: {
-          entity: "Survey",
+          entityType: "PostSurvey",
           entityId: String(surveyId),
           action: "GENERATE_PDF",
         },
@@ -475,9 +480,9 @@ describe("Fase 5 — Generator PDF A4 Puppeteer, Verifikasi Admin 1 Pintu, & Mas
         .send({ revisionNote: "Coba revisi dokumen terkunci" });
       expect(reviseLockedRes.status).toBe(403);
 
-      // Verifikasi jejak AuditLog untuk SUBMIT_VERIFICATION, REQUEST_REVISION, VERIFY_SURVEY
-      const surveyLogs = await prisma.auditLog.findMany({
-        where: { entity: "Survey", entityId: String(noPhotoSurveyId) },
+      // Verifikasi jejak PostAuditLog untuk SUBMIT_VERIFICATION, REQUEST_REVISION, VERIFY_SURVEY
+      const surveyLogs = await prisma.postAuditLog.findMany({
+        where: { entityType: "PostSurvey", entityId: String(noPhotoSurveyId) },
         select: { action: true },
       });
       const actions = surveyLogs.map((l) => l.action);

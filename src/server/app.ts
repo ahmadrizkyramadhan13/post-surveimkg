@@ -45,7 +45,6 @@ import {
 import {
   getPreSurveyTicketByCode,
   getPreSurveyTickets,
-  syncPreSurveyTicket,
 } from "./controllers/ticketController";
 import {
   createParameter,
@@ -127,8 +126,8 @@ export function createApp() {
     if (req.headers["x-inertia"] && !req.session?.user) {
       return res.inertia("Welcome", {
         systemName: "BMKG Post-Survey Telemetry & Reporting System",
-        version: "v5.1 Standalone",
-        database: "db_postsurvei",
+        version: "v5.1 Unified",
+        database: "db_survei",
         webPort: Number(process.env.PORT || 3002),
         analyticsPort: Number(process.env.PYTHON_ANALYTICS_PORT || 8001),
       });
@@ -159,10 +158,9 @@ export function createApp() {
     showSurveyWorkspacePage(req, res, "Survey/LaporanVerifikasi")
   );
 
-  // API Integrasi Ringan Antar-Database Tiket Pra-Survei (Fase 7)
+  // API Penarikan Kode Tiket Langsung dari Tabel Survey Pra-Survei (db_survei)
   app.get("/api/pre-survey-tickets", requireAuth, getPreSurveyTickets);
   app.get("/api/pre-survey-tickets/:ticketCode", requireAuth, getPreSurveyTicketByCode);
-  app.post("/api/internal/sync-ticket", syncPreSurveyTicket);
 
   // API Daftar Survei, Kegiatan Survei (Fase 3), Multi-Upload Foto, & Unduhan
   app.get("/api/surveys", requireAuth, listSurveysApi);

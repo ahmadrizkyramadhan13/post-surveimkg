@@ -1,7 +1,7 @@
 import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
-import { Prisma, SurveyStatus } from "@prisma/client";
+import { Prisma, PostSurveyStatus } from "@prisma/client";
 import type { Request, Response } from "express";
 import { prisma } from "../utils/db";
 import { getRequestIp, recordAuditLog } from "../utils/audit";
@@ -94,7 +94,7 @@ export async function uploadSurveyDataset(req: Request, res: Response) {
       });
     }
 
-    if (survey.status === SurveyStatus.VERIFIED) {
+    if (survey.status === PostSurveyStatus.VERIFIED) {
       return res.status(403).json({
         error: "Forbidden",
         message: LOCKED_ERROR_MESSAGE,
@@ -125,7 +125,7 @@ export async function uploadSurveyDataset(req: Request, res: Response) {
     }
     if (!parameter && rawParamCode) {
       parameter = await prisma.parameterMaster.findUnique({
-        where: { parameterCode: rawParamCode },
+        where: { code: rawParamCode },
       });
     }
 
@@ -176,8 +176,8 @@ export async function uploadSurveyDataset(req: Request, res: Response) {
 
     // Komputasi metrik statistik via Python FastAPI (beserta fallback ekuivalen untuk Vitest)
     const analysis = await computeCsvTelemetry(fileBuffer, savedFilePath, {
-      parameterCode: parameter.parameterCode,
-      parameterName: parameter.parameterName,
+      parameterCode: parameter.code,
+      parameterName: parameter.name,
       unit: parameter.unit,
       equipmentCode,
       instrumentName: rawInstrumentName,
@@ -191,10 +191,33 @@ export async function uploadSurveyDataset(req: Request, res: Response) {
 
     let nextStatus = survey.status;
     if (markProcessedRequested) {
-      nextStatus = SurveyStatus.PROCESSED;
-    } else if (survey.status === SurveyStatus.REVISION) {
-      nextStatus = SurveyStatus.DRAFT;
+      nextStatus = PostSurveyStatus.PROCESSED;
+    } else if (survey.status === PostSurveyStatus.REVISION) {
+      nextStatus = PostSurveyStatus.DRAFT;
     }
+
+    const metricsPayload = {
+      droppedRowCount: analysis.droppedRowCount,
+      isConstantSeries: analysis.isConstantSeries,
+      pearsonR: analysis.pearsonR,
+      mae: analysis.maeValue,
+      maeValue: analysis.maeValue,
+      rmse: analysis.rmseValue,
+      rmseValue: analysis.rmseValue,
+      meanBias: analysis.baMeanBias,
+      baMeanBias: analysis.baMeanBias,
+      stdDevDiff: analysis.baSdDiff,
+      baSdDiff: analysis.baSdDiff,
+      loaUpper: analysis.baUpperLoa,
+      baUpperLoa: analysis.baUpperLoa,
+      loaLower: analysis.baLowerLoa,
+      baLowerLoa: analysis.baLowerLoa,
+    } as Prisma.InputJsonValue;
+
+    const chartSeriesPayload = {
+      timeSeries: analysis.chartPayload.timeSeries,
+      blandAltman: analysis.chartPayload.blandAltman,
+    } as unknown as Prisma.InputJsonValue;
 
     const result = await prisma.$transaction(async (tx) => {
       const createdDataset = await tx.rawDataset.create({
@@ -203,32 +226,22 @@ export async function uploadSurveyDataset(req: Request, res: Response) {
           parameterId: parameter.id,
           equipmentCode,
           instrumentName: storedInstrumentName,
+          standardName: rawStandardName || "Standar Acuan BMKG",
           originalFileName: path.basename(uploaded.originalname),
-          rawFileUrl,
-          fileSizeByte,
-          sha256Checksum,
+          storedFilePath: rawFileUrl,
+          fileSize: fileSizeByte,
+          sha256Hash: sha256Checksum,
           rowCount: analysis.rowCount,
-          droppedRowCount: analysis.droppedRowCount,
-          isConstantSeries: analysis.isConstantSeries,
-          pearsonR: analysis.pearsonR,
-          maeValue: analysis.maeValue,
-          rmseValue: analysis.rmseValue,
-          baMeanBias: analysis.baMeanBias,
-          baSdDiff: analysis.baSdDiff,
-          baUpperLoa: analysis.baUpperLoa,
-          baLowerLoa: analysis.baLowerLoa,
-          timeSeriesJson:
-            analysis.chartPayload.timeSeries as unknown as Prisma.InputJsonValue,
-          blandAltmanJson:
-            analysis.chartPayload.blandAltman as unknown as Prisma.InputJsonValue,
-          topSamplesJson:
+          metricsJson: metricsPayload,
+          chartSeriesJson: chartSeriesPayload,
+          sampleRowsJson:
             analysis.chartPayload.topSamples as unknown as Prisma.InputJsonValue,
-          processedAt: new Date(),
+          uploadedById: actor.id,
         },
       });
 
       if (nextStatus !== survey.status) {
-        await tx.survey.update({
+        await tx.postSurvey.update({
           where: { id: survey.id },
           data: { status: nextStatus },
         });
@@ -240,28 +253,29 @@ export async function uploadSurveyDataset(req: Request, res: Response) {
           action: "UPLOAD_RAW_CSV",
           entity: "RawDataset",
           entityId: createdDataset.id,
+          surveyId: survey.id,
           before: null,
           after: {
             surveyId: survey.id,
             surveyCode: survey.surveyCode,
-            parameterCode: parameter.parameterCode,
+            parameterCode: parameter.code,
             unit: parameter.unit,
             equipmentCode,
             instrumentName: rawInstrumentName,
             standardName: rawStandardName || "Standar Acuan BMKG",
             originalFileName: createdDataset.originalFileName,
-            rawFileUrl: createdDataset.rawFileUrl,
-            fileSizeByte: createdDataset.fileSizeByte,
-            sha256Checksum: createdDataset.sha256Checksum,
+            rawFileUrl: createdDataset.storedFilePath,
+            fileSizeByte: createdDataset.fileSize,
+            sha256Checksum: createdDataset.sha256Hash,
             rowCount: createdDataset.rowCount,
-            droppedRowCount: createdDataset.droppedRowCount,
-            isConstantSeries: createdDataset.isConstantSeries,
-            pearsonR: createdDataset.pearsonR,
-            maeValue: createdDataset.maeValue,
-            rmseValue: createdDataset.rmseValue,
-            baMeanBias: createdDataset.baMeanBias,
-            baUpperLoa: createdDataset.baUpperLoa,
-            baLowerLoa: createdDataset.baLowerLoa,
+            droppedRowCount: analysis.droppedRowCount,
+            isConstantSeries: analysis.isConstantSeries,
+            pearsonR: analysis.pearsonR,
+            maeValue: analysis.maeValue,
+            rmseValue: analysis.rmseValue,
+            baMeanBias: analysis.baMeanBias,
+            baUpperLoa: analysis.baUpperLoa,
+            baLowerLoa: analysis.baLowerLoa,
             surveyStatusBefore: survey.status,
             surveyStatusAfter: nextStatus,
           },
@@ -270,7 +284,7 @@ export async function uploadSurveyDataset(req: Request, res: Response) {
         tx
       );
 
-      const updatedSurvey = await tx.survey.findUniqueOrThrow({
+      const updatedSurvey = await tx.postSurvey.findUniqueOrThrow({
         where: { id: survey.id },
         include: SURVEY_INCLUDE,
       });
@@ -285,10 +299,10 @@ export async function uploadSurveyDataset(req: Request, res: Response) {
 
     return res.status(201).json({
       message:
-        survey.status === SurveyStatus.REVISION &&
-        nextStatus === SurveyStatus.DRAFT
-          ? `Dataset ${parameter.parameterName} (${parameter.unit}) berhasil diunggah dan diolah. Status survei otomatis kembali ke DRAFT.`
-          : `Dataset ${parameter.parameterName} (${parameter.unit}) berhasil diunggah dan diolah oleh engine Python.`,
+        survey.status === PostSurveyStatus.REVISION &&
+        nextStatus === PostSurveyStatus.DRAFT
+          ? `Dataset ${parameter.name} (${parameter.unit}) berhasil diunggah dan diolah. Status survei otomatis kembali ke DRAFT.`
+          : `Dataset ${parameter.name} (${parameter.unit}) berhasil diunggah dan diolah oleh engine Python.`,
       dataset: serializedDataset,
       survey: serializedSurvey,
     });
@@ -343,7 +357,7 @@ export async function recomputeDataset(req: Request, res: Response) {
       });
     }
 
-    if (existing.survey.status === SurveyStatus.VERIFIED) {
+    if (existing.survey.status === PostSurveyStatus.VERIFIED) {
       return res.status(403).json({
         error: "Forbidden",
         message: LOCKED_ERROR_MESSAGE,
@@ -351,7 +365,7 @@ export async function recomputeDataset(req: Request, res: Response) {
     }
 
     const rawCsvDir = resolveRawCsvDir();
-    const candidate1 = resolveSafeRawCsvFilePath(existing.rawFileUrl);
+    const candidate1 = resolveSafeRawCsvFilePath(existing.storedFilePath);
     const candidate2 = path.resolve(
       rawCsvDir,
       path.basename(existing.originalFileName)
@@ -383,47 +397,63 @@ export async function recomputeDataset(req: Request, res: Response) {
     );
 
     const analysis = await computeCsvTelemetry(fileBuffer, filePath, {
-      parameterCode: existing.parameter.parameterCode,
-      parameterName: existing.parameter.parameterName,
+      parameterCode: existing.parameter.code,
+      parameterName: existing.parameter.name,
       unit: existing.parameter.unit,
       equipmentCode: existing.equipmentCode,
       instrumentName,
-      standardName,
+      standardName: existing.standardName || standardName,
     });
 
     const shouldReturnToDraft =
-      existing.survey.status === SurveyStatus.REVISION;
+      existing.survey.status === PostSurveyStatus.REVISION;
+
+    const prevMetrics =
+      existing.metricsJson &&
+      typeof existing.metricsJson === "object" &&
+      !Array.isArray(existing.metricsJson)
+        ? (existing.metricsJson as Record<string, unknown>)
+        : {};
+
+    const nextMetrics = {
+      droppedRowCount: analysis.droppedRowCount,
+      isConstantSeries: analysis.isConstantSeries,
+      pearsonR: analysis.pearsonR,
+      mae: analysis.maeValue,
+      maeValue: analysis.maeValue,
+      rmse: analysis.rmseValue,
+      rmseValue: analysis.rmseValue,
+      meanBias: analysis.baMeanBias,
+      baMeanBias: analysis.baMeanBias,
+      stdDevDiff: analysis.baSdDiff,
+      baSdDiff: analysis.baSdDiff,
+      loaUpper: analysis.baUpperLoa,
+      baUpperLoa: analysis.baUpperLoa,
+      loaLower: analysis.baLowerLoa,
+      baLowerLoa: analysis.baLowerLoa,
+    } as Prisma.InputJsonValue;
 
     const updatedSurveyRecord = await prisma.$transaction(async (tx) => {
       const updatedDs = await tx.rawDataset.update({
         where: { id: existing.id },
         data: {
-          fileSizeByte,
-          sha256Checksum,
+          fileSize: fileSizeByte,
+          sha256Hash: sha256Checksum,
           rowCount: analysis.rowCount,
-          droppedRowCount: analysis.droppedRowCount,
-          isConstantSeries: analysis.isConstantSeries,
-          pearsonR: analysis.pearsonR,
-          maeValue: analysis.maeValue,
-          rmseValue: analysis.rmseValue,
-          baMeanBias: analysis.baMeanBias,
-          baSdDiff: analysis.baSdDiff,
-          baUpperLoa: analysis.baUpperLoa,
-          baLowerLoa: analysis.baLowerLoa,
-          timeSeriesJson:
-            analysis.chartPayload.timeSeries as unknown as Prisma.InputJsonValue,
-          blandAltmanJson:
-            analysis.chartPayload.blandAltman as unknown as Prisma.InputJsonValue,
-          topSamplesJson:
+          metricsJson: nextMetrics,
+          chartSeriesJson: {
+            timeSeries: analysis.chartPayload.timeSeries,
+            blandAltman: analysis.chartPayload.blandAltman,
+          } as unknown as Prisma.InputJsonValue,
+          sampleRowsJson:
             analysis.chartPayload.topSamples as unknown as Prisma.InputJsonValue,
-          processedAt: new Date(),
         },
       });
 
       if (shouldReturnToDraft) {
-        await tx.survey.update({
+        await tx.postSurvey.update({
           where: { id: existing.surveyId },
-          data: { status: SurveyStatus.DRAFT },
+          data: { status: PostSurveyStatus.DRAFT },
         });
       }
 
@@ -433,23 +463,24 @@ export async function recomputeDataset(req: Request, res: Response) {
           action: "RECOMPUTE_RAW_CSV",
           entity: "RawDataset",
           entityId: existing.id,
+          surveyId: existing.surveyId,
           before: {
             rowCount: existing.rowCount,
-            pearsonR: existing.pearsonR,
-            maeValue: existing.maeValue,
-            rmseValue: existing.rmseValue,
-            baMeanBias: existing.baMeanBias,
+            pearsonR: (prevMetrics.pearsonR as number | null) ?? null,
+            maeValue: Number(prevMetrics.maeValue ?? prevMetrics.mae ?? 0),
+            rmseValue: Number(prevMetrics.rmseValue ?? prevMetrics.rmse ?? 0),
+            baMeanBias: Number(prevMetrics.baMeanBias ?? prevMetrics.meanBias ?? 0),
             surveyStatus: existing.survey.status,
           },
           after: {
             rowCount: updatedDs.rowCount,
-            pearsonR: updatedDs.pearsonR,
-            maeValue: updatedDs.maeValue,
-            rmseValue: updatedDs.rmseValue,
-            baMeanBias: updatedDs.baMeanBias,
-            sha256Checksum: updatedDs.sha256Checksum,
+            pearsonR: analysis.pearsonR,
+            maeValue: analysis.maeValue,
+            rmseValue: analysis.rmseValue,
+            baMeanBias: analysis.baMeanBias,
+            sha256Checksum: updatedDs.sha256Hash,
             surveyStatus: shouldReturnToDraft
-              ? SurveyStatus.DRAFT
+              ? PostSurveyStatus.DRAFT
               : existing.survey.status,
           },
           ipAddress: getRequestIp(req),
@@ -457,7 +488,7 @@ export async function recomputeDataset(req: Request, res: Response) {
         tx
       );
 
-      return tx.survey.findUniqueOrThrow({
+      return tx.postSurvey.findUniqueOrThrow({
         where: { id: existing.surveyId },
         include: SURVEY_INCLUDE,
       });
@@ -518,7 +549,7 @@ export async function deleteDataset(req: Request, res: Response) {
       });
     }
 
-    if (existing.survey.status === SurveyStatus.VERIFIED) {
+    if (existing.survey.status === PostSurveyStatus.VERIFIED) {
       return res.status(403).json({
         error: "Forbidden",
         message: LOCKED_ERROR_MESSAGE,
@@ -526,7 +557,7 @@ export async function deleteDataset(req: Request, res: Response) {
     }
 
     const shouldReturnToDraft =
-      existing.survey.status === SurveyStatus.REVISION;
+      existing.survey.status === PostSurveyStatus.REVISION;
 
     const updatedSurveyRecord = await prisma.$transaction(async (tx) => {
       await tx.rawDataset.delete({
@@ -534,9 +565,9 @@ export async function deleteDataset(req: Request, res: Response) {
       });
 
       if (shouldReturnToDraft) {
-        await tx.survey.update({
+        await tx.postSurvey.update({
           where: { id: existing.surveyId },
-          data: { status: SurveyStatus.DRAFT },
+          data: { status: PostSurveyStatus.DRAFT },
         });
       }
 
@@ -546,19 +577,20 @@ export async function deleteDataset(req: Request, res: Response) {
           action: "DELETE_DATASET",
           entity: "RawDataset",
           entityId: existing.id,
+          surveyId: existing.surveyId,
           before: {
             surveyId: existing.surveyId,
             surveyCode: existing.survey.surveyCode,
-            parameterCode: existing.parameter.parameterCode,
+            parameterCode: existing.parameter.code,
             originalFileName: existing.originalFileName,
-            rawFileUrl: existing.rawFileUrl,
-            sha256Checksum: existing.sha256Checksum,
+            rawFileUrl: existing.storedFilePath,
+            sha256Checksum: existing.sha256Hash,
             rowCount: existing.rowCount,
             surveyStatus: existing.survey.status,
           },
           after: {
             surveyStatus: shouldReturnToDraft
-              ? SurveyStatus.DRAFT
+              ? PostSurveyStatus.DRAFT
               : existing.survey.status,
           },
           ipAddress: getRequestIp(req),
@@ -566,14 +598,14 @@ export async function deleteDataset(req: Request, res: Response) {
         tx
       );
 
-      return tx.survey.findUniqueOrThrow({
+      return tx.postSurvey.findUniqueOrThrow({
         where: { id: existing.surveyId },
         include: SURVEY_INCLUDE,
       });
     });
 
     // Hapus berkas fisik di storage/raw-csv hanya jika bukan berkas master seed bersama
-    const safeFilePath = resolveSafeRawCsvFilePath(existing.rawFileUrl);
+    const safeFilePath = resolveSafeRawCsvFilePath(existing.storedFilePath);
     if (
       safeFilePath &&
       path.basename(safeFilePath).startsWith("survey-") &&
@@ -615,7 +647,7 @@ export async function markSurveyProcessed(req: Request, res: Response) {
       });
     }
 
-    if (survey.status === SurveyStatus.VERIFIED) {
+    if (survey.status === PostSurveyStatus.VERIFIED) {
       return res.status(403).json({
         error: "Forbidden",
         message: LOCKED_ERROR_MESSAGE,
@@ -633,9 +665,9 @@ export async function markSurveyProcessed(req: Request, res: Response) {
     const previousStatus = survey.status;
 
     const updated = await prisma.$transaction(async (tx) => {
-      const updatedSurvey = await tx.survey.update({
+      const updatedSurvey = await tx.postSurvey.update({
         where: { id: survey.id },
-        data: { status: SurveyStatus.PROCESSED },
+        data: { status: PostSurveyStatus.PROCESSED },
         include: SURVEY_INCLUDE,
       });
 
@@ -643,14 +675,15 @@ export async function markSurveyProcessed(req: Request, res: Response) {
         {
           actorId: actor.id,
           action: "MARK_PROCESSED",
-          entity: "Survey",
+          entity: "PostSurvey",
           entityId: survey.id,
+          surveyId: survey.id,
           before: {
             status: previousStatus,
             datasetCount: survey.datasets.length,
           },
           after: {
-            status: SurveyStatus.PROCESSED,
+            status: PostSurveyStatus.PROCESSED,
             datasetCount: survey.datasets.length,
           },
           ipAddress: getRequestIp(req),

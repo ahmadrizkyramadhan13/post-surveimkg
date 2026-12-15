@@ -2,7 +2,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import puppeteer from "puppeteer";
-import { SurveyStatus } from "@prisma/client";
+import { PostSurveyStatus } from "@prisma/client";
 import { prisma } from "../utils/db";
 import { formatWibDateTime } from "../utils/date";
 import {
@@ -1434,7 +1434,7 @@ export async function generateAndSaveSurveyPdf(
   let lengkapPath = path.resolve(reportsDir, lengkapName);
   let publicLengkapUrl = `/storage/reports/${lengkapName}`;
 
-  if (options.preserveVerifiedFields && rawSurvey.status === SurveyStatus.VERIFIED) {
+  if (options.preserveVerifiedFields && rawSurvey.status === PostSurveyStatus.VERIFIED) {
     if (rawSurvey.pdfReportUrl) {
       const existingSafe = resolveSafeReportFilePath(rawSurvey.pdfReportUrl);
       if (existingSafe) {
@@ -1456,9 +1456,9 @@ export async function generateAndSaveSurveyPdf(
   const { results } = await renderSurveyPdfBatch(serialized, targets);
   const mainResult = results[0];
 
-  if (!(options.preserveVerifiedFields && rawSurvey.status === SurveyStatus.VERIFIED)) {
+  if (!(options.preserveVerifiedFields && rawSurvey.status === PostSurveyStatus.VERIFIED)) {
     const now = new Date();
-    await prisma.survey.update({
+    await prisma.postSurvey.update({
       where: { id: rawSurvey.id },
       data: {
         pdfReportUrl: publicLengkapUrl,

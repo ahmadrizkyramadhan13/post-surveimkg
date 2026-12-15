@@ -1,4 +1,5 @@
 import * as crypto from "crypto";
+import bcrypt from "bcryptjs";
 import type { Request, Response, NextFunction } from "express";
 import type { Role } from "@prisma/client";
 
@@ -8,7 +9,7 @@ export interface SessionUser {
   nip: string;
   email: string;
   role: Role;
-  unitKerja: string;
+  unitKerja?: string;
 }
 
 declare module "express-session" {
@@ -18,10 +19,32 @@ declare module "express-session" {
 }
 
 /**
- * Menghitung hash kata sandi yang selaras dengan `prisma/seed.ts`.
+ * Menghitung hash bcrypt untuk penyimpanan kata sandi bersama di `db_survei`.
+ */
+export async function hashPasswordBcrypt(plain: string): Promise<string> {
+  return bcrypt.hash(plain, 10);
+}
+
+/**
+ * Hash SHA-256 legacy (kompatibilitas mundur jika masih terdapat hash lama).
  */
 export function hashPassword(plain: string): string {
   return crypto.createHash("sha256").update(plain + "_bmkg_salt").digest("hex");
+}
+
+/**
+ * Memverifikasi kata sandi terhadap `User.passwordHash` di `db_survei`.
+ * Mendukung hash `bcrypt` ($2a$/$2b$/$2y$) standar PRA-SURVEIMKG dan fallback legacy SHA-256.
+ */
+export async function verifyPassword(
+  plain: string,
+  storedHash: string
+): Promise<boolean> {
+  if (!plain || !storedHash) return false;
+  if (/^\$2[aby]\$\d{2}\$/.test(storedHash)) {
+    return bcrypt.compare(plain, storedHash);
+  }
+  return hashPassword(plain) === storedHash;
 }
 
 /**

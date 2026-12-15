@@ -12,6 +12,8 @@ interface AppLayoutProps {
   activeSurveyId?: number | string;
 }
 
+const ENABLE_DEMO_LOGIN = import.meta.env.VITE_ENABLE_DEMO_LOGIN === "true";
+
 export default function AppLayout({
   children,
   activeTab,
@@ -97,7 +99,7 @@ export default function AppLayout({
                 BMKG PASCA-SURVEI
               </span>
               <span className="text-[11px] text-slate-500 font-medium leading-tight mt-0.5">
-                db_postsurvei v5.1
+                db_survei v5.1
               </span>
             </div>
           </div>
@@ -179,36 +181,38 @@ export default function AppLayout({
               <span>{pythonOnline ? "Python Online" : "Python Offline"}</span>
             </div>
 
-            {/* Quick Switch Role/User untuk Demo Dev */}
-            <div
-              className="hidden xl:flex items-center bg-[#F2F4F6] p-0.5 rounded-full border border-slate-200/80 text-[11px]"
-              title="Quick Switch Akun Demo (Diambil dari db_postsurvei)"
-            >
-              <button
-                type="button"
-                disabled={switchingRole}
-                onClick={() => handleQuickSwitch("199304122016021002")}
-                className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
-                  user?.role === "USER"
-                    ? "bg-white text-[#4F46E5] shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
+            {/* Quick Switch Role/User untuk Demo Dev (hanya dirender bila VITE_ENABLE_DEMO_LOGIN=true) */}
+            {ENABLE_DEMO_LOGIN && (
+              <div
+                className="hidden xl:flex items-center bg-[#F2F4F6] p-0.5 rounded-full border border-slate-200/80 text-[11px]"
+                title="Quick Switch Akun Demo (Diambil dari db_survei)"
               >
-                USER: Kevin
-              </button>
-              <button
-                type="button"
-                disabled={switchingRole}
-                onClick={() => handleQuickSwitch("199805222024011001")}
-                className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
-                  user?.role === "ADMIN"
-                    ? "bg-white text-[#4F46E5] shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                ADMIN: Ahmad
-              </button>
-            </div>
+                <button
+                  type="button"
+                  disabled={switchingRole}
+                  onClick={() => handleQuickSwitch("199408142019021002")}
+                  className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                    user?.role === "USER"
+                      ? "bg-white text-[#4F46E5] shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  USER: Kevin
+                </button>
+                <button
+                  type="button"
+                  disabled={switchingRole}
+                  onClick={() => handleQuickSwitch("199905222026031001")}
+                  className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                    user?.role === "ADMIN"
+                      ? "bg-white text-[#4F46E5] shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  ADMIN: Ahmad
+                </button>
+              </div>
+            )}
 
             {/* Info Pengguna Aktif & Badge Role dari DB */}
             {user && (

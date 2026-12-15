@@ -2,7 +2,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
-import { SurveyStatus } from "@prisma/client";
+import { PostSurveyStatus } from "@prisma/client";
 import { createApp } from "../app";
 import { prisma } from "../utils/db";
 import { resolveSafeRawCsvFilePath } from "../services/surveyService";
@@ -24,28 +24,28 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
   beforeAll(async () => {
     userAgent = request.agent(app);
     const loginUser = await userAgent.post("/api/auth/login").send({
-      identifier: "199304122016021002", // Johanes Kevin (USER)
-      password: "bmkg12345",
+      identifier: "johanes.kevin@bmkg.go.id", // Johanes Kevin (USER)
+      password: "User@Bmkg2026",
     });
     expect(loginUser.status).toBe(200);
     userKevinId = loginUser.body.user.id;
 
     adminAgent = request.agent(app);
     const loginAdmin = await adminAgent.post("/api/auth/login").send({
-      identifier: "199805222024011001", // Ahmad Rizky Ramadhan (ADMIN)
-      password: "bmkg12345",
+      identifier: "ahmad.rizky@bmkg.go.id", // Ahmad Rizky Ramadhan (ADMIN)
+      password: "Admin@Bmkg2026",
     });
     expect(loginAdmin.status).toBe(200);
     adminAhmadId = loginAdmin.body.user.id;
 
     const aws = await prisma.parameterMaster.findUniqueOrThrow({
-      where: { parameterCode: "AWS" },
+      where: { code: "AWS" },
     });
     const barometer = await prisma.parameterMaster.findUniqueOrThrow({
-      where: { parameterCode: "BAROMETER_DIGITAL" },
+      where: { code: "BAROMETER_DIGITAL" },
     });
     const adcp = await prisma.parameterMaster.findUniqueOrThrow({
-      where: { parameterCode: "ADCP" },
+      where: { code: "ADCP" },
     });
     awsParamId = aws.id;
     barometerParamId = barometer.id;
@@ -64,11 +64,11 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
     if (createdSurveyIds.length > 0) {
       const datasets = await prisma.rawDataset.findMany({
         where: { surveyId: { in: createdSurveyIds } },
-        select: { id: true, rawFileUrl: true },
+        select: { id: true, storedFilePath: true },
       });
 
       for (const ds of datasets) {
-        const filePath = resolveSafeRawCsvFilePath(ds.rawFileUrl);
+        const filePath = resolveSafeRawCsvFilePath(ds.storedFilePath);
         if (filePath && fs.existsSync(filePath)) {
           await fs.promises.unlink(filePath).catch(() => undefined);
         }
@@ -78,16 +78,21 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
       const surveyIdStrings = createdSurveyIds.map((id) => String(id));
 
       if (datasetIds.length > 0) {
-        await prisma.auditLog.deleteMany({
-          where: { entity: "RawDataset", entityId: { in: datasetIds } },
+        await prisma.postAuditLog.deleteMany({
+          where: { entityType: "RawDataset", entityId: { in: datasetIds } },
         });
       }
 
-      await prisma.auditLog.deleteMany({
-        where: { entity: "Survey", entityId: { in: surveyIdStrings } },
+      await prisma.postAuditLog.deleteMany({
+        where: {
+          OR: [
+            { surveyId: { in: createdSurveyIds } },
+            { entityType: "PostSurvey", entityId: { in: surveyIdStrings } },
+          ],
+        },
       });
 
-      await prisma.survey.deleteMany({
+      await prisma.postSurvey.deleteMany({
         where: { id: { in: createdSurveyIds } },
       });
     }
@@ -234,16 +239,16 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
     expect(markProcRes.status).toBe(200);
     expect(markProcRes.body.survey.status).toBe("PROCESSED");
 
-    // Verifikasi AuditLog UPLOAD_RAW_CSV & RECOMPUTE_RAW_CSV
-    const dsAudits = await prisma.auditLog.findMany({
-      where: { entity: "RawDataset", entityId: String(ds1.id) },
+    // Verifikasi PostAuditLog UPLOAD_RAW_CSV & RECOMPUTE_RAW_CSV
+    const dsAudits = await prisma.postAuditLog.findMany({
+      where: { entityType: "RawDataset", entityId: String(ds1.id) },
     });
     const actions = dsAudits.map((a) => a.action);
     expect(actions).toContain("UPLOAD_RAW_CSV");
     expect(actions).toContain("RECOMPUTE_RAW_CSV");
   });
 
-  it("menolak CSV tidak valid (kolom wajib tidak lengkap atau baris valid < 3) dengan HTTP 400", async () => {
+  it("menolak CSV tidak valid (kolom wajib tidak lengkap -> 400, atau pasangan baris valid < 2 setelah filter sentinel -> 422)", async () => {
     const code = `TEST-F4-INVALID-${testRunSuffix}`;
     const createRes = await userAgent.post("/api/surveys").send({
       surveyCode: code,
@@ -259,7 +264,7 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
     const surveyId = createRes.body.survey.id as number;
     createdSurveyIds.push(surveyId);
 
-    // 1. Kolom wajib tidak sesuai
+    // 1. Kolom wajib tidak sesuai -> HTTP 400
     const badHeaderCsv = Buffer.from(
       "waktu,acuan,sensor\n2026-03-01T00:00:00Z,25.0,25.1\n2026-03-01T00:01:00Z,25.2,25.3\n2026-03-01T00:02:00Z,25.4,25.5",
       "utf-8"
@@ -274,9 +279,15 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
     expect(badHeaderRes.status).toBe(400);
     expect(badHeaderRes.body.message).toContain("timestamp");
 
-    // 2. Baris valid < 3
+    // 2. Pasangan baris valid < 2 setelah penyaringan sentinel -999/-9999/NaN -> HTTP 422
     const tooFewRowsCsv = Buffer.from(
-      "timestamp,standard_value,sensor_value\n2026-03-01T00:00:00Z,25.0,25.1\n2026-03-01T00:01:00Z,25.2,25.3",
+      [
+        "timestamp,standard_value,sensor_value",
+        "2026-03-01T00:00:00Z,25.0,25.1",
+        "2026-03-01T00:01:00Z,-999,25.3",
+        "2026-03-01T00:02:00Z,25.2,-9999",
+        "2026-03-01T00:03:00Z,NaN,9999",
+      ].join("\n"),
       "utf-8"
     );
     const tooFewRes = await userAgent
@@ -286,7 +297,7 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
         contentType: "text/csv",
       })
       .field("parameterId", String(awsParamId));
-    expect(tooFewRes.status).toBe(400);
+    expect(tooFewRes.status).toBe(422);
   });
 
   it("mengembalikan status REVISION -> DRAFT saat dataset diunggah/dihapus pada masa revisi, dan menolak HTTP 403 saat status VERIFIED", async () => {
@@ -317,10 +328,10 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
     );
 
     // Set status survei menjadi REVISION lalu unggah dataset -> otomatis kembali ke DRAFT
-    await prisma.survey.update({
+    await prisma.postSurvey.update({
       where: { id: surveyId },
       data: {
-        status: SurveyStatus.REVISION,
+        status: PostSurveyStatus.REVISION,
         revisionNote: "Unggah ulang dataset suhu dengan kalibrasi terbaru.",
       },
     });
@@ -350,9 +361,9 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
     createdCsvUrls.push(uploadSecond.body.dataset.rawFileUrl);
 
     // Set kembali ke REVISION lalu hapus dataset ke-2 -> otomatis kembali ke DRAFT
-    await prisma.survey.update({
+    await prisma.postSurvey.update({
       where: { id: surveyId },
-      data: { status: SurveyStatus.REVISION },
+      data: { status: PostSurveyStatus.REVISION },
     });
 
     const delOnRev = await userAgent.delete(`/api/datasets/${dataset2Id}`);
@@ -361,10 +372,10 @@ describe("Fase 4 — Repositori Multi-Dataset Raw CSV SHA-256, Komputasi Statist
     expect(delOnRev.body.survey.datasets.length).toBe(1);
 
     // Kunci survei menjadi VERIFIED (verifiedById != createdById)
-    await prisma.survey.update({
+    await prisma.postSurvey.update({
       where: { id: surveyId },
       data: {
-        status: SurveyStatus.VERIFIED,
+        status: PostSurveyStatus.VERIFIED,
         verifiedById: adminAhmadId,
         verifiedAt: new Date(),
       },

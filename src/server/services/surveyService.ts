@@ -13,14 +13,14 @@ import {
 export const SURVEY_INCLUDE = {
   createdBy: true,
   verifiedBy: true,
-  photos: { orderBy: [{ sortOrder: "asc" as const }, { id: "asc" as const }] },
+  photos: { orderBy: { id: "asc" as const } },
   datasets: {
     include: { parameter: true },
     orderBy: { id: "asc" as const },
   },
-} satisfies Prisma.SurveyInclude;
+} satisfies Prisma.PostSurveyInclude;
 
-export type SurveyWithRelations = Prisma.SurveyGetPayload<{
+export type SurveyWithRelations = Prisma.PostSurveyGetPayload<{
   include: typeof SURVEY_INCLUDE;
 }>;
 
@@ -269,7 +269,7 @@ export function serializeSurvey(s: SurveyWithRelations) {
     reportGeneratedAt: s.pdfGeneratedAt ? s.pdfGeneratedAt.toISOString() : null,
     pdfGeneratedAtWib: formatWibDateTime(s.pdfGeneratedAt),
     revisionNote: s.revisionNote,
-    verificationNote: s.verificationNote,
+    verificationNote: s.status === "VERIFIED" ? s.revisionNote : null,
     createdById: s.createdById,
     verifiedById: s.verifiedById,
     verifiedAt: s.verifiedAt ? s.verifiedAt.toISOString() : null,
@@ -288,62 +288,98 @@ export function serializeSurvey(s: SurveyWithRelations) {
           role: s.verifiedBy.role,
         }
       : null,
-    photos: s.photos.map((p) => ({
+    photos: s.photos.map((p, idx) => ({
       id: p.id,
-      photoUrl: p.photoUrl,
+      fileName: p.fileName,
+      filePath: p.filePath,
+      photoUrl: p.filePath,
       caption: p.caption,
-      fileSizeByte: p.fileSizeByte,
+      fileSize: p.fileSize,
+      fileSizeByte: p.fileSize,
       mimeType: p.mimeType,
-      sortOrder: p.sortOrder,
+      sortOrder: idx + 1,
     })),
     datasets: s.datasets.map((d) => {
-      const timeSeries = normalizeTimeSeriesPoints(d.timeSeriesJson);
-      const blandAltman = normalizeBlandAltmanPoints(d.blandAltmanJson);
-      const topSamples = normalizeTopSampleRows(d.topSamplesJson);
+      const metricsObj =
+        d.metricsJson && typeof d.metricsJson === "object" && !Array.isArray(d.metricsJson)
+          ? (d.metricsJson as Record<string, unknown>)
+          : {};
+      const chartObj =
+        d.chartSeriesJson &&
+        typeof d.chartSeriesJson === "object" &&
+        !Array.isArray(d.chartSeriesJson)
+          ? (d.chartSeriesJson as Record<string, unknown>)
+          : {};
+
+      const timeSeries = normalizeTimeSeriesPoints(
+        (Array.isArray(d.chartSeriesJson)
+          ? d.chartSeriesJson
+          : (chartObj.timeSeries as Prisma.JsonValue)) ?? []
+      );
+      const blandAltman = normalizeBlandAltmanPoints(
+        (chartObj.blandAltman as Prisma.JsonValue) ?? []
+      );
+      const topSamples = normalizeTopSampleRows(d.sampleRowsJson);
       const chartPayload: TelemetryChartPayload = {
         timeSeries,
         blandAltman,
         topSamples,
       };
-      const { instrumentName, standardName } = extractInstrumentAndStandard(
-        d.instrumentName
-      );
+      const extracted = extractInstrumentAndStandard(d.instrumentName);
+      const instrumentName = extracted.instrumentName;
+      const standardName = d.standardName || extracted.standardName;
+
+      const droppedRowCount = Number(metricsObj.droppedRowCount ?? 0);
+      const isConstantSeries = Boolean(metricsObj.isConstantSeries ?? false);
+      const pearsonR =
+        metricsObj.pearsonR === null || metricsObj.pearsonR === undefined
+          ? null
+          : Number(metricsObj.pearsonR);
+      const maeValue = Number(metricsObj.maeValue ?? metricsObj.mae ?? 0);
+      const rmseValue = Number(metricsObj.rmseValue ?? metricsObj.rmse ?? 0);
+      const baMeanBias = Number(metricsObj.baMeanBias ?? metricsObj.meanBias ?? 0);
+      const baSdDiff = Number(metricsObj.baSdDiff ?? metricsObj.stdDevDiff ?? 0);
+      const baUpperLoa = Number(metricsObj.baUpperLoa ?? metricsObj.loaUpper ?? 0);
+      const baLowerLoa = Number(metricsObj.baLowerLoa ?? metricsObj.loaLower ?? 0);
 
       return {
         id: d.id,
         surveyId: d.surveyId,
         parameterId: d.parameterId,
-        parameterCode: d.parameter.parameterCode,
-        parameterName: d.parameter.parameterName,
+        parameterCode: d.parameter.code,
+        parameterName: d.parameter.name,
         unit: d.parameter.unit,
         equipmentCode: d.equipmentCode,
         instrumentName,
         standardName,
         originalFileName: d.originalFileName,
-        rawFileUrl: d.rawFileUrl,
-        fileSizeByte: d.fileSizeByte,
-        sha256Checksum: d.sha256Checksum,
+        rawFileUrl: d.storedFilePath,
+        storedFilePath: d.storedFilePath,
+        fileSizeByte: d.fileSize,
+        fileSize: d.fileSize,
+        sha256Checksum: d.sha256Hash,
+        sha256Hash: d.sha256Hash,
         rowCount: d.rowCount,
-        droppedRowCount: d.droppedRowCount,
-        isConstantSeries: d.isConstantSeries,
-        pearsonR: d.pearsonR,
-        mae: d.maeValue,
-        maeValue: d.maeValue,
-        rmse: d.rmseValue,
-        rmseValue: d.rmseValue,
-        meanBias: d.baMeanBias,
-        baMeanBias: d.baMeanBias,
-        stdDevDiff: d.baSdDiff,
-        baSdDiff: d.baSdDiff,
-        loaUpper: d.baUpperLoa,
-        baUpperLoa: d.baUpperLoa,
-        loaLower: d.baLowerLoa,
-        baLowerLoa: d.baLowerLoa,
+        droppedRowCount,
+        isConstantSeries,
+        pearsonR,
+        mae: maeValue,
+        maeValue,
+        rmse: rmseValue,
+        rmseValue,
+        meanBias: baMeanBias,
+        baMeanBias,
+        stdDevDiff: baSdDiff,
+        baSdDiff,
+        loaUpper: baUpperLoa,
+        baUpperLoa,
+        loaLower: baLowerLoa,
+        baLowerLoa,
         chartPayload,
         timeSeries,
         blandAltman,
         topSamples,
-        processedAtWib: formatWibDateTime(d.processedAt),
+        processedAtWib: formatWibDateTime(d.updatedAt),
       };
     }),
   };
@@ -357,7 +393,7 @@ export async function findSurveyByIdOrCode(idOrCode: string | number) {
   if (!raw) return null;
 
   const isNumeric = /^\d+$/.test(raw);
-  return prisma.survey.findFirst({
+  return prisma.postSurvey.findFirst({
     where: isNumeric ? { id: Number(raw) } : { surveyCode: raw },
     include: SURVEY_INCLUDE,
   });

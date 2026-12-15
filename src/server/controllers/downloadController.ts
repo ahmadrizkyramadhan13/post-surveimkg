@@ -38,7 +38,7 @@ export async function downloadDatasetCsv(req: Request, res: Response) {
     }
 
     const storageRoot = resolveStorageRoot();
-    const candidatePath1 = resolveSafeRawCsvFilePath(dataset.rawFileUrl);
+    const candidatePath1 = resolveSafeRawCsvFilePath(dataset.storedFilePath);
     const candidatePath2 = path.resolve(storageRoot, "raw-csv", path.basename(dataset.originalFileName));
 
     const filePath =
@@ -64,8 +64,8 @@ export async function downloadDatasetCsv(req: Request, res: Response) {
       "Content-Disposition",
       `attachment; filename="${path.basename(dataset.originalFileName)}"`
     );
-    res.setHeader("X-Checksum-SHA256", dataset.sha256Checksum);
-    res.setHeader("ETag", `"${dataset.sha256Checksum}"`);
+    res.setHeader("X-Checksum-SHA256", dataset.sha256Hash);
+    res.setHeader("ETag", `"${dataset.sha256Hash}"`);
 
     return res.sendFile(filePath);
   } catch (err) {

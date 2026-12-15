@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { SurveyStatus } from "@prisma/client";
+import { PostSurveyStatus } from "@prisma/client";
 import { prisma } from "../utils/db";
 import { getRequestIp, recordAuditLog } from "../utils/audit";
 import {
@@ -44,8 +44,9 @@ export async function generateSurveyPdfEndpoint(req: Request, res: Response) {
     await recordAuditLog({
       actorId: actor.id,
       action: "GENERATE_PDF",
-      entity: "Survey",
+      entity: "PostSurvey",
       entityId: existing.id,
+      surveyId: existing.id,
       before: {
         status: existing.status,
         pdfReportUrl: existing.pdfReportUrl,
@@ -99,7 +100,7 @@ export async function submitForVerification(req: Request, res: Response) {
       });
     }
 
-    if (existing.status === SurveyStatus.VERIFIED) {
+    if (existing.status === PostSurveyStatus.VERIFIED) {
       return res.status(403).json({
         error: "Forbidden",
         message: LOCKED_ERROR_MESSAGE,
@@ -118,16 +119,16 @@ export async function submitForVerification(req: Request, res: Response) {
       return res.status(400).json({
         error: "ValidationError",
         message:
-          "Minimal 1 foto dokumentasi lapangan (SurveyPhoto) wajib diunggah sebelum mengajukan verifikasi ke Admin.",
+          "Minimal 1 foto dokumentasi lapangan (PostSurveyPhoto) wajib diunggah sebelum mengajukan verifikasi ke Admin.",
       });
     }
 
     const previousStatus = existing.status;
 
-    await prisma.survey.update({
+    await prisma.postSurvey.update({
       where: { id: existing.id },
       data: {
-        status: SurveyStatus.PROCESSED,
+        status: PostSurveyStatus.PROCESSED,
       },
     });
 
@@ -135,7 +136,7 @@ export async function submitForVerification(req: Request, res: Response) {
     const finalSurvey =
       generated?.survey ||
       serializeSurvey(
-        await prisma.survey.findUniqueOrThrow({
+        await prisma.postSurvey.findUniqueOrThrow({
           where: { id: existing.id },
           include: SURVEY_INCLUDE,
         })
@@ -144,15 +145,16 @@ export async function submitForVerification(req: Request, res: Response) {
     await recordAuditLog({
       actorId: actor.id,
       action: "SUBMIT_VERIFICATION",
-      entity: "Survey",
+      entity: "PostSurvey",
       entityId: existing.id,
+      surveyId: existing.id,
       before: {
         status: previousStatus,
         datasetCount: existing.datasets.length,
         photoCount: existing.photos.length,
       },
       after: {
-        status: SurveyStatus.PROCESSED,
+        status: PostSurveyStatus.PROCESSED,
         pdfReportUrl: finalSurvey.pdfReportUrl,
         reportPdfPath: finalSurvey.reportPdfPath,
         datasetCount: finalSurvey.datasets.length,
@@ -195,7 +197,7 @@ export async function verifySurvey(req: Request, res: Response) {
       });
     }
 
-    if (existing.status === SurveyStatus.VERIFIED) {
+    if (existing.status === PostSurveyStatus.VERIFIED) {
       return res.status(403).json({
         error: "Forbidden",
         message: LOCKED_ERROR_MESSAGE,
@@ -221,13 +223,13 @@ export async function verifySurvey(req: Request, res: Response) {
     const beforeSnapshot = buildSurveyAuditSnapshot(existing);
     const verifiedAt = new Date();
 
-    await prisma.survey.update({
+    await prisma.postSurvey.update({
       where: { id: existing.id },
       data: {
-        status: SurveyStatus.VERIFIED,
+        status: PostSurveyStatus.VERIFIED,
         verifiedById: actor.id,
         verifiedAt,
-        verificationNote,
+        revisionNote: verificationNote,
       },
     });
 
@@ -236,7 +238,7 @@ export async function verifySurvey(req: Request, res: Response) {
     const finalSurvey =
       generated?.survey ||
       serializeSurvey(
-        await prisma.survey.findUniqueOrThrow({
+        await prisma.postSurvey.findUniqueOrThrow({
           where: { id: existing.id },
           include: SURVEY_INCLUDE,
         })
@@ -245,11 +247,12 @@ export async function verifySurvey(req: Request, res: Response) {
     await recordAuditLog({
       actorId: actor.id,
       action: "VERIFY_SURVEY",
-      entity: "Survey",
+      entity: "PostSurvey",
       entityId: existing.id,
+      surveyId: existing.id,
       before: beforeSnapshot,
       after: {
-        status: SurveyStatus.VERIFIED,
+        status: PostSurveyStatus.VERIFIED,
         verifiedById: actor.id,
         verifiedByName: actor.name,
         verifiedAt: verifiedAt.toISOString(),
@@ -299,7 +302,7 @@ export async function requestSurveyRevision(req: Request, res: Response) {
       });
     }
 
-    if (existing.status === SurveyStatus.VERIFIED) {
+    if (existing.status === PostSurveyStatus.VERIFIED) {
       return res.status(403).json({
         error: "Forbidden",
         message: LOCKED_ERROR_MESSAGE,
@@ -319,14 +322,13 @@ export async function requestSurveyRevision(req: Request, res: Response) {
     const beforeSnapshot = buildSurveyAuditSnapshot(existing);
 
     const updatedSurvey = await prisma.$transaction(async (tx) => {
-      const updated = await tx.survey.update({
+      const updated = await tx.postSurvey.update({
         where: { id: existing.id },
         data: {
-          status: SurveyStatus.REVISION,
+          status: PostSurveyStatus.REVISION,
           revisionNote: rawNote,
           verifiedById: null,
           verifiedAt: null,
-          verificationNote: null,
         },
         include: SURVEY_INCLUDE,
       });
@@ -335,11 +337,12 @@ export async function requestSurveyRevision(req: Request, res: Response) {
         {
           actorId: actor.id,
           action: "REQUEST_REVISION",
-          entity: "Survey",
+          entity: "PostSurvey",
           entityId: existing.id,
+          surveyId: existing.id,
           before: beforeSnapshot,
           after: {
-            status: SurveyStatus.REVISION,
+            status: PostSurveyStatus.REVISION,
             revisionNote: rawNote,
           },
           ipAddress: getRequestIp(req),

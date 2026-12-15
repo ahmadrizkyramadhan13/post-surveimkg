@@ -76,8 +76,13 @@ export interface TelemetryAnalysisResult {
 }
 
 const REQUIRED_COLUMNS = ["timestamp", "standard_value", "sensor_value"] as const;
-const MIN_VALID_ROWS = 3;
+const MIN_VALID_ROWS = 2;
 const MAX_CHART_POINTS = 300;
+const SENSOR_SENTINEL_VALUES = [-999, -9999, -999.9, 9999] as const;
+
+function isSensorSentinelValue(num: number): boolean {
+  return SENSOR_SENTINEL_VALUES.some((s) => Math.abs(num - s) < 1e-9);
+}
 
 function safeRound(value: number, digits = 4): number {
   if (!Number.isFinite(value)) return 0;
@@ -199,7 +204,8 @@ export function computeCsvTelemetryLocal(rawBuffer: Buffer): TelemetryAnalysisRe
 
   if (totalDataRows < MIN_VALID_ROWS) {
     throw new CsvValidationError(
-      `Jumlah baris data pada berkas (${totalDataRows} baris) kurang dari batas minimum (minimal ${MIN_VALID_ROWS} baris valid diperlukan).`
+      `Jumlah pasangan baris data pada berkas (${totalDataRows} baris) tidak mencukupi untuk komputasi statistik (minimal ${MIN_VALID_ROWS} pasangan baris valid diperlukan).`,
+      422
     );
   }
 
@@ -231,7 +237,12 @@ export function computeCsvTelemetryLocal(rawBuffer: Buffer): TelemetryAnalysisRe
     const stdNum = Number(rawStd);
     const senNum = Number(rawSen);
 
-    if (!Number.isFinite(stdNum) || !Number.isFinite(senNum)) {
+    if (
+      !Number.isFinite(stdNum) ||
+      !Number.isFinite(senNum) ||
+      isSensorSentinelValue(stdNum) ||
+      isSensorSentinelValue(senNum)
+    ) {
       continue;
     }
 
@@ -249,7 +260,8 @@ export function computeCsvTelemetryLocal(rawBuffer: Buffer): TelemetryAnalysisRe
 
   if (rowCount < MIN_VALID_ROWS) {
     throw new CsvValidationError(
-      `Jumlah baris valid setelah pembersihan NaN hanya ${rowCount} baris (${droppedRowCount} baris rusak dibuang). Minimal diperlukan ${MIN_VALID_ROWS} baris valid.`
+      `Pasangan baris valid setelah penyaringan NaN dan nilai error sensor (-999/-9999/-999.9/9999) hanya ${rowCount} baris (${droppedRowCount} baris dibuang). Minimal diperlukan ${MIN_VALID_ROWS} pasangan baris valid.`,
+      422
     );
   }
 
@@ -446,7 +458,7 @@ export async function computeCsvTelemetry(
         // Gunakan pesan default
       }
       if (response.status >= 400 && response.status < 500) {
-        throw new CsvValidationError(errMsg, 400);
+        throw new CsvValidationError(errMsg, response.status);
       }
     } else {
       const pyResult = (await response.json()) as Partial<TelemetryAnalysisResult>;

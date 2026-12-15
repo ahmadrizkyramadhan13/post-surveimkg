@@ -4,8 +4,8 @@ import { formatWibDateTime } from "../utils/date";
 import { serializeSurvey, SURVEY_INCLUDE } from "../services/surveyService";
 
 async function fetchDashboardAndHistoryData() {
-  const [rawSurveys, stations, parameters] = await Promise.all([
-    prisma.survey.findMany({
+  const [rawSurveys, rawStations, rawParameters] = await Promise.all([
+    prisma.postSurvey.findMany({
       include: SURVEY_INCLUDE,
       orderBy: [{ actualDeparture: "desc" }, { id: "asc" }],
     }),
@@ -20,6 +20,16 @@ async function fetchDashboardAndHistoryData() {
   ]);
 
   const surveys = rawSurveys.map(serializeSurvey);
+  const stations = rawStations.map((st) => ({
+    ...st,
+    stationName: st.name,
+    address: [st.city, st.province].filter(Boolean).join(", ") || null,
+  }));
+  const parameters = rawParameters.map((pr) => ({
+    ...pr,
+    parameterCode: pr.code,
+    parameterName: pr.name,
+  }));
 
   const kpi = {
     PROCESSED: surveys.filter((s) => s.status === "PROCESSED").length,

@@ -27,9 +27,15 @@ app.add_middleware(
 )
 
 REQUIRED_COLUMNS = ("timestamp", "standard_value", "sensor_value")
-MIN_VALID_ROWS = 3
+MIN_VALID_ROWS = 2
 MAX_CHART_POINTS = 300
 MAX_CSV_SIZE_BYTES = 20 * 1024 * 1024  # 20 MB
+SENSOR_SENTINEL_VALUES = (-999.0, -9999.0, -999.9, 9999.0)
+
+
+class InsufficientValidRowsError(ValueError):
+    """Dilempar ketika pasangan baris valid < MIN_VALID_ROWS (HTTP 422)."""
+    pass
 
 WIB_TZ = timezone(timedelta(hours=7))
 SHORT_MONTHS_ID = (
@@ -157,15 +163,23 @@ def analyze_csv_bytes(
         except Exception as exc:
             raise ValueError("Enkoding berkas dataset tidak dapat dibaca (gunakan UTF-8).") from exc
 
-    delimiter = detect_tabular_delimiter(text_content)
+    # Abaikan baris kosong (blank lines) dan pangkas spasi di ujung baris
+    non_empty_lines = [line.strip() for line in text_content.splitlines() if line.strip()]
+    if not non_empty_lines:
+        raise ValueError("Berkas CSV/TXT kosong atau tidak memiliki isi data.")
+
+    cleaned_text = "\n".join(non_empty_lines)
+    delimiter = detect_tabular_delimiter(cleaned_text)
 
     try:
         df = pd.read_csv(
-            io.StringIO(text_content),
+            io.StringIO(cleaned_text),
             sep=delimiter,
             dtype=str,
+            skip_blank_lines=True,
+            skipinitialspace=True,
             keep_default_na=True,
-            na_values=["", "NA", "N/A", "null", "NULL", "NaN", "nan", "-"],
+            na_values=["", "NA", "N/A", "na", "n/a", "null", "NULL", "NaN", "nan", "None", "none", "-"],
         )
     except Exception as exc:
         raise ValueError(f"Format berkas CSV/TXT tidak valid atau rusak: {exc}") from exc
@@ -183,23 +197,42 @@ def analyze_csv_bytes(
 
     total_rows = int(len(df))
     if total_rows < MIN_VALID_ROWS:
-        raise ValueError(
-            f"Jumlah baris data pada CSV ({total_rows} baris) kurang dari batas minimum "
-            f"(minimal {MIN_VALID_ROWS} baris valid diperlukan)."
+        raise InsufficientValidRowsError(
+            f"Jumlah pasangan baris data pada berkas ({total_rows} baris) tidak mencukupi "
+            f"untuk komputasi statistik (minimal {MIN_VALID_ROWS} pasangan baris valid diperlukan)."
         )
 
-    # Pembersihan baris kosong, NaN, atau non-numerik
+    # Pembersihan baris kosong, spasi berlebih, NaN, non-numerik, dan nilai sentinel/error sensor
     work_df = df[list(REQUIRED_COLUMNS)].copy()
-    work_df["timestamp"] = work_df["timestamp"].astype(str).str.strip()
-    valid_ts_mask = (
-        df["timestamp"].notna()
-        & (work_df["timestamp"] != "")
-        & (work_df["timestamp"].str.lower() != "nan")
-        & (work_df["timestamp"].str.lower() != "none")
+    work_df["timestamp"] = work_df["timestamp"].fillna("").astype(str).str.strip().str.strip('"').str.strip("'")
+    work_df["standard_clean"] = (
+        work_df["standard_value"].fillna("").astype(str).str.strip().str.strip('"').str.strip("'")
+    )
+    work_df["sensor_clean"] = (
+        work_df["sensor_value"].fillna("").astype(str).str.strip().str.strip('"').str.strip("'")
     )
 
-    work_df["standard_num"] = pd.to_numeric(work_df["standard_value"], errors="coerce")
-    work_df["sensor_num"] = pd.to_numeric(work_df["sensor_value"], errors="coerce")
+    invalid_str_tokens = {"", "na", "n/a", "null", "nan", "none", "-"}
+    valid_ts_mask = (
+        (work_df["timestamp"] != "")
+        & (~work_df["timestamp"].str.lower().isin(invalid_str_tokens))
+    )
+
+    work_df["standard_num"] = pd.to_numeric(work_df["standard_clean"], errors="coerce")
+    work_df["sensor_num"] = pd.to_numeric(work_df["sensor_clean"], errors="coerce")
+
+    std_not_sentinel = ~np.isclose(
+        work_df["standard_num"].to_numpy(dtype=np.float64)[:, None],
+        np.array(SENSOR_SENTINEL_VALUES, dtype=np.float64)[None, :],
+        atol=1e-9,
+        equal_nan=False,
+    ).any(axis=1)
+    sen_not_sentinel = ~np.isclose(
+        work_df["sensor_num"].to_numpy(dtype=np.float64)[:, None],
+        np.array(SENSOR_SENTINEL_VALUES, dtype=np.float64)[None, :],
+        atol=1e-9,
+        equal_nan=False,
+    ).any(axis=1)
 
     finite_mask = (
         valid_ts_mask
@@ -207,6 +240,8 @@ def analyze_csv_bytes(
         & work_df["sensor_num"].notna()
         & np.isfinite(work_df["standard_num"])
         & np.isfinite(work_df["sensor_num"])
+        & std_not_sentinel
+        & sen_not_sentinel
     )
 
     clean_df = work_df.loc[finite_mask].reset_index(drop=True)
@@ -214,9 +249,10 @@ def analyze_csv_bytes(
     dropped_row_count = int(total_rows - row_count)
 
     if row_count < MIN_VALID_ROWS:
-        raise ValueError(
-            f"Jumlah baris valid setelah pembersihan NaN hanya {row_count} baris "
-            f"({dropped_row_count} baris rusak dibuang). Minimal diperlukan {MIN_VALID_ROWS} baris valid."
+        raise InsufficientValidRowsError(
+            f"Pasangan baris valid setelah penyaringan NaN dan nilai error sensor (-999/-9999/-999.9/9999) "
+            f"hanya {row_count} baris ({dropped_row_count} baris dibuang). "
+            f"Minimal diperlukan {MIN_VALID_ROWS} pasangan baris valid."
         )
 
     std_arr = clean_df["standard_num"].to_numpy(dtype=np.float64)
@@ -439,6 +475,8 @@ async def compute_statistics(request: Request):
         raw_bytes, metadata = await extract_csv_and_metadata(request)
         result = analyze_csv_bytes(raw_bytes, metadata)
         return JSONResponse(status_code=200, content=result)
+    except InsufficientValidRowsError as err:
+        return build_error_response(str(err), status_code=422)
     except ValueError as err:
         return build_error_response(str(err), status_code=400)
     except Exception as err:

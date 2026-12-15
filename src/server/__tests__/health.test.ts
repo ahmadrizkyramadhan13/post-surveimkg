@@ -17,6 +17,6 @@ describe("Fase 0 — Server Scaffold & Healthcheck", () => {
     expect(res.status).toBe(200);
     expect(res.headers["x-inertia"]).toBe("true");
     expect(res.body.component).toBe("Welcome");
-    expect(res.body.props.database).toBe("db_postsurvei");
+    expect(res.body.props.database).toBe("db_survei");
   });
 });

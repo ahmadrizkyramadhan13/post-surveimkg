@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { SurveyStatus } from "@prisma/client";
+import { PostSurveyStatus } from "@prisma/client";
 import { prisma } from "../utils/db";
 import { getRequestIp, recordAuditLog } from "../utils/audit";
 import {
@@ -89,7 +89,7 @@ interface ParsedSurveyPayload {
   actualReturn: Date;
   durationDays: number;
   teamSummary: string;
-  fieldNotes: string | null;
+  fieldNotes: string;
 }
 
 function normalizePersonnelArray(raw: unknown): PersonnelEntry[] {
@@ -139,7 +139,7 @@ async function parseAndValidateSurveyPayload(
       where: { stationCode, isActive: true },
     });
     if (station) {
-      if (!rawLocationName) rawLocationName = station.stationName;
+      if (!rawLocationName) rawLocationName = station.name;
       if (rawLat === null) rawLat = station.latitude;
       if (rawLon === null) rawLon = station.longitude;
     }
@@ -203,7 +203,7 @@ async function parseAndValidateSurveyPayload(
     rawTeamSummary,
     "Ringkasan tim lapangan (teamSummary)"
   );
-  const fieldNotes = normalizeOptionalText(body.fieldNotes);
+  const fieldNotes = normalizeOptionalText(body.fieldNotes) ?? "";
 
   return {
     surveyCode,
@@ -258,7 +258,7 @@ export async function createSurvey(req: Request, res: Response) {
       (req.body ?? {}) as Record<string, unknown>
     );
 
-    const existingCode = await prisma.survey.findUnique({
+    const existingCode = await prisma.postSurvey.findUnique({
       where: { surveyCode: payload.surveyCode },
       select: { id: true },
     });
@@ -270,10 +270,10 @@ export async function createSurvey(req: Request, res: Response) {
     }
 
     const created = await prisma.$transaction(async (tx) => {
-      const survey = await tx.survey.create({
+      const survey = await tx.postSurvey.create({
         data: {
           ...payload,
-          status: SurveyStatus.DRAFT,
+          status: PostSurveyStatus.DRAFT,
           createdById: actor.id,
         },
         include: SURVEY_INCLUDE,
@@ -283,8 +283,9 @@ export async function createSurvey(req: Request, res: Response) {
         {
           actorId: actor.id,
           action: "CREATE_SURVEY",
-          entity: "Survey",
+          entity: "PostSurvey",
           entityId: survey.id,
+          surveyId: survey.id,
           before: null,
           after: buildSurveyAuditSnapshot(survey),
           ipAddress: getRequestIp(req),
@@ -322,7 +323,7 @@ export async function updateSurvey(req: Request, res: Response) {
       });
     }
 
-    if (existing.status === SurveyStatus.VERIFIED) {
+    if (existing.status === PostSurveyStatus.VERIFIED) {
       return res.status(403).json({
         error: "Forbidden",
         message: "Laporan telah diverifikasi dan terkunci secara permanen",
@@ -335,7 +336,7 @@ export async function updateSurvey(req: Request, res: Response) {
     );
 
     if (payload.surveyCode !== existing.surveyCode) {
-      const duplicate = await prisma.survey.findUnique({
+      const duplicate = await prisma.postSurvey.findUnique({
         where: { surveyCode: payload.surveyCode },
         select: { id: true },
       });
@@ -348,16 +349,14 @@ export async function updateSurvey(req: Request, res: Response) {
     }
 
     const nextStatus =
-      existing.status === SurveyStatus.REVISION && actor.role === "USER"
-        ? SurveyStatus.DRAFT
-        : existing.status === SurveyStatus.REVISION
-        ? SurveyStatus.DRAFT
+      existing.status === PostSurveyStatus.REVISION
+        ? PostSurveyStatus.DRAFT
         : existing.status;
 
     const beforeSnapshot = buildSurveyAuditSnapshot(existing);
 
     const updated = await prisma.$transaction(async (tx) => {
-      const survey = await tx.survey.update({
+      const survey = await tx.postSurvey.update({
         where: { id: existing.id },
         data: {
           ...payload,
@@ -370,8 +369,9 @@ export async function updateSurvey(req: Request, res: Response) {
         {
           actorId: actor.id,
           action: "UPDATE_SURVEY",
-          entity: "Survey",
+          entity: "PostSurvey",
           entityId: survey.id,
+          surveyId: survey.id,
           before: beforeSnapshot,
           after: buildSurveyAuditSnapshot(survey),
           ipAddress: getRequestIp(req),
@@ -383,7 +383,7 @@ export async function updateSurvey(req: Request, res: Response) {
     });
 
     const returnedToDraft =
-      existing.status === SurveyStatus.REVISION && updated.status === SurveyStatus.DRAFT;
+      existing.status === PostSurveyStatus.REVISION && updated.status === PostSurveyStatus.DRAFT;
 
     return res.status(200).json({
       message: returnedToDraft

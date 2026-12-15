@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
-import { SurveyStatus } from "@prisma/client";
+import { PostSurveyStatus, SurveyStatus } from "@prisma/client";
 import { createApp } from "../app";
 import { prisma } from "../utils/db";
 import { resolveSafePhotoFilePath } from "../services/surveyService";
@@ -17,7 +17,7 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
   const testRunSuffix = Date.now();
   const createdSurveyIds: number[] = [];
   const createdPhotoUrls: string[] = [];
-  const createdTicketCodes: string[] = [];
+  const createdPreSurveyIds: number[] = [];
 
   let userAgent: ReturnType<typeof request.agent>;
   let adminAgent: ReturnType<typeof request.agent>;
@@ -27,16 +27,16 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
   beforeAll(async () => {
     userAgent = request.agent(app);
     const loginUser = await userAgent.post("/api/auth/login").send({
-      identifier: "199304122016021002", // Johanes Kevin (USER)
-      password: "bmkg12345",
+      identifier: "johanes.kevin@bmkg.go.id", // Johanes Kevin (USER)
+      password: "User@Bmkg2026",
     });
     expect(loginUser.status).toBe(200);
     userKevinId = loginUser.body.user.id;
 
     adminAgent = request.agent(app);
     const loginAdmin = await adminAgent.post("/api/auth/login").send({
-      identifier: "199805222024011001", // Ahmad Rizky Ramadhan (ADMIN)
-      password: "bmkg12345",
+      identifier: "ahmad.rizky@bmkg.go.id", // Ahmad Rizky Ramadhan (ADMIN)
+      password: "Admin@Bmkg2026",
     });
     expect(loginAdmin.status).toBe(200);
     adminAhmadId = loginAdmin.body.user.id;
@@ -51,15 +51,15 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
       }
     }
 
-    // Bersihkan hanya record uji yang dibuat pada suite ini (tanpa perintah destruktif)
+    // Bersihkan hanya record uji yang dibuat pada suite ini (tanpa menyentuh User atau data asli Pra-Survei)
     if (createdSurveyIds.length > 0) {
-      const photos = await prisma.surveyPhoto.findMany({
+      const photos = await prisma.postSurveyPhoto.findMany({
         where: { surveyId: { in: createdSurveyIds } },
-        select: { id: true, photoUrl: true },
+        select: { id: true, filePath: true },
       });
 
       for (const p of photos) {
-        const filePath = resolveSafePhotoFilePath(p.photoUrl);
+        const filePath = resolveSafePhotoFilePath(p.filePath);
         if (filePath && fs.existsSync(filePath)) {
           await fs.promises.unlink(filePath).catch(() => undefined);
         }
@@ -69,23 +69,28 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
       const surveyIdStrings = createdSurveyIds.map((id) => String(id));
 
       if (photoIds.length > 0) {
-        await prisma.auditLog.deleteMany({
-          where: { entity: "SurveyPhoto", entityId: { in: photoIds } },
+        await prisma.postAuditLog.deleteMany({
+          where: { entityType: "PostSurveyPhoto", entityId: { in: photoIds } },
         });
       }
 
-      await prisma.auditLog.deleteMany({
-        where: { entity: "Survey", entityId: { in: surveyIdStrings } },
+      await prisma.postAuditLog.deleteMany({
+        where: {
+          OR: [
+            { surveyId: { in: createdSurveyIds } },
+            { entityType: "PostSurvey", entityId: { in: surveyIdStrings } },
+          ],
+        },
       });
 
-      await prisma.survey.deleteMany({
+      await prisma.postSurvey.deleteMany({
         where: { id: { in: createdSurveyIds } },
       });
     }
 
-    if (createdTicketCodes.length > 0) {
-      await prisma.preSurveyTicket.deleteMany({
-        where: { ticketCode: { in: createdTicketCodes } },
+    if (createdPreSurveyIds.length > 0) {
+      await prisma.survey.deleteMany({
+        where: { id: { in: createdPreSurveyIds } },
       });
     }
   });
@@ -126,10 +131,10 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
     expect(created.actualDepartureWib).toBe("01 Mar 2026, 07:30 WIB");
     expect(created.actualReturnWib).toBe("04 Mar 2026, 14:30 WIB");
 
-    // Cek pencatatan AuditLog CREATE_SURVEY
-    const audit = await prisma.auditLog.findFirst({
+    // Cek pencatatan PostAuditLog CREATE_SURVEY
+    const audit = await prisma.postAuditLog.findFirst({
       where: {
-        entity: "Survey",
+        entityType: "PostSurvey",
         entityId: String(created.id),
         action: "CREATE_SURVEY",
       },
@@ -295,10 +300,10 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
       expect(fs.existsSync(deletedFilePath)).toBe(false);
     }
 
-    // Verifikasi AuditLog UPLOAD_PHOTO, UPDATE_PHOTO, DELETE_PHOTO tercatat
-    const photoAudits = await prisma.auditLog.findMany({
+    // Verifikasi PostAuditLog UPLOAD_PHOTO, UPDATE_PHOTO, DELETE_PHOTO tercatat
+    const photoAudits = await prisma.postAuditLog.findMany({
       where: {
-        entity: "SurveyPhoto",
+        entityType: "PostSurveyPhoto",
         entityId: String(targetPhotoId),
       },
     });
@@ -326,10 +331,10 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
     createdSurveyIds.push(surveyId);
 
     // 1. Set survei menjadi REVISION lalu edit metadata via PUT /api/surveys/:id -> kembali ke DRAFT
-    await prisma.survey.update({
+    await prisma.postSurvey.update({
       where: { id: surveyId },
       data: {
-        status: SurveyStatus.REVISION,
+        status: PostSurveyStatus.REVISION,
         revisionNote: "Mohon perbarui deskripsi lapangan & lampirkan foto mast.",
       },
     });
@@ -351,9 +356,9 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
     expect(editSurveyRes.body.survey.durationDays).toBe(3);
 
     // 2. Set kembali ke REVISION, unggah foto -> otomatis kembali ke DRAFT
-    await prisma.survey.update({
+    await prisma.postSurvey.update({
       where: { id: surveyId },
-      data: { status: SurveyStatus.REVISION },
+      data: { status: PostSurveyStatus.REVISION },
     });
 
     const uploadOnRevRes = await userAgent
@@ -369,9 +374,9 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
     createdPhotoUrls.push(uploadOnRevRes.body.photos[0].photoUrl);
 
     // 3. Set kembali ke REVISION, edit caption foto -> otomatis kembali ke DRAFT
-    await prisma.survey.update({
+    await prisma.postSurvey.update({
       where: { id: surveyId },
-      data: { status: SurveyStatus.REVISION },
+      data: { status: PostSurveyStatus.REVISION },
     });
 
     const updatePhotoOnRevRes = await userAgent
@@ -381,9 +386,9 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
     expect(updatePhotoOnRevRes.body.survey.status).toBe("DRAFT");
 
     // 4. Set kembali ke REVISION, hapus foto -> otomatis kembali ke DRAFT
-    await prisma.survey.update({
+    await prisma.postSurvey.update({
       where: { id: surveyId },
-      data: { status: SurveyStatus.REVISION },
+      data: { status: PostSurveyStatus.REVISION },
     });
 
     const deletePhotoOnRevRes = await userAgent.delete(
@@ -422,10 +427,10 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
     createdPhotoUrls.push(uploadBeforeVerify.body.photos[0].photoUrl);
 
     // Kunci survei sebagai VERIFIED (verifiedById != createdById)
-    await prisma.survey.update({
+    await prisma.postSurvey.update({
       where: { id: surveyId },
       data: {
-        status: SurveyStatus.VERIFIED,
+        status: PostSurveyStatus.VERIFIED,
         verifiedById: adminAhmadId,
         verifiedAt: new Date(),
       },
@@ -487,56 +492,114 @@ describe("Fase 3 — Endpoint Kegiatan Survei, Durasi Otomatis, Multi-Upload Fot
     expect(deletePhotoLockedRes.status).toBe(403);
   });
 
-  it("mendukung tarik auto-fill Tiket Pra-Survei (TIK-2026-004/005/006), sync-ticket internal, field Provinsi/Kota/Kecamatan, dan personel > 10 orang", async () => {
-    // 1. List katalog tiket Pra-Survei
+  it("menarik tiket Pra-Survei langsung dari model Survey + SurveyTeamMember di db_survei (memfilter status layak, tanpa duplikasi Ketua Tim, & menghapus sync-ticket)", async () => {
+    const eligibleCode = `TIK-DB-ELIG-${testRunSuffix}`;
+    const draftCode = `TIK-DB-DRAFT-${testRunSuffix}`;
+
+    // Buat 1 tiket Pra-Survei berstatus ON_SURVEY (layak) dan 1 berstatus DRAFT (harus dikecualikan)
+    const eligibleSurvey = await prisma.survey.create({
+      data: {
+        surveyCode: eligibleCode,
+        title: "Kalibrasi AWS & ADCP Langsung dari db_survei",
+        status: SurveyStatus.ON_SURVEY,
+        province: "Jawa Tengah",
+        city: "Kota Semarang",
+        district: "Semarang Utara",
+        locationDetail: "Pelabuhan Tanjung Emas Dermaga Nusantara",
+        locationName:
+          "Pelabuhan Tanjung Emas Dermaga Nusantara, Kec. Semarang Utara, Kota Semarang, Prov. Jawa Tengah",
+        latitude: -6.9478,
+        longitude: 110.4226,
+        plannedDeparture: new Date("2026-05-01T01:00:00Z"),
+        plannedReturn: new Date("2026-05-04T10:00:00Z"),
+        leaderName: "Johanes Kevin, S.Tr.Inst",
+        leaderNip: "199408142019021002",
+        createdById: userKevinId,
+        teamMembers: {
+          create: [
+            // Duplikat ketua tim — tidak boleh menggandakan entri di daftar personel
+            {
+              memberName: "Johanes Kevin, S.Tr.Inst",
+              memberNip: "199408142019021002",
+              institution: "BMKG Pusat",
+              roleInTeam: "Ketua Tim",
+            },
+            {
+              memberName: "Budi Santoso, S.Tr.",
+              memberNip: "199104102015031004",
+              institution: "BMKG Pusat",
+              roleInTeam: "Teknisi Kalibrasi",
+            },
+            {
+              memberName: "Dr. Bagus Prakoso",
+              memberNip: null,
+              institution: "UNDIP Semarang",
+              roleInTeam: "Peneliti Eksternal",
+            },
+          ],
+        },
+      },
+    });
+    createdPreSurveyIds.push(eligibleSurvey.id);
+
+    const draftSurvey = await prisma.survey.create({
+      data: {
+        surveyCode: draftCode,
+        title: "Tiket Draft Pra-Survei (Tidak Boleh Muncul)",
+        status: SurveyStatus.DRAFT,
+        province: "Banten",
+        city: "Kabupaten Serang",
+        district: "Anyar",
+        locationDetail: "Pantai Anyer",
+        locationName: "Pantai Anyer, Kec. Anyar, Kabupaten Serang, Prov. Banten",
+        latitude: -6.0715,
+        longitude: 105.8872,
+        plannedDeparture: new Date("2026-05-10T01:00:00Z"),
+        plannedReturn: new Date("2026-05-12T10:00:00Z"),
+        leaderName: "Petugas Draft",
+        leaderNip: null,
+        createdById: userKevinId,
+      },
+    });
+    createdPreSurveyIds.push(draftSurvey.id);
+
+    // 1. Endpoint legacy POST /api/internal/sync-ticket sudah dihapus (404)
+    const removedSyncRes = await request(app)
+      .post("/api/internal/sync-ticket")
+      .send({ ticketCode: eligibleCode });
+    expect(removedSyncRes.status).toBe(404);
+
+    // 2. List tiket Pra-Survei dari db_survei memuat ON_SURVEY dan mengecualikan DRAFT
     const listTicketsRes = await userAgent.get("/api/pre-survey-tickets");
     expect(listTicketsRes.status).toBe(200);
     const codes = (listTicketsRes.body.tickets as Array<{ ticketCode: string }>).map(
       (t) => t.ticketCode
     );
-    expect(codes).toContain("TIK-2026-004");
-    expect(codes).toContain("TIK-2026-005");
-    expect(codes).toContain("TIK-2026-006");
+    expect(codes).toContain(eligibleCode);
+    expect(codes).not.toContain(draftCode);
 
-    // 2. Detail auto-fill TIK-2026-004 (Banten)
-    const detailRes = await userAgent.get("/api/pre-survey-tickets/TIK-2026-004");
+    // 3. Detail tiket DRAFT wajib 404
+    const draftDetailRes = await userAgent.get(`/api/pre-survey-tickets/${draftCode}`);
+    expect(draftDetailRes.status).toBe(404);
+
+    // 4. Detail auto-fill tiket ON_SURVEY memetakan seluruh header & personel tanpa duplikasi Ketua Tim
+    const detailRes = await userAgent.get(`/api/pre-survey-tickets/${eligibleCode}`);
     expect(detailRes.status).toBe(200);
-    expect(detailRes.body.ticket.province).toBe("Banten");
-    expect(detailRes.body.ticket.city).toBe("Kabupaten Serang");
-    expect(detailRes.body.ticket.district).toBe("Anyar");
-    expect(detailRes.body.ticket.personnel.length).toBeGreaterThanOrEqual(3);
-
-    // 3. Internal sync-ticket dari web Pra-Survei ke db_postsurvei
-    const syncedCode = `TIK-SYNC-${testRunSuffix}`;
-    createdTicketCodes.push(syncedCode);
-    const syncRes = await request(app)
-      .post("/api/internal/sync-ticket")
-      .send({
-        ticketCode: syncedCode,
-        title: "Survei Kalibrasi AWS Sinkronisasi Antar-DB",
-        province: "Jawa Tengah",
-        city: "Kota Semarang",
-        district: "Semarang Utara",
-        locationDetail: "Pelabuhan Tanjung Emas Dermaga Nusantara",
-        latitude: -6.9478,
-        longitude: 110.4226,
-        plannedDeparture: "2026-05-01T08:00",
-        plannedReturn: "2026-05-04T17:00",
-        personnel: [
-          { name: "Ketua Tim Internal", nip: "199304122016021002", institution: "BMKG" },
-          { name: "Mitra Eksternal UNDIP", nip: null, institution: "UNDIP" },
-        ],
-      });
-    expect(syncRes.status).toBe(200);
-    expect(syncRes.body.ticket.ticketCode).toBe(syncedCode);
-
-    const pullSyncedRes = await userAgent.get(`/api/pre-survey-tickets/${syncedCode}`);
-    expect(pullSyncedRes.status).toBe(200);
-    expect(pullSyncedRes.body.ticket.locationName).toBe(
+    const ticket = detailRes.body.ticket;
+    expect(ticket.source).toBe("db_survei");
+    expect(ticket.province).toBe("Jawa Tengah");
+    expect(ticket.city).toBe("Kota Semarang");
+    expect(ticket.district).toBe("Semarang Utara");
+    expect(ticket.locationName).toBe(
       "Pelabuhan Tanjung Emas Dermaga Nusantara, Kec. Semarang Utara, Kota Semarang, Prov. Jawa Tengah"
     );
+    expect(ticket.leaderName).toBe("Johanes Kevin, S.Tr.Inst");
+    expect(ticket.leaderNip).toBe("199408142019021002");
+    expect(ticket.personnel.length).toBe(3); // Ketua Tim (tidak duplikat) + 2 anggota
+    expect(ticket.personnel[0].institution).toBe("BMKG Pusat");
+    expect(ticket.personnel[2].institution).toBe("UNDIP Semarang");
 
-    // 4. Simpan survei dengan struktur wilayah baru & 12 personel (> 10 batas lama)
+    // 5. Simpan survei dengan struktur wilayah baru & 12 personel (> 10 batas lama)
     const manyPersonnel = Array.from({ length: 12 }, (_, idx) => ({
       name: `Personel Lapangan #${idx + 1}`,
       nip: idx % 2 === 0 ? `1990010120200110${String(idx + 10)}` : null,

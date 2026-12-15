@@ -3,7 +3,7 @@ import { prisma } from "../utils/db";
 import { getRequestIp, recordAuditLog } from "../utils/audit";
 import { formatWibDateTime } from "../utils/date";
 
-function parseRequiredString(val: unknown, label: string): string | null {
+function parseRequiredString(val: unknown): string | null {
   if (typeof val !== "string") return null;
   const trimmed = val.trim();
   return trimmed.length > 0 ? trimmed : null;
@@ -22,6 +22,43 @@ function parseCoordinate(val: unknown, min: number, max: number): number | null 
   return num;
 }
 
+function serializeStation(st: {
+  id: number;
+  stationCode: string;
+  name: string;
+  province: string | null;
+  city: string | null;
+  latitude: number;
+  longitude: number;
+  elevation: number | null;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  return {
+    ...st,
+    stationName: st.name,
+    address: [st.city, st.province].filter(Boolean).join(", ") || null,
+  };
+}
+
+function serializeParameter(pr: {
+  id: number;
+  code: string;
+  name: string;
+  unit: string;
+  description: string | null;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  return {
+    ...pr,
+    parameterCode: pr.code,
+    parameterName: pr.name,
+  };
+}
+
 /**
  * GET /api/master/stations
  */
@@ -30,12 +67,12 @@ export async function listStations(req: Request, res: Response) {
     const includeInactive =
       req.query.includeInactive === "true" && req.session.user?.role === "ADMIN";
 
-    const stations = await prisma.stationMaster.findMany({
+    const rows = await prisma.stationMaster.findMany({
       where: includeInactive ? undefined : { isActive: true },
       orderBy: { stationCode: "asc" },
     });
 
-    return res.status(200).json({ stations });
+    return res.status(200).json({ stations: rows.map(serializeStation) });
   } catch (err) {
     console.error("List stations error:", err);
     return res.status(500).json({
@@ -53,13 +90,14 @@ export async function createStation(req: Request, res: Response) {
     const actor = req.session.user!;
     const body = (req.body ?? {}) as Record<string, unknown>;
 
-    const stationCode = parseRequiredString(body.stationCode, "Kode Stasiun");
-    const stationName = parseRequiredString(body.stationName, "Nama Stasiun");
+    const stationCode = parseRequiredString(body.stationCode);
+    const name = parseRequiredString(body.name ?? body.stationName);
     const latitude = parseCoordinate(body.latitude, -90, 90);
     const longitude = parseCoordinate(body.longitude, -180, 180);
-    const address = parseOptionalString(body.address);
+    const province = parseOptionalString(body.province);
+    const city = parseOptionalString(body.city ?? body.address);
 
-    if (!stationCode || !stationName || latitude === null || longitude === null) {
+    if (!stationCode || !name || latitude === null || longitude === null) {
       return res.status(400).json({
         error: "ValidationError",
         message:
@@ -81,10 +119,11 @@ export async function createStation(req: Request, res: Response) {
       const station = await tx.stationMaster.create({
         data: {
           stationCode,
-          stationName,
+          name,
+          province,
+          city,
           latitude,
           longitude,
-          address,
           isActive: true,
         },
       });
@@ -98,10 +137,11 @@ export async function createStation(req: Request, res: Response) {
           before: null,
           after: {
             stationCode: station.stationCode,
-            stationName: station.stationName,
+            stationName: station.name,
             latitude: station.latitude,
             longitude: station.longitude,
-            address: station.address,
+            province: station.province,
+            city: station.city,
           },
           ipAddress: getRequestIp(req),
         },
@@ -112,8 +152,8 @@ export async function createStation(req: Request, res: Response) {
     });
 
     return res.status(201).json({
-      message: `Stasiun ${created.stationCode} (${created.stationName}) berhasil ditambahkan.`,
-      station: created,
+      message: `Stasiun ${created.stationCode} (${created.name}) berhasil ditambahkan.`,
+      station: serializeStation(created),
     });
   } catch (err) {
     console.error("Create station error:", err);
@@ -148,9 +188,9 @@ export async function updateStation(req: Request, res: Response) {
 
     const body = (req.body ?? {}) as Record<string, unknown>;
     const stationCode =
-      parseRequiredString(body.stationCode, "Kode Stasiun") ?? existing.stationCode;
-    const stationName =
-      parseRequiredString(body.stationName, "Nama Stasiun") ?? existing.stationName;
+      parseRequiredString(body.stationCode) ?? existing.stationCode;
+    const name =
+      parseRequiredString(body.name ?? body.stationName) ?? existing.name;
     const latitude =
       body.latitude !== undefined
         ? parseCoordinate(body.latitude, -90, 90)
@@ -159,8 +199,14 @@ export async function updateStation(req: Request, res: Response) {
       body.longitude !== undefined
         ? parseCoordinate(body.longitude, -180, 180)
         : existing.longitude;
-    const address =
-      body.address !== undefined ? parseOptionalString(body.address) : existing.address;
+    const province =
+      body.province !== undefined
+        ? parseOptionalString(body.province)
+        : existing.province;
+    const city =
+      body.city !== undefined || body.address !== undefined
+        ? parseOptionalString(body.city ?? body.address)
+        : existing.city;
     const isActive =
       typeof body.isActive === "boolean" ? body.isActive : existing.isActive;
 
@@ -188,10 +234,11 @@ export async function updateStation(req: Request, res: Response) {
         where: { id: existing.id },
         data: {
           stationCode,
-          stationName,
+          name,
+          province,
+          city,
           latitude,
           longitude,
-          address,
           isActive,
         },
       });
@@ -204,18 +251,20 @@ export async function updateStation(req: Request, res: Response) {
           entityId: station.id,
           before: {
             stationCode: existing.stationCode,
-            stationName: existing.stationName,
+            stationName: existing.name,
             latitude: existing.latitude,
             longitude: existing.longitude,
-            address: existing.address,
+            province: existing.province,
+            city: existing.city,
             isActive: existing.isActive,
           },
           after: {
             stationCode: station.stationCode,
-            stationName: station.stationName,
+            stationName: station.name,
             latitude: station.latitude,
             longitude: station.longitude,
-            address: station.address,
+            province: station.province,
+            city: station.city,
             isActive: station.isActive,
           },
           ipAddress: getRequestIp(req),
@@ -228,7 +277,7 @@ export async function updateStation(req: Request, res: Response) {
 
     return res.status(200).json({
       message: `Stasiun ${updated.stationCode} berhasil diperbarui.`,
-      station: updated,
+      station: serializeStation(updated),
     });
   } catch (err) {
     console.error("Update station error:", err);
@@ -261,7 +310,7 @@ export async function deleteStation(req: Request, res: Response) {
       });
     }
 
-    const referencedCount = await prisma.survey.count({
+    const referencedCount = await prisma.postSurvey.count({
       where: { stationCode: existing.stationCode },
     });
 
@@ -285,7 +334,7 @@ export async function deleteStation(req: Request, res: Response) {
           entityId: existing.id,
           before: {
             stationCode: existing.stationCode,
-            stationName: existing.stationName,
+            stationName: existing.name,
             isActive: existing.isActive,
           },
           after: {
@@ -323,12 +372,12 @@ export async function listParameters(req: Request, res: Response) {
     const includeInactive =
       req.query.includeInactive === "true" && req.session.user?.role === "ADMIN";
 
-    const parameters = await prisma.parameterMaster.findMany({
+    const rows = await prisma.parameterMaster.findMany({
       where: includeInactive ? undefined : { isActive: true },
       orderBy: { id: "asc" },
     });
 
-    return res.status(200).json({ parameters });
+    return res.status(200).json({ parameters: rows.map(serializeParameter) });
   } catch (err) {
     console.error("List parameters error:", err);
     return res.status(500).json({
@@ -346,13 +395,13 @@ export async function createParameter(req: Request, res: Response) {
     const actor = req.session.user!;
     const body = (req.body ?? {}) as Record<string, unknown>;
 
-    const rawCode = parseRequiredString(body.parameterCode, "Kode Parameter");
-    const parameterCode = rawCode ? rawCode.toUpperCase().replace(/\s+/g, "_") : null;
-    const parameterName = parseRequiredString(body.parameterName, "Nama Parameter");
-    const unit = parseRequiredString(body.unit, "Satuan Unit");
+    const rawCode = parseRequiredString(body.code ?? body.parameterCode);
+    const code = rawCode ? rawCode.toUpperCase().replace(/\s+/g, "_") : null;
+    const name = parseRequiredString(body.name ?? body.parameterName);
+    const unit = parseRequiredString(body.unit);
     const description = parseOptionalString(body.description);
 
-    if (!parameterCode || !parameterName || !unit) {
+    if (!code || !name || !unit) {
       return res.status(400).json({
         error: "ValidationError",
         message: "Kode parameter, nama parameter, dan satuan unit wajib diisi.",
@@ -360,20 +409,20 @@ export async function createParameter(req: Request, res: Response) {
     }
 
     const existingCode = await prisma.parameterMaster.findUnique({
-      where: { parameterCode },
+      where: { code },
     });
     if (existingCode) {
       return res.status(409).json({
         error: "Conflict",
-        message: `Kode parameter "${parameterCode}" sudah terdaftar di ParameterMaster.`,
+        message: `Kode parameter "${code}" sudah terdaftar di ParameterMaster.`,
       });
     }
 
     const created = await prisma.$transaction(async (tx) => {
       const parameter = await tx.parameterMaster.create({
         data: {
-          parameterCode,
-          parameterName,
+          code,
+          name,
           unit,
           description,
           isActive: true,
@@ -388,8 +437,8 @@ export async function createParameter(req: Request, res: Response) {
           entityId: parameter.id,
           before: null,
           after: {
-            parameterCode: parameter.parameterCode,
-            parameterName: parameter.parameterName,
+            parameterCode: parameter.code,
+            parameterName: parameter.name,
             unit: parameter.unit,
             description: parameter.description,
           },
@@ -402,8 +451,8 @@ export async function createParameter(req: Request, res: Response) {
     });
 
     return res.status(201).json({
-      message: `Parameter ${created.parameterName} (${created.unit}) berhasil ditambahkan.`,
-      parameter: created,
+      message: `Parameter ${created.name} (${created.unit}) berhasil ditambahkan.`,
+      parameter: serializeParameter(created),
     });
   } catch (err) {
     console.error("Create parameter error:", err);
@@ -437,13 +486,10 @@ export async function updateParameter(req: Request, res: Response) {
     }
 
     const body = (req.body ?? {}) as Record<string, unknown>;
-    const rawCode = parseRequiredString(body.parameterCode, "Kode Parameter");
-    const parameterCode = rawCode
-      ? rawCode.toUpperCase().replace(/\s+/g, "_")
-      : existing.parameterCode;
-    const parameterName =
-      parseRequiredString(body.parameterName, "Nama Parameter") ?? existing.parameterName;
-    const unit = parseRequiredString(body.unit, "Satuan Unit") ?? existing.unit;
+    const rawCode = parseRequiredString(body.code ?? body.parameterCode);
+    const code = rawCode ? rawCode.toUpperCase().replace(/\s+/g, "_") : existing.code;
+    const name = parseRequiredString(body.name ?? body.parameterName) ?? existing.name;
+    const unit = parseRequiredString(body.unit) ?? existing.unit;
     const description =
       body.description !== undefined
         ? parseOptionalString(body.description)
@@ -451,14 +497,14 @@ export async function updateParameter(req: Request, res: Response) {
     const isActive =
       typeof body.isActive === "boolean" ? body.isActive : existing.isActive;
 
-    if (parameterCode !== existing.parameterCode) {
+    if (code !== existing.code) {
       const dup = await prisma.parameterMaster.findUnique({
-        where: { parameterCode },
+        where: { code },
       });
       if (dup && dup.id !== existing.id) {
         return res.status(409).json({
           error: "Conflict",
-          message: `Kode parameter "${parameterCode}" sudah digunakan parameter lain.`,
+          message: `Kode parameter "${code}" sudah digunakan parameter lain.`,
         });
       }
     }
@@ -467,8 +513,8 @@ export async function updateParameter(req: Request, res: Response) {
       const parameter = await tx.parameterMaster.update({
         where: { id: existing.id },
         data: {
-          parameterCode,
-          parameterName,
+          code,
+          name,
           unit,
           description,
           isActive,
@@ -482,15 +528,15 @@ export async function updateParameter(req: Request, res: Response) {
           entity: "ParameterMaster",
           entityId: parameter.id,
           before: {
-            parameterCode: existing.parameterCode,
-            parameterName: existing.parameterName,
+            parameterCode: existing.code,
+            parameterName: existing.name,
             unit: existing.unit,
             description: existing.description,
             isActive: existing.isActive,
           },
           after: {
-            parameterCode: parameter.parameterCode,
-            parameterName: parameter.parameterName,
+            parameterCode: parameter.code,
+            parameterName: parameter.name,
             unit: parameter.unit,
             description: parameter.description,
             isActive: parameter.isActive,
@@ -504,8 +550,8 @@ export async function updateParameter(req: Request, res: Response) {
     });
 
     return res.status(200).json({
-      message: `Parameter ${updated.parameterName} (${updated.unit}) berhasil diperbarui.`,
-      parameter: updated,
+      message: `Parameter ${updated.name} (${updated.unit}) berhasil diperbarui.`,
+      parameter: serializeParameter(updated),
     });
   } catch (err) {
     console.error("Update parameter error:", err);
@@ -561,8 +607,8 @@ export async function deleteParameter(req: Request, res: Response) {
           entity: "ParameterMaster",
           entityId: existing.id,
           before: {
-            parameterCode: existing.parameterCode,
-            parameterName: existing.parameterName,
+            parameterCode: existing.code,
+            parameterName: existing.name,
             unit: existing.unit,
             isActive: existing.isActive,
           },
@@ -579,8 +625,8 @@ export async function deleteParameter(req: Request, res: Response) {
     return res.status(200).json({
       message:
         datasetCount > 0
-          ? `Parameter ${existing.parameterCode} dinonaktifkan karena sudah digunakan oleh ${datasetCount} dataset.`
-          : `Parameter ${existing.parameterCode} berhasil dihapus dari ParameterMaster.`,
+          ? `Parameter ${existing.code} dinonaktifkan karena sudah digunakan oleh ${datasetCount} dataset.`
+          : `Parameter ${existing.code} berhasil dihapus dari ParameterMaster.`,
       deletedId: existing.id,
       softDeleted: datasetCount > 0,
     });
@@ -595,7 +641,7 @@ export async function deleteParameter(req: Request, res: Response) {
 
 /**
  * GET /api/audit-logs (Khusus ADMIN)
- * Mengembalikan daftar `AuditLog` terbaru beserta relasi `actor` dan `survey` terkait.
+ * Mengembalikan daftar `PostAuditLog` terbaru beserta relasi `actor` dan `survey` (`PostSurvey`) terkait.
  */
 export async function listAuditLogs(req: Request, res: Response) {
   try {
@@ -604,7 +650,7 @@ export async function listAuditLogs(req: Request, res: Response) {
       ? Math.min(Math.max(1, Math.floor(rawLimit)), 200)
       : 100;
 
-    const logs = await prisma.auditLog.findMany({
+    const logs = await prisma.postAuditLog.findMany({
       include: {
         actor: {
           select: {
@@ -614,97 +660,40 @@ export async function listAuditLogs(req: Request, res: Response) {
             role: true,
           },
         },
+        survey: {
+          select: {
+            id: true,
+            surveyCode: true,
+            title: true,
+            status: true,
+          },
+        },
       },
-      orderBy: [{ at: "desc" }, { id: "desc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take,
     });
 
-    const surveyIds = new Set<number>();
-    const surveyCodes = new Set<string>();
-
-    for (const log of logs) {
-      if (log.entity === "Survey" && /^\d+$/.test(log.entityId)) {
-        surveyIds.add(Number(log.entityId));
-      }
-      for (const snap of [log.after, log.before]) {
-        if (snap && typeof snap === "object" && !Array.isArray(snap)) {
-          const obj = snap as Record<string, unknown>;
-          if (typeof obj.surveyId === "number") surveyIds.add(obj.surveyId);
-          if (typeof obj.surveyCode === "string" && obj.surveyCode.trim()) {
-            surveyCodes.add(obj.surveyCode.trim());
-          }
-        }
-      }
-    }
-
-    const relatedSurveys =
-      surveyIds.size > 0 || surveyCodes.size > 0
-        ? await prisma.survey.findMany({
-            where: {
-              OR: [
-                ...(surveyIds.size > 0
-                  ? [{ id: { in: Array.from(surveyIds) } }]
-                  : []),
-                ...(surveyCodes.size > 0
-                  ? [{ surveyCode: { in: Array.from(surveyCodes) } }]
-                  : []),
-              ],
-            },
-            select: {
-              id: true,
-              surveyCode: true,
-              title: true,
-              status: true,
-            },
-          })
-        : [];
-
-    const byId = new Map(relatedSurveys.map((s) => [s.id, s]));
-    const byCode = new Map(relatedSurveys.map((s) => [s.surveyCode, s]));
-
     const auditLogs = logs.map((log) => {
-      let survey: {
-        id: number;
-        surveyCode: string;
-        title: string;
-        status: string;
-      } | null = null;
-
-      if (log.entity === "Survey" && /^\d+$/.test(log.entityId)) {
-        survey = byId.get(Number(log.entityId)) ?? null;
-      }
-      if (!survey) {
-        for (const snap of [log.after, log.before]) {
-          if (snap && typeof snap === "object" && !Array.isArray(snap)) {
-            const obj = snap as Record<string, unknown>;
-            if (typeof obj.surveyId === "number" && byId.has(obj.surveyId)) {
-              survey = byId.get(obj.surveyId) ?? null;
-              break;
-            }
-            if (
-              typeof obj.surveyCode === "string" &&
-              byCode.has(obj.surveyCode)
-            ) {
-              survey = byCode.get(obj.surveyCode) ?? null;
-              break;
-            }
-          }
-        }
-      }
+      const details =
+        log.detailsJson &&
+        typeof log.detailsJson === "object" &&
+        !Array.isArray(log.detailsJson)
+          ? (log.detailsJson as Record<string, unknown>)
+          : {};
 
       return {
         id: log.id,
         actorId: log.actorId,
         action: log.action,
-        entity: log.entity,
-        entityId: log.entityId,
-        before: log.before,
-        after: log.after,
-        ipAddress: log.ipAddress,
-        at: log.at.toISOString(),
-        atWib: formatWibDateTime(log.at),
+        entity: log.entityType ?? "PostSurvey",
+        entityId: log.entityId ?? "",
+        before: details.before ?? null,
+        after: details.after ?? null,
+        ipAddress: typeof details.ipAddress === "string" ? details.ipAddress : null,
+        at: log.createdAt.toISOString(),
+        atWib: formatWibDateTime(log.createdAt),
         actor: log.actor,
-        survey,
+        survey: log.survey ?? null,
       };
     });
 

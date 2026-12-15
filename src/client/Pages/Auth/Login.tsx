@@ -5,28 +5,34 @@ interface LoginProps {
   database?: string;
 }
 
-export default function Login({ database = "db_postsurvei" }: LoginProps) {
+const ENABLE_DEMO_LOGIN = import.meta.env.VITE_ENABLE_DEMO_LOGIN === "true";
+
+export default function Login({ database = "db_survei" }: LoginProps) {
   const [selectedDemo, setSelectedDemo] = useState<"user" | "admin">("user");
-  const [identifier, setIdentifier] = useState<string>("199304122016021002");
-  const [password, setPassword] = useState<string>("bmkg12345");
+  const [identifier, setIdentifier] = useState<string>(
+    ENABLE_DEMO_LOGIN ? "johanes.kevin@bmkg.go.id" : ""
+  );
+  const [password, setPassword] = useState<string>(
+    ENABLE_DEMO_LOGIN ? "User@Bmkg2026" : ""
+  );
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [rememberMe, setRememberMe] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   /**
-   * 1-Klik Autofill untuk kemudahan Demo:
-   * HANYA mengisi input NIP & Kata Sandi. Tidak mengirim role ke backend.
+   * 1-Klik Autofill untuk kemudahan Demo (hanya aktif saat VITE_ENABLE_DEMO_LOGIN === "true"):
+   * HANYA mengisi input Email/NIP & Kata Sandi. Tidak mengirim role ke backend.
    */
   const applyDemoAccount = (target: "user" | "admin") => {
     setSelectedDemo(target);
     setErrorMsg(null);
     if (target === "user") {
-      setIdentifier("199304122016021002");
-      setPassword("bmkg12345");
+      setIdentifier("johanes.kevin@bmkg.go.id");
+      setPassword("User@Bmkg2026");
     } else {
-      setIdentifier("199805222024011001");
-      setPassword("bmkg12345");
+      setIdentifier("ahmad.rizky@bmkg.go.id");
+      setPassword("Admin@Bmkg2026");
     }
   };
 
@@ -180,77 +186,79 @@ export default function Login({ database = "db_postsurvei" }: LoginProps) {
               </p>
             </div>
 
-            {/* QUICK DEMO SWITCHER (1-KLIK AUTOFILL) */}
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 mb-5">
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="text-[11px] font-bold text-slate-600 tracking-wider uppercase flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-sm text-[#4F46E5]">bolt</span>
-                  QUICK DEMO SWITCHER (1-KLIK AUTOFILL)
-                </span>
-                <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full font-mono">
-                  {database}
-                </span>
-              </div>
+            {/* QUICK DEMO SWITCHER (1-KLIK AUTOFILL) — hanya dirender bila VITE_ENABLE_DEMO_LOGIN=true */}
+            {ENABLE_DEMO_LOGIN && (
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 mb-5">
+                <div className="flex items-center justify-between mb-2.5">
+                  <span className="text-[11px] font-bold text-slate-600 tracking-wider uppercase flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-sm text-[#4F46E5]">bolt</span>
+                    QUICK DEMO SWITCHER (1-KLIK AUTOFILL)
+                  </span>
+                  <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full font-mono">
+                    {database}
+                  </span>
+                </div>
 
-              {/* Grid 2 Kartu Demo */}
-              <div className="grid grid-cols-2 gap-2.5">
-                {/* Kartu User: Johanes Kevin */}
-                <button
-                  type="button"
-                  onClick={() => applyDemoAccount("user")}
-                  className={`text-left p-3 rounded-xl transition-all flex flex-col justify-between relative cursor-pointer focus:outline-none ${
-                    selectedDemo === "user"
-                      ? "border-2 border-[#4F46E5] bg-indigo-50/50"
-                      : "border border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50/80"
-                  }`}
-                >
-                  <div className="flex items-center justify-between w-full mb-1">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
-                      USER (Tim Survei)
-                    </span>
-                    {selectedDemo === "user" && (
-                      <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">
-                        check_circle
+                {/* Grid 2 Kartu Demo */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  {/* Kartu User: Johanes Kevin */}
+                  <button
+                    type="button"
+                    onClick={() => applyDemoAccount("user")}
+                    className={`text-left p-3 rounded-xl transition-all flex flex-col justify-between relative cursor-pointer focus:outline-none ${
+                      selectedDemo === "user"
+                        ? "border-2 border-[#4F46E5] bg-indigo-50/50"
+                        : "border border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50/80"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between w-full mb-1">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
+                        USER (Tim Survei)
                       </span>
-                    )}
-                  </div>
-                  <div className="font-bold text-xs text-slate-900 truncate">
-                    Johanes Kevin, S.Tr.Inst
-                  </div>
-                  <div className="text-[11px] font-mono text-slate-500 mt-0.5">
-                    199304122016021002
-                  </div>
-                </button>
+                      {selectedDemo === "user" && (
+                        <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">
+                          check_circle
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-bold text-xs text-slate-900 truncate">
+                      Johanes Kevin, S.Tr.Inst
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+                      199408142019021002
+                    </div>
+                  </button>
 
-                {/* Kartu Admin: Ahmad Rizky Ramadhan */}
-                <button
-                  type="button"
-                  onClick={() => applyDemoAccount("admin")}
-                  className={`text-left p-3 rounded-xl transition-all flex flex-col justify-between relative cursor-pointer focus:outline-none ${
-                    selectedDemo === "admin"
-                      ? "border-2 border-[#4F46E5] bg-indigo-50/50"
-                      : "border border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50/80"
-                  }`}
-                >
-                  <div className="flex items-center justify-between w-full mb-1">
-                    <span className="text-[10px] font-bold text-[#4F46E5] uppercase tracking-wide">
-                      ADMIN (Verifikator)
-                    </span>
-                    {selectedDemo === "admin" && (
-                      <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">
-                        check_circle
+                  {/* Kartu Admin: Ahmad Rizky Ramadhan */}
+                  <button
+                    type="button"
+                    onClick={() => applyDemoAccount("admin")}
+                    className={`text-left p-3 rounded-xl transition-all flex flex-col justify-between relative cursor-pointer focus:outline-none ${
+                      selectedDemo === "admin"
+                        ? "border-2 border-[#4F46E5] bg-indigo-50/50"
+                        : "border border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50/80"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between w-full mb-1">
+                      <span className="text-[10px] font-bold text-[#4F46E5] uppercase tracking-wide">
+                        ADMIN (Verifikator)
                       </span>
-                    )}
-                  </div>
-                  <div className="font-bold text-xs text-slate-900 truncate">
-                    Ahmad Rizky Ramadhan
-                  </div>
-                  <div className="text-[11px] font-mono text-indigo-900/80 mt-0.5">
-                    199805222024011001
-                  </div>
-                </button>
+                      {selectedDemo === "admin" && (
+                        <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">
+                          check_circle
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-bold text-xs text-slate-900 truncate">
+                      Ahmad Rizky Ramadhan
+                    </div>
+                    <div className="text-[11px] font-mono text-indigo-900/80 mt-0.5">
+                      199905222026031001
+                    </div>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {errorMsg && (
               <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
@@ -306,9 +314,11 @@ export default function Login({ database = "db_postsurvei" }: LoginProps) {
                     </span>
                     Kata Sandi
                   </label>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                    Demo Aktif
-                  </span>
+                  {ENABLE_DEMO_LOGIN && (
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                      Demo Aktif
+                    </span>
+                  )}
                 </div>
                 <div className="relative">
                   <input
@@ -345,9 +355,13 @@ export default function Login({ database = "db_postsurvei" }: LoginProps) {
                   />
                   <span className="text-xs text-slate-600">Ingat sesi saya di perangkat ini</span>
                 </label>
-                <span className="text-xs font-semibold text-[#4F46E5]">
-                  Sandi Demo: bmkg12345
-                </span>
+                {ENABLE_DEMO_LOGIN && (
+                  <span className="text-xs font-semibold text-[#4F46E5]">
+                    {selectedDemo === "admin"
+                      ? "Sandi Demo: Admin@Bmkg2026"
+                      : "Sandi Demo: User@Bmkg2026"}
+                  </span>
+                )}
               </div>
 
               {/* Tombol Aksi Utama */}

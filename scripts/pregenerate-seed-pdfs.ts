@@ -38,7 +38,7 @@ async function main() {
 
     if (!result) {
       throw new Error(
-        `Survei seeder ${surveyCode} tidak ditemukan di database db_postsurvei. Jalankan npm run db:seed terlebih dahulu.`
+        `Survei seeder ${surveyCode} tidak ditemukan di database db_survei. Jalankan npm run db:seed terlebih dahulu.`
       );
     }
 

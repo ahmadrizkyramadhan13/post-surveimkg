@@ -27,8 +27,10 @@ export type AuditAction =
   | (string & {});
 
 export type AuditEntity =
+  | "PostSurvey"
   | "Survey"
   | "RawDataset"
+  | "PostSurveyPhoto"
   | "SurveyPhoto"
   | "StationMaster"
   | "ParameterMaster"
@@ -40,20 +42,13 @@ export interface RecordAuditLogParams {
   action: AuditAction;
   entity: AuditEntity;
   entityId: string | number;
+  surveyId?: number | null;
   before?: Prisma.InputJsonValue | null;
   after?: Prisma.InputJsonValue | null;
   ipAddress?: string | null;
 }
 
 type PrismaExecutor = PrismaClient | Prisma.TransactionClient;
-
-function normalizeJsonValue(
-  value: Prisma.InputJsonValue | null | undefined
-): Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput | undefined {
-  if (value === undefined) return undefined;
-  if (value === null) return Prisma.JsonNull;
-  return value;
-}
 
 /**
  * Mengekstrak alamat IP client dari request Express.
@@ -70,23 +65,47 @@ export function getRequestIp(req?: Pick<Request, "headers" | "ip"> | null): stri
   return req.ip ?? null;
 }
 
+function inferSurveyId(params: RecordAuditLogParams): number | null {
+  if (typeof params.surveyId === "number" && Number.isInteger(params.surveyId) && params.surveyId > 0) {
+    return params.surveyId;
+  }
+  if (params.entity === "PostSurvey" || params.entity === "Survey") {
+    const parsed = Number(params.entityId);
+    if (Number.isInteger(parsed) && parsed > 0) return parsed;
+  }
+  for (const snap of [params.after, params.before]) {
+    if (snap && typeof snap === "object" && !Array.isArray(snap)) {
+      const candidate = (snap as Record<string, unknown>).surveyId;
+      if (typeof candidate === "number" && Number.isInteger(candidate) && candidate > 0) {
+        return candidate;
+      }
+    }
+  }
+  return null;
+}
+
 /**
- * Mencatat jejak audit ke tabel `AuditLog`.
+ * Mencatat jejak audit ke tabel `post_audit_logs` (`PostAuditLog`) pada database tunggal `db_survei`.
  * Mendukung eksekusi dalam transaksi (`tx`) maupun standalone via `prisma` singleton.
  */
 export async function recordAuditLog(
   params: RecordAuditLogParams,
   tx: PrismaExecutor = prisma
 ) {
-  return tx.auditLog.create({
+  const detailsJson: Prisma.InputJsonObject = {
+    before: params.before ?? null,
+    after: params.after ?? null,
+    ipAddress: params.ipAddress ?? null,
+  };
+
+  return tx.postAuditLog.create({
     data: {
+      surveyId: inferSurveyId(params),
       actorId: params.actorId,
       action: params.action,
-      entity: params.entity,
+      entityType: params.entity,
       entityId: String(params.entityId),
-      before: normalizeJsonValue(params.before),
-      after: normalizeJsonValue(params.after),
-      ipAddress: params.ipAddress ?? null,
+      detailsJson,
     },
   });
 }

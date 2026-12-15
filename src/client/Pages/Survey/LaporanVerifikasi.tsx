@@ -1878,8 +1878,10 @@ export default function LaporanVerifikasi({
                     onClick={() => openModal("stations")}
                     className="w-full h-9 px-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center justify-between transition disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <span>Kelola Master Stasiun ({stationList.length})</span>
-                    <span className="material-symbols-outlined text-[16px]">
+                    <span className="truncate">
+                      Referensi Stasiun Lama (Legacy) ({stationList.length})
+                    </span>
+                    <span className="material-symbols-outlined text-[16px] shrink-0">
                       location_city
                     </span>
                   </button>
@@ -1925,11 +1927,17 @@ export default function LaporanVerifikasi({
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
-                <h3 className="text-base font-extrabold text-slate-900">
-                  Master Data Stasiun BMKG (StationMaster)
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Tambah, ubah koordinat WGS-84, atau nonaktifkan stasiun referensi.
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-base font-extrabold text-slate-900">
+                    Referensi Stasiun Lama (Arsip / Legacy)
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
+                    Arsip / Legacy
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Input survei aktif kini menggunakan struktur wilayah 38 Provinsi / Kota / Kecamatan.
+                  Daftar ini dipertahankan khusus sebagai referensi arsip stasiun lama (StationMaster).
                 </p>
               </div>
               <button

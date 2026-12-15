@@ -2,7 +2,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import type { Request, Response } from "express";
-import { SurveyStatus } from "@prisma/client";
+import { PostSurveyStatus } from "@prisma/client";
 import { prisma } from "../utils/db";
 import { getRequestIp, recordAuditLog } from "../utils/audit";
 import {
@@ -133,7 +133,7 @@ export async function uploadSurveyPhotos(req: Request, res: Response) {
       });
     }
 
-    if (survey.status === SurveyStatus.VERIFIED) {
+    if (survey.status === PostSurveyStatus.VERIFIED) {
       return res.status(403).json({
         error: "Forbidden",
         message: LOCKED_ERROR_MESSAGE,
@@ -172,17 +172,12 @@ export async function uploadSurveyPhotos(req: Request, res: Response) {
     await fs.promises.mkdir(photosDir, { recursive: true });
 
     const preparedFiles: Array<{
-      photoUrl: string;
+      fileName: string;
+      filePath: string;
       caption: string;
-      fileSizeByte: number;
+      fileSize: number;
       mimeType: string;
-      sortOrder: number;
     }> = [];
-
-    const highestSortOrder = survey.photos.reduce(
-      (max, p) => (p.sortOrder > max ? p.sortOrder : max),
-      0
-    );
 
     for (let i = 0; i < uploadedFiles.length; i++) {
       const file = uploadedFiles[i];
@@ -199,46 +194,53 @@ export async function uploadSurveyPhotos(req: Request, res: Response) {
       writtenFilePaths.push(destinationPath);
 
       preparedFiles.push({
-        photoUrl: `/storage/photos/${safeFileName}`,
+        fileName: safeFileName,
+        filePath: `/storage/photos/${safeFileName}`,
         caption: captionsResult[i],
-        fileSizeByte: file.size,
+        fileSize: file.size,
         mimeType: file.mimetype,
-        sortOrder: highestSortOrder + i + 1,
       });
     }
 
-    const shouldReturnToDraft = survey.status === SurveyStatus.REVISION;
+    const shouldReturnToDraft = survey.status === PostSurveyStatus.REVISION;
 
     const result = await prisma.$transaction(async (tx) => {
       const createdPhotos = [];
       for (const item of preparedFiles) {
-        const photo = await tx.surveyPhoto.create({
+        const photo = await tx.postSurveyPhoto.create({
           data: {
             surveyId: survey.id,
-            photoUrl: item.photoUrl,
+            fileName: item.fileName,
+            filePath: item.filePath,
             caption: item.caption,
-            fileSizeByte: item.fileSizeByte,
+            fileSize: item.fileSize,
             mimeType: item.mimeType,
-            sortOrder: item.sortOrder,
+            uploadedById: actor.id,
           },
         });
-        createdPhotos.push(photo);
+        createdPhotos.push({
+          ...photo,
+          photoUrl: photo.filePath,
+          fileSizeByte: photo.fileSize,
+        });
 
         await recordAuditLog(
           {
             actorId: actor.id,
             action: "UPLOAD_PHOTO",
-            entity: "SurveyPhoto",
+            entity: "PostSurveyPhoto",
             entityId: photo.id,
+            surveyId: survey.id,
             before: null,
             after: {
               surveyId: survey.id,
               surveyCode: survey.surveyCode,
-              photoUrl: photo.photoUrl,
+              photoUrl: photo.filePath,
+              fileName: photo.fileName,
               caption: photo.caption,
-              fileSizeByte: photo.fileSizeByte,
+              fileSizeByte: photo.fileSize,
               mimeType: photo.mimeType,
-              surveyStatusAfter: shouldReturnToDraft ? SurveyStatus.DRAFT : survey.status,
+              surveyStatusAfter: shouldReturnToDraft ? PostSurveyStatus.DRAFT : survey.status,
             },
             ipAddress: getRequestIp(req),
           },
@@ -247,13 +249,13 @@ export async function uploadSurveyPhotos(req: Request, res: Response) {
       }
 
       if (shouldReturnToDraft) {
-        await tx.survey.update({
+        await tx.postSurvey.update({
           where: { id: survey.id },
-          data: { status: SurveyStatus.DRAFT },
+          data: { status: PostSurveyStatus.DRAFT },
         });
       }
 
-      const updatedSurvey = await tx.survey.findUniqueOrThrow({
+      const updatedSurvey = await tx.postSurvey.findUniqueOrThrow({
         where: { id: survey.id },
         include: SURVEY_INCLUDE,
       });
@@ -297,7 +299,7 @@ export async function updateSurveyPhoto(req: Request, res: Response) {
       });
     }
 
-    const existing = await prisma.surveyPhoto.findUnique({
+    const existing = await prisma.postSurveyPhoto.findUnique({
       where: { id: photoId },
       include: { survey: true },
     });
@@ -309,7 +311,7 @@ export async function updateSurveyPhoto(req: Request, res: Response) {
       });
     }
 
-    if (existing.survey.status === SurveyStatus.VERIFIED) {
+    if (existing.survey.status === PostSurveyStatus.VERIFIED) {
       return res.status(403).json({
         error: "Forbidden",
         message: LOCKED_ERROR_MESSAGE,
@@ -324,7 +326,6 @@ export async function updateSurveyPhoto(req: Request, res: Response) {
       });
     }
 
-    let nextSortOrder = existing.sortOrder;
     if (req.body?.sortOrder !== undefined && req.body?.sortOrder !== null) {
       const parsedOrder = Number(req.body.sortOrder);
       if (!Number.isInteger(parsedOrder) || parsedOrder < 0) {
@@ -333,24 +334,22 @@ export async function updateSurveyPhoto(req: Request, res: Response) {
           message: "Nilai sortOrder harus berupa bilangan bulat non-negatif.",
         });
       }
-      nextSortOrder = parsedOrder;
     }
 
-    const shouldReturnToDraft = existing.survey.status === SurveyStatus.REVISION;
+    const shouldReturnToDraft = existing.survey.status === PostSurveyStatus.REVISION;
 
     const result = await prisma.$transaction(async (tx) => {
-      const updatedPhoto = await tx.surveyPhoto.update({
+      const updatedPhoto = await tx.postSurveyPhoto.update({
         where: { id: existing.id },
         data: {
           caption: captionCheck.caption!,
-          sortOrder: nextSortOrder,
         },
       });
 
       if (shouldReturnToDraft) {
-        await tx.survey.update({
+        await tx.postSurvey.update({
           where: { id: existing.surveyId },
-          data: { status: SurveyStatus.DRAFT },
+          data: { status: PostSurveyStatus.DRAFT },
         });
       }
 
@@ -358,18 +357,17 @@ export async function updateSurveyPhoto(req: Request, res: Response) {
         {
           actorId: actor.id,
           action: "UPDATE_PHOTO",
-          entity: "SurveyPhoto",
+          entity: "PostSurveyPhoto",
           entityId: existing.id,
+          surveyId: existing.surveyId,
           before: {
             caption: existing.caption,
-            sortOrder: existing.sortOrder,
             surveyStatus: existing.survey.status,
           },
           after: {
             caption: updatedPhoto.caption,
-            sortOrder: updatedPhoto.sortOrder,
             surveyStatus: shouldReturnToDraft
-              ? SurveyStatus.DRAFT
+              ? PostSurveyStatus.DRAFT
               : existing.survey.status,
           },
           ipAddress: getRequestIp(req),
@@ -377,12 +375,19 @@ export async function updateSurveyPhoto(req: Request, res: Response) {
         tx
       );
 
-      const updatedSurvey = await tx.survey.findUniqueOrThrow({
+      const updatedSurvey = await tx.postSurvey.findUniqueOrThrow({
         where: { id: existing.surveyId },
         include: SURVEY_INCLUDE,
       });
 
-      return { updatedPhoto, updatedSurvey };
+      return {
+        updatedPhoto: {
+          ...updatedPhoto,
+          photoUrl: updatedPhoto.filePath,
+          fileSizeByte: updatedPhoto.fileSize,
+        },
+        updatedSurvey,
+      };
     });
 
     return res.status(200).json({
@@ -417,7 +422,7 @@ export async function deleteSurveyPhoto(req: Request, res: Response) {
       });
     }
 
-    const existing = await prisma.surveyPhoto.findUnique({
+    const existing = await prisma.postSurveyPhoto.findUnique({
       where: { id: photoId },
       include: { survey: true },
     });
@@ -429,24 +434,24 @@ export async function deleteSurveyPhoto(req: Request, res: Response) {
       });
     }
 
-    if (existing.survey.status === SurveyStatus.VERIFIED) {
+    if (existing.survey.status === PostSurveyStatus.VERIFIED) {
       return res.status(403).json({
         error: "Forbidden",
         message: LOCKED_ERROR_MESSAGE,
       });
     }
 
-    const shouldReturnToDraft = existing.survey.status === SurveyStatus.REVISION;
+    const shouldReturnToDraft = existing.survey.status === PostSurveyStatus.REVISION;
 
     const updatedSurvey = await prisma.$transaction(async (tx) => {
-      await tx.surveyPhoto.delete({
+      await tx.postSurveyPhoto.delete({
         where: { id: existing.id },
       });
 
       if (shouldReturnToDraft) {
-        await tx.survey.update({
+        await tx.postSurvey.update({
           where: { id: existing.surveyId },
-          data: { status: SurveyStatus.DRAFT },
+          data: { status: PostSurveyStatus.DRAFT },
         });
       }
 
@@ -454,18 +459,19 @@ export async function deleteSurveyPhoto(req: Request, res: Response) {
         {
           actorId: actor.id,
           action: "DELETE_PHOTO",
-          entity: "SurveyPhoto",
+          entity: "PostSurveyPhoto",
           entityId: existing.id,
+          surveyId: existing.surveyId,
           before: {
             surveyId: existing.surveyId,
             surveyCode: existing.survey.surveyCode,
-            photoUrl: existing.photoUrl,
+            photoUrl: existing.filePath,
             caption: existing.caption,
             surveyStatus: existing.survey.status,
           },
           after: {
             surveyStatus: shouldReturnToDraft
-              ? SurveyStatus.DRAFT
+              ? PostSurveyStatus.DRAFT
               : existing.survey.status,
           },
           ipAddress: getRequestIp(req),
@@ -473,14 +479,14 @@ export async function deleteSurveyPhoto(req: Request, res: Response) {
         tx
       );
 
-      return tx.survey.findUniqueOrThrow({
+      return tx.postSurvey.findUniqueOrThrow({
         where: { id: existing.surveyId },
         include: SURVEY_INCLUDE,
       });
     });
 
     // Hapus berkas fisik secara aman jika ada di storage/photos
-    const safeFilePath = resolveSafePhotoFilePath(existing.photoUrl);
+    const safeFilePath = resolveSafePhotoFilePath(existing.filePath);
     if (safeFilePath) {
       await fs.promises.unlink(safeFilePath).catch(() => undefined);
     }

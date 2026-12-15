@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { prisma } from "../utils/db";
 import { getRequestIp, recordAuditLog } from "../utils/audit";
-import { hashPassword, type SessionUser } from "../middlewares/auth";
+import { verifyPassword, type SessionUser } from "../middlewares/auth";
 
 function toSessionUser(user: {
   id: number;
@@ -9,7 +9,6 @@ function toSessionUser(user: {
   nip: string;
   email: string;
   role: "USER" | "ADMIN";
-  unitKerja: string;
 }): SessionUser {
   return {
     id: user.id,
@@ -17,7 +16,7 @@ function toSessionUser(user: {
     nip: user.nip,
     email: user.email,
     role: user.role,
-    unitKerja: user.unitKerja,
+    unitKerja: "BMKG",
   };
 }
 
@@ -32,19 +31,20 @@ export async function showLoginPage(req: Request, res: Response) {
 
   return res.inertia("Auth/Login", {
     ssoMode: process.env.SSO_MODE || "mock",
-    database: "db_postsurvei",
+    database: "db_survei",
   });
 }
 
 /**
  * POST /api/auth/login
- * Memverifikasi NIP/Email dan kata sandi terhadap tabel `User` di `db_postsurvei`.
+ * Memverifikasi NIP/Email dan kata sandi (bcrypt) terhadap tabel `User` bersama di `db_survei`.
  * ATURAN EMAS #1: Mengabaikan field `role` apa pun dari request body;
  * peran (`USER` atau `ADMIN`) diambil murni dari kolom `User.role` di database.
  */
 export async function login(req: Request, res: Response) {
   try {
-    const rawIdentifier = typeof req.body?.identifier === "string" ? req.body.identifier.trim() : "";
+    const rawIdentifier =
+      typeof req.body?.identifier === "string" ? req.body.identifier.trim() : "";
     const rawPassword = typeof req.body?.password === "string" ? req.body.password : "";
     const isSsoMock = Boolean(req.body?.ssoMock);
 
@@ -70,8 +70,8 @@ export async function login(req: Request, res: Response) {
     }
 
     if (!isSsoMock) {
-      const expectedHash = hashPassword(rawPassword);
-      if (user.passwordHash !== expectedHash) {
+      const passwordValid = await verifyPassword(rawPassword, user.passwordHash);
+      if (!passwordValid) {
         return res.status(401).json({
           error: "InvalidCredentials",
           message: "NIP/Email atau kata sandi tidak sesuai",
@@ -112,7 +112,7 @@ export async function login(req: Request, res: Response) {
 
 /**
  * POST /api/auth/logout
- * Mengakhiri sesi pengguna aktif dan mencatat AuditLog.
+ * Mengakhiri sesi pengguna aktif dan mencatat PostAuditLog.
  */
 export async function logout(req: Request, res: Response) {
   try {
@@ -148,18 +148,19 @@ export async function logout(req: Request, res: Response) {
 /**
  * POST /api/auth/quick-switch
  * Khusus mode demo pengembangan di Topbar untuk berganti cepat antara
- * akun seeder USER (Johanes Kevin) dan ADMIN (Ahmad Rizky Ramadhan).
- * Role tetap diambil langsung dari record `User` di database `db_postsurvei`.
+ * akun USER dan ADMIN aktif di tabel `User` bersama `db_survei`.
  */
 export async function quickSwitch(req: Request, res: Response) {
   try {
     const targetNip = typeof req.body?.nip === "string" ? req.body.nip.trim() : "";
-    const targetRole = typeof req.body?.targetRole === "string" ? req.body.targetRole.toUpperCase() : "";
+    const targetRole =
+      typeof req.body?.targetRole === "string" ? req.body.targetRole.toUpperCase() : "";
 
     let user = null;
     if (targetNip) {
       user = await prisma.user.findUnique({ where: { nip: targetNip } });
-    } else if (targetRole === "ADMIN" || targetRole === "USER") {
+    }
+    if (!user && (targetRole === "ADMIN" || targetRole === "USER")) {
       user = await prisma.user.findFirst({
         where: { role: targetRole as "USER" | "ADMIN", isActive: true },
         orderBy: { id: "asc" },
@@ -169,7 +170,7 @@ export async function quickSwitch(req: Request, res: Response) {
     if (!user || !user.isActive) {
       return res.status(404).json({
         error: "NotFound",
-        message: "Akun demo tidak ditemukan di database db_postsurvei.",
+        message: "Akun demo tidak ditemukan di database db_survei.",
       });
     }
 

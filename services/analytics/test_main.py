@@ -169,18 +169,17 @@ def test_reject_invalid_columns_or_too_few_rows_with_http_400():
     assert "standard_value" in msg_cols
     assert "sensor_value" in msg_cols
 
-    # 2. Baris valid < 3
+    # 2. Baris valid < 2 -> HTTP 422
     too_few_csv = (
         "timestamp,standard_value,sensor_value\n"
         "2026-03-01T00:00:00Z,25.0,25.1\n"
-        "2026-03-01T00:01:00Z,25.2,25.3\n"
     )
     res_few = client.post(
         "/compute",
         files={"file": ("kurang_baris.csv", too_few_csv.encode("utf-8"), "text/csv")},
     )
-    assert res_few.status_code == 400
-    assert "minimal 3 baris" in res_few.json()["message"].lower()
+    assert res_few.status_code == 422
+    assert "minimal 2" in res_few.json()["message"].lower()
 
 
 def test_compute_txt_with_comma_semicolon_and_tab_delimiters():
@@ -248,3 +247,58 @@ def test_compute_txt_with_comma_semicolon_and_tab_delimiters():
     )
     assert res_comma.status_code == 200
     assert res_comma.json()["rowCount"] == 3
+
+
+def test_hardening_blank_lines_delimiters_and_sensor_sentinels():
+    # 1. File .txt berdelimiter titik koma dengan baris kosong, spasi berlebih, dan nilai error sensor
+    dirty_txt = "\n".join(
+        [
+            "",
+            "  timestamp ; standard_value ; sensor_value  ",
+            "",
+            "  2026-05-01T00:00:00Z ; 28.00 ; 28.10  ",
+            "  2026-05-01T00:01:00Z ; -999 ; 28.20  ",
+            "  2026-05-01T00:02:00Z ; 28.50 ; -9999  ",
+            "   ",
+            "  2026-05-01T00:03:00Z ; -999.9 ; 28.60  ",
+            "  2026-05-01T00:04:00Z ; 29.00 ; 9999  ",
+            "  2026-05-01T00:05:00Z ; NaN ; 29.10  ",
+            "  2026-05-01T00:06:00Z ; 29.50 ; NA  ",
+            "  2026-05-01T00:07:00Z ; N/A ; 29.60  ",
+            "  2026-05-01T00:08:00Z ; 30.00 ; NULL  ",
+            "  2026-05-01T00:09:00Z ; 30.00 ;   ",
+            "  2026-05-01T00:10:00Z ; 30.00 ; 30.20  ",
+            "  2026-05-01T00:11:00Z ; 32.00 ; 32.30  ",
+            "",
+        ]
+    )
+    res_clean = client.post(
+        "/compute",
+        files={"file": ("lapangan_kotor.txt", dirty_txt.encode("utf-8"), "text/plain")},
+    )
+    assert res_clean.status_code == 200
+    assert "NaN" not in res_clean.text
+    assert "Infinity" not in res_clean.text
+    body = res_clean.json()
+    assert body["rowCount"] == 3
+    assert body["droppedRowCount"] == 9
+    assert body["pearsonR"] is not None and body["pearsonR"] > 0.99
+
+    # 2. File .csv di mana setelah penyaringan sentinel hanya tersisa 1 pasangan valid (< 2) -> HTTP 422
+    almost_empty_csv = "\n".join(
+        [
+            "timestamp,standard_value,sensor_value",
+            "",
+            "2026-05-01T01:00:00Z,28.00,28.10",
+            "2026-05-01T01:01:00Z,-999,28.20",
+            "2026-05-01T01:02:00Z,28.50,-9999",
+            "2026-05-01T01:03:00Z,NaN,28.60",
+            "2026-05-01T01:04:00Z,29.00,9999",
+        ]
+    )
+    res_422 = client.post(
+        "/compute",
+        files={"file": ("sensor_rusak.csv", almost_empty_csv.encode("utf-8"), "text/csv")},
+    )
+    assert res_422.status_code == 422
+    assert "minimal diperlukan 2" in res_422.json()["message"].lower()
