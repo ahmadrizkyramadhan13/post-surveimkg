@@ -169,61 +169,61 @@ function createFallbackPhotoSvg(caption: string, index: number): string {
 function getStatusBannerMeta(status: SurveyStatus, isNew: boolean) {
   if (isNew) {
     return {
-      title: "Status Laporan Saat Ini: Draf Baru (DRAFT)",
-      badge: "DRAFT BARU",
+      title: "Input Kegiatan Pasca-Survei Baru",
+      badge: "Draf Baru",
       accentBar: "bg-[#4F46E5]",
       iconBg: "bg-indigo-50 text-[#4F46E5]",
-      badgeClass: "bg-indigo-100 text-[#3323CC]",
+      badgeClass: "bg-indigo-50 text-[#4F46E5] border-indigo-200",
       icon: "note_add",
       description:
-        "Lengkapi identitas survei, titik koordinat geodetik, jadwal pelaksanaan aktual (WIB), serta galeri foto dokumentasi lapangan.",
+        "Lengkapi identitas survei, koordinat WGS-84, jadwal aktual (WIB), dan foto dokumentasi lapangan.",
     };
   }
 
   switch (status) {
     case "DRAFT":
       return {
-        title: "Status Laporan Saat Ini: Draf Laporan (DRAFT)",
+        title: "Penyusunan Draf Laporan",
         badge: "DRAFT",
-        accentBar: "bg-[#4F46E5]",
-        iconBg: "bg-amber-50 text-amber-600",
-        badgeClass: "bg-amber-100 text-amber-900",
+        accentBar: "bg-amber-500",
+        iconBg: "bg-amber-50 text-amber-700",
+        badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
         icon: "edit_document",
         description:
-          "Silakan lengkapi metadata kegiatan aktual, narasi lapangan, dan galeri foto dokumentasi sebelum melanjutkan ke pengolahan data telemetri.",
+          "Lengkapi metadata kegiatan aktual, narasi lapangan, dan foto dokumentasi sebelum olah data telemetri.",
       };
     case "PROCESSED":
       return {
-        title: "Status Laporan Saat Ini: Siap Disahkan / Data Terolah (PROCESSED)",
+        title: "Data Terolah & Siap Disahkan",
         badge: "PROCESSED",
         accentBar: "bg-[#4F46E5]",
         iconBg: "bg-indigo-50 text-[#4F46E5]",
-        badgeClass: "bg-[#E2DFFF] text-[#3323CC]",
+        badgeClass: "bg-indigo-50 text-[#4F46E5] border-indigo-200",
         icon: "hourglass_top",
         description:
-          "Data telemetri telah terolah. Anda masih dapat memperbarui informasi atau melengkapi foto sebelum mengesahkan laporan menjadi arsip permanen.",
+          "Data telemetri telah terolah. Anda masih dapat memperbarui informasi atau foto sebelum mengesahkan laporan.",
       };
     case "REVISION":
       return {
-        title: "Status Laporan Saat Ini: Draf Perbaikan (REVISION)",
+        title: "Draf Perbaikan Laporan",
         badge: "REVISION",
         accentBar: "bg-rose-600",
-        iconBg: "bg-rose-50 text-rose-600",
-        badgeClass: "bg-rose-100 text-rose-800",
+        iconBg: "bg-rose-50 text-rose-700",
+        badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
         icon: "assignment_late",
         description:
           "Menyimpan perubahan data kegiatan maupun foto akan mengembalikan status laporan ke DRAFT.",
       };
     case "VERIFIED":
       return {
-        title: "Status Laporan Saat Ini: Arsip Terpublikasi & Terkunci (VERIFIED)",
-        badge: "VERIFIED • TERKUNCI",
+        title: "Arsip Terpublikasi & Terkunci",
+        badge: "VERIFIED",
         accentBar: "bg-emerald-600",
         iconBg: "bg-emerald-50 text-emerald-700",
-        badgeClass: "bg-emerald-100 text-emerald-800",
+        badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
         icon: "verified",
         description:
-          "Laporan telah disahkan dan diarsipkan permanen. Seluruh kolom metadata dan galeri foto dalam mode baca-saja (read-only).",
+          "Laporan telah disahkan dan terkunci permanen. Seluruh metadata dan galeri foto bersifat baca-saja.",
       };
   }
 }
@@ -944,8 +944,8 @@ export default function FormKegiatan({
     >
       {/* Toast Notifikasi Sukses */}
       {toastMessage && (
-        <div className="fixed top-20 right-6 z-50 max-w-md bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold border border-slate-700">
-          <span className="material-symbols-outlined text-emerald-400 text-[20px]">
+        <div className="fixed top-16 right-5 z-50 max-w-md bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium border border-slate-700">
+          <span className="material-symbols-outlined text-emerald-400 text-[18px]">
             cloud_done
           </span>
           <span>{toastMessage}</span>
@@ -954,43 +954,44 @@ export default function FormKegiatan({
             onClick={() => setToastMessage(null)}
             className="text-slate-400 hover:text-white ml-1"
           >
-            <span className="material-symbols-outlined text-[16px]">close</span>
+            <span className="material-symbols-outlined text-[15px]">close</span>
           </button>
         </div>
       )}
 
-      <div className="px-4 lg:px-7 py-6 max-w-[1520px] mx-auto space-y-5 pb-28">
+      <div className="px-4 lg:px-6 py-4 max-w-[1440px] mx-auto space-y-4 pb-24">
         {/* Top Context Switcher */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs text-slate-600 font-semibold">
-            <span className="flex items-center gap-1 text-[#4F46E5]">
-              <span className="material-symbols-outlined text-[16px]">
-                edit_note
-              </span>
-              Tab 2 • Layar 4
-            </span>
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <button
+              type="button"
+              onClick={() => router.visit("/dashboard")}
+              className="hover:text-slate-900 transition-colors"
+            >
+              Dashboard
+            </button>
             <span className="text-slate-300">/</span>
-            <span className="text-slate-900 font-bold">
+            <span className="text-slate-900 font-semibold">
               {currentSurvey
-                ? `Edit Kegiatan & Foto (${currentSurvey.surveyCode})`
-                : "Input Kegiatan Pasca-Survei Baru"}
+                ? `Edit Kegiatan (${currentSurvey.surveyCode})`
+                : "Input Kegiatan Baru"}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {surveys.map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => router.visit(`/surveys/${s.surveyCode}/edit`)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border ${
                   currentSurvey?.id === s.id
-                    ? "bg-[#4F46E5] text-white border-[#4F46E5] shadow-xs"
-                    : "bg-white text-slate-700 border-[#E5E7EB] hover:bg-slate-50"
+                    ? "bg-[#4F46E5] text-white border-[#4F46E5]"
+                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
                 }`}
               >
                 {s.surveyCode}
-                <span className="ml-1.5 text-[10px] opacity-80">
+                <span className="ml-1 text-[10px] opacity-80">
                   ({s.status})
                 </span>
               </button>
@@ -998,64 +999,61 @@ export default function FormKegiatan({
             <button
               type="button"
               onClick={() => router.visit("/surveys/new")}
-              className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border ${
                 !currentSurvey
-                  ? "bg-slate-900 text-white shadow-xs"
-                  : "bg-indigo-50 text-[#4F46E5] hover:bg-indigo-100 border border-indigo-200"
+                  ? "bg-slate-900 text-white border-slate-900"
+                  : "bg-white text-[#4F46E5] hover:bg-indigo-50 border-indigo-200"
               }`}
             >
-              <span className="material-symbols-outlined text-[15px]">
-                add_circle
-              </span>
-              Survei Baru
+              <span className="material-symbols-outlined text-[15px]">add</span>
+              <span>Survei Baru</span>
             </button>
           </div>
         </div>
 
-        {/* 1. BANNER STATUS & KOTAK PERINGATAN REVISI / PENGUNCIAN */}
+        {/* 1. BANNER STATUS & KOTAK PERINGATAN */}
         <div className="space-y-3">
-          <div className="bg-white rounded-[18px] border border-[#E5E7EB] p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 relative overflow-hidden">
             <div
-              className={`absolute left-0 top-0 bottom-0 w-1.5 ${bannerMeta.accentBar}`}
+              className={`absolute left-0 top-0 bottom-0 w-1 ${bannerMeta.accentBar}`}
             />
-            <div className="flex items-start md:items-center gap-3.5 min-w-0 pl-2">
+            <div className="flex items-start md:items-center gap-3 min-w-0 pl-2">
               <div
-                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-xs ${bannerMeta.iconBg}`}
+                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${bannerMeta.iconBg}`}
               >
-                <span className="material-symbols-outlined text-[22px]">
+                <span className="material-symbols-outlined text-[20px]">
                   {bannerMeta.icon}
                 </span>
               </div>
-              <div className="min-w-0 space-y-1">
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-base font-bold text-slate-900 tracking-tight">
+                  <h1 className="text-base font-semibold text-slate-900 tracking-tight">
                     {bannerMeta.title}
                   </h1>
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider font-bold ${bannerMeta.badgeClass}`}
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${bannerMeta.badgeClass}`}
                   >
                     {bannerMeta.badge}
                   </span>
                   {currentSurvey && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold font-mono">
-                      ID: {currentSurvey.surveyCode}
+                    <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-mono font-medium">
+                      {currentSurvey.surveyCode}
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-xs text-slate-500 mt-0.5 leading-snug">
                   {bannerMeta.description}
                 </p>
               </div>
             </div>
 
             {currentSurvey && (
-              <div className="flex items-center gap-2 shrink-0 pl-2 md:pl-0">
-                <span className="px-3 py-1.5 rounded-full bg-[#F4F5F7] text-slate-700 text-xs font-semibold">
-                  Durasi DB: <strong>{currentSurvey.durationDays} Hari</strong>
+              <div className="flex items-center gap-2 shrink-0 pl-2 md:pl-0 tabular-nums">
+                <span className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-xs font-medium">
+                  Durasi: <strong className="text-slate-900">{currentSurvey.durationDays} Hari</strong>
                 </span>
-                <span className="px-3 py-1.5 rounded-full bg-[#F4F5F7] text-slate-700 text-xs font-semibold">
-                  {uploadedPhotos.length} Foto • {currentSurvey.datasets.length}{" "}
-                  CSV
+                <span className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-xs font-medium">
+                  {uploadedPhotos.length} Foto • {currentSurvey.datasets.length} CSV
                 </span>
               </div>
             )}
@@ -1063,22 +1061,21 @@ export default function FormKegiatan({
 
           {/* Kotak Catatan Perbaikan untuk data lama berstatus REVISION */}
           {currentSurvey?.status === "REVISION" && (
-            <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-[18px] p-4 shadow-sm flex items-start gap-3">
-              <span className="material-symbols-outlined text-amber-600 text-[24px] shrink-0 mt-0.5">
+            <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3.5 flex items-start gap-2.5">
+              <span className="material-symbols-outlined text-amber-600 text-[20px] shrink-0 mt-0.5">
                 info
               </span>
               <div className="space-y-1 min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-amber-800 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-amber-900">
                     Catatan Perbaikan Laporan
                   </span>
-                  <span className="text-[11px] font-semibold text-amber-700">
-                    Menyimpan perubahan data atau foto otomatis mengembalikan
-                    status ke DRAFT
+                  <span className="text-[11px] text-amber-800">
+                    Menyimpan perubahan otomatis mengembalikan status ke DRAFT
                   </span>
                 </div>
                 {currentSurvey.revisionNote && (
-                  <p className="text-xs leading-relaxed text-amber-950 font-medium bg-white/70 rounded-xl p-3 border border-amber-200/70">
+                  <p className="text-xs leading-relaxed text-amber-950 bg-white/80 rounded-lg p-2.5 border border-amber-200">
                     {currentSurvey.revisionNote}
                   </p>
                 )}
@@ -1086,17 +1083,17 @@ export default function FormKegiatan({
             </div>
           )}
 
-          {/* Banner Penguncian Permanen (Tampil saat status === VERIFIED) */}
+          {/* Banner Penguncian Permanen (VERIFIED) */}
           {currentSurvey?.status === "VERIFIED" && (
-            <div className="bg-emerald-50 border border-emerald-200 text-emerald-950 rounded-[18px] p-4 shadow-sm flex items-start gap-3">
-              <span className="material-symbols-outlined text-emerald-700 text-[24px] shrink-0 mt-0.5">
+            <div className="bg-emerald-50 border border-emerald-200 text-emerald-950 rounded-xl p-3.5 flex items-start gap-2.5">
+              <span className="material-symbols-outlined text-emerald-700 text-[20px] shrink-0 mt-0.5">
                 lock
               </span>
               <div className="space-y-0.5 min-w-0 flex-1">
-                <div className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                <div className="text-xs font-semibold text-emerald-900">
                   Arsip Terpublikasi &amp; Terkunci Permanen (Read-Only)
                 </div>
-                <p className="text-xs text-emerald-900 leading-relaxed">
+                <p className="text-xs text-emerald-800 leading-relaxed">
                   Disahkan oleh{" "}
                   <strong>
                     {currentSurvey.verifiedBy?.name || currentSurvey.createdBy.name}
@@ -1112,7 +1109,7 @@ export default function FormKegiatan({
 
           {/* Alert Error Validasi / Server */}
           {errorMessage && (
-            <div className="bg-rose-50 border border-rose-300 text-rose-900 rounded-2xl px-4 py-3 text-xs font-semibold flex items-center justify-between gap-3">
+            <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3 text-xs font-medium flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-rose-600 text-[18px]">
                   error
@@ -1134,43 +1131,43 @@ export default function FormKegiatan({
 
         {/* 1B. KOTAK AUTO-FILL DARI KODE TIKET PRA-SURVEI */}
         {!isLocked && (
-          <section className="bg-indigo-50/70 rounded-[18px] border border-indigo-200 p-5 shadow-xs space-y-3">
+          <section className="bg-white rounded-xl border border-indigo-200 p-4 space-y-3">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center shadow-xs shrink-0">
-                  <span className="material-symbols-outlined text-[19px]">
+                <div className="w-8 h-8 rounded-lg bg-indigo-50 text-[#4F46E5] border border-indigo-200 flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[18px]">
                     sync_alt
                   </span>
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">
-                    Tarik Otomatis dari Kode Tiket Pra-Survei
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    Tarik Data dari Kode Tiket Pra-Survei
                   </h2>
-                  <p className="text-xs text-slate-600">
-                    Ketik atau pilih Kode Tiket Pra-Survei (mis.{" "}
-                    <code className="font-mono font-bold text-[#4F46E5]">
+                  <p className="text-xs text-slate-500">
+                    Masukkan atau pilih kode tiket (mis.{" "}
+                    <code className="font-mono font-medium text-[#4F46E5]">
                       TIK-2026-004
                     </code>
-                    ) lalu klik <strong>[Tarik Data Tiket]</strong> untuk mengisi otomatis judul, wilayah, koordinat, jadwal rencana, dan personel.
+                    ) untuk mengisi judul, wilayah, koordinat, jadwal rencana, dan personel secara otomatis.
                   </p>
                 </div>
               </div>
               {ticketSyncSource && (
-                <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold shrink-0">
+                <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-medium shrink-0">
                   Sumber: {ticketSyncSource}
                 </span>
               )}
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <div className="flex-1 flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   value={ticketCodeInput}
                   onChange={(e) => setTicketCodeInput(e.target.value)}
-                  placeholder="Masukkan Kode Tiket Pra-Survei (contoh: TIK-2026-004)"
+                  placeholder="Masukkan kode tiket Pra-Survei (contoh: TIK-2026-004)"
                   list="pre-survey-ticket-options"
-                  className="flex-1 h-10 px-3.5 bg-white border border-indigo-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                  className="flex-1 h-9 px-3 bg-white border border-slate-300 rounded-lg text-xs font-mono font-medium text-slate-900 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15"
                 />
                 <datalist id="pre-survey-ticket-options">
                   {ticketCatalog.map((t) => (
@@ -1190,9 +1187,9 @@ export default function FormKegiatan({
                         void handlePullPreSurveyTicket(e.target.value);
                       }
                     }}
-                    className="h-10 px-3 bg-white border border-indigo-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                    className="h-9 px-3 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:border-[#4F46E5]"
                   >
-                    <option value="">— Pilih dari Katalog Tiket —</option>
+                    <option value="">Pilih dari katalog tiket</option>
                     {ticketCatalog.map((t) => (
                       <option key={t.ticketCode} value={t.ticketCode}>
                         {t.ticketCode} • {t.province || t.locationName}
@@ -1206,9 +1203,9 @@ export default function FormKegiatan({
                 type="button"
                 disabled={isFetchingTicket}
                 onClick={() => void handlePullPreSurveyTicket()}
-                className="h-10 px-5 rounded-xl bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm transition-all disabled:opacity-60 shrink-0"
+                className="h-9 px-4 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60 shrink-0"
               >
-                <span className="material-symbols-outlined text-[17px]">
+                <span className="material-symbols-outlined text-[16px]">
                   download
                 </span>
                 <span>
@@ -1220,47 +1217,38 @@ export default function FormKegiatan({
         )}
 
         {/* 2. BAGIAN A — IDENTITAS, LOKASI, & PELAKSANAAN SURVEI */}
-        <section className="bg-white rounded-[18px] border border-[#E5E7EB] p-6 shadow-sm space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center shadow-xs">
-                <span className="material-symbols-outlined text-[19px]">
-                  pin_drop
-                </span>
-              </div>
-              <div>
-                <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-                  Bagian A — Identitas, Wilayah Lokasi, &amp; Pelaksanaan Survei
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Struktur lokasi Provinsi / Kota / Kecamatan, koordinat WGS-84,
-                  jadwal aktual WIB inklusif, dan daftar personel tim
-                </p>
-              </div>
+        <section className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Bagian A — Identitas, Wilayah Lokasi, &amp; Pelaksanaan Survei
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Wilayah administrasi, koordinat WGS-84, jadwal aktual WIB, dan personel tim
+              </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4F5F7] text-slate-600 text-[11px] font-semibold">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium">
               <span className="material-symbols-outlined text-[14px]">
-                {isLocked ? "lock" : "public"}
+                {isLocked ? "lock" : "schedule"}
               </span>
               {isLocked ? "Mode Terkunci (Read-Only)" : "Standar Waktu WIB (UTC+7)"}
             </span>
           </div>
 
           {/* Row 1: surveyCode & title */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-4 space-y-1.5">
-              <label className="text-xs font-semibold text-slate-900 flex items-center justify-between">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-4 space-y-1">
+              <label className="text-xs font-medium text-slate-700 flex items-center justify-between">
                 <span>
-                  Kode Tiket / Survei (surveyCode){" "}
-                  <span className="text-rose-600">*</span>
+                  Kode Tiket / Survei <span className="text-rose-600">*</span>
                 </span>
                 {!currentSurvey && !isLocked && (
                   <button
                     type="button"
                     onClick={() => setSurveyCode(suggestNextSurveyCode(surveys))}
-                    className="text-[11px] text-[#4F46E5] hover:underline font-semibold"
+                    className="text-[11px] text-[#4F46E5] hover:underline font-medium"
                   >
-                    Auto-Generate
+                    Buat otomatis
                   </button>
                 )}
               </label>
@@ -1270,21 +1258,17 @@ export default function FormKegiatan({
                 onChange={(e) => setSurveyCode(e.target.value)}
                 disabled={isLocked}
                 placeholder="Contoh: TIK-2026-004 atau SRV-2026-003"
-                className="w-full h-11 px-3.5 bg-[#F4F5F7] border border-slate-200 rounded-xl text-sm font-mono font-bold text-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 focus:bg-white disabled:opacity-70 disabled:cursor-not-allowed"
+                className="w-full h-9 px-3 bg-slate-50 border border-slate-300 rounded-lg text-[13px] font-mono font-semibold text-[#4F46E5] focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15 focus:bg-white disabled:opacity-70 disabled:cursor-not-allowed"
               />
-              <span className="block text-[11px] text-slate-500">
-                Terisi otomatis saat tarik kode tiket Pra-Survei
-              </span>
             </div>
 
-            <div className="lg:col-span-8 space-y-1.5">
-              <label className="text-xs font-semibold text-slate-900 flex items-center justify-between">
+            <div className="lg:col-span-8 space-y-1">
+              <label className="text-xs font-medium text-slate-700 flex items-center justify-between">
                 <span>
-                  Judul Laporan Kegiatan Pasca-Survei{" "}
-                  <span className="text-rose-600">*</span>
+                  Judul Laporan Kegiatan <span className="text-rose-600">*</span>
                 </span>
-                <span className="text-[11px] text-slate-500 font-normal">
-                  Dicetak pada sampul dokumen laporan PDF
+                <span className="text-[11px] text-slate-400">
+                  Dicetak pada sampul dokumen PDF
                 </span>
               </label>
               <input
@@ -1293,20 +1277,17 @@ export default function FormKegiatan({
                 onChange={(e) => setTitle(e.target.value)}
                 disabled={isLocked}
                 placeholder="Contoh: Kalibrasi & Pemeliharaan AWS Pesisir Anyer Banten"
-                className="w-full h-11 px-3.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-50 disabled:text-slate-600 disabled:cursor-not-allowed"
+                className="w-full h-9 px-3 bg-white border border-slate-300 rounded-lg text-[13px] font-medium text-slate-900 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15 disabled:bg-slate-50 disabled:text-slate-600 disabled:cursor-not-allowed"
               />
-              <span className="block text-[11px] text-slate-500">
-                Sertakan jenis kegiatan, objek sensor/peralatan, dan lokasi survei.
-              </span>
             </div>
           </div>
 
-          {/* Row 2: Struktur Lokasi Baru (Provinsi, Kota/Kab, Kecamatan, Rincian) + Koordinat WGS-84 + MiniMapPicker */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-7 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-900">
+          {/* Row 2: Struktur Lokasi + Koordinat WGS-84 + MiniMapPicker */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-7 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
                     Provinsi <span className="text-rose-600">*</span>
                   </label>
                   <div className="relative">
@@ -1315,23 +1296,23 @@ export default function FormKegiatan({
                       value={province}
                       onChange={(e) => setProvince(e.target.value)}
                       disabled={isLocked}
-                      className="w-full h-11 pl-3.5 pr-9 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 appearance-none focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-50 disabled:cursor-not-allowed"
+                      className="w-full h-9 pl-3 pr-8 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-900 appearance-none focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15 disabled:bg-slate-50 disabled:cursor-not-allowed"
                     >
-                      <option value="">— Pilih Provinsi (38 Provinsi) —</option>
+                      <option value="">Pilih Provinsi (38 Provinsi)</option>
                       {INDONESIA_PROVINCES.map((prov) => (
                         <option key={prov} value={prov}>
                           {prov}
                         </option>
                       ))}
                     </select>
-                    <span className="material-symbols-outlined absolute right-3 top-3 text-slate-500 pointer-events-none text-[18px]">
+                    <span className="material-symbols-outlined absolute right-2.5 top-2 text-slate-500 pointer-events-none text-[18px]">
                       expand_more
                     </span>
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-900">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
                     Kota / Kabupaten <span className="text-rose-600">*</span>
                   </label>
                   <input
@@ -1339,15 +1320,15 @@ export default function FormKegiatan({
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     disabled={isLocked}
-                    placeholder="Contoh: Kabupaten Serang / Kota Semarang"
-                    className="w-full h-11 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-50 disabled:cursor-not-allowed"
+                    placeholder="Contoh: Kabupaten Serang"
+                    className="w-full h-9 px-3 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15 disabled:bg-slate-50 disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-900">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
                     Kecamatan <span className="text-rose-600">*</span>
                   </label>
                   <input
@@ -1355,44 +1336,38 @@ export default function FormKegiatan({
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
                     disabled={isLocked}
-                    placeholder="Contoh: Anyar / Semarang Utara"
-                    className="w-full h-11 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-50 disabled:cursor-not-allowed"
+                    placeholder="Contoh: Anyar"
+                    className="w-full h-9 px-3 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15 disabled:bg-slate-50 disabled:cursor-not-allowed"
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-900">
-                    Keterangan / Rincian Lokasi{" "}
-                    <span className="text-rose-600">*</span>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">
+                    Rincian Lokasi <span className="text-rose-600">*</span>
                   </label>
                   <input
                     type="text"
                     value={locationDetail}
                     onChange={(e) => setLocationDetail(e.target.value)}
                     disabled={isLocked}
-                    placeholder="Contoh: Pos Pengamatan Cuaca Pantai Anyer Km 12"
-                    className="w-full h-11 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-50 disabled:cursor-not-allowed"
+                    placeholder="Contoh: Pos Pengamatan Cuaca Pantai Anyer"
+                    className="w-full h-9 px-3 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15 disabled:bg-slate-50 disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
 
               {composedLocationPreview && (
-                <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-600">
-                  <span className="font-semibold text-slate-700">
-                    Gabungan Lokasi Otomatis:{" "}
-                  </span>
+                <div className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                  <span className="text-slate-500">Lokasi gabungan: </span>
                   <span className="font-medium text-slate-900">
                     {composedLocationPreview}
                   </span>
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-[#F4F5F7] p-3.5 rounded-2xl border border-slate-200/80">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px] text-[#4F46E5]">
-                      explore
-                    </span>
+                  <label className="text-xs font-medium text-slate-700">
                     Latitude (WGS-84) <span className="text-rose-600">*</span>
                   </label>
                   <input
@@ -1401,14 +1376,11 @@ export default function FormKegiatan({
                     value={latitudeStr}
                     onChange={(e) => setLatitudeStr(e.target.value)}
                     disabled={isLocked}
-                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl font-mono text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-100 disabled:cursor-not-allowed"
+                    className="w-full h-9 px-3 bg-white border border-slate-300 rounded-lg font-mono text-xs font-medium text-slate-900 tabular-nums focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15 disabled:bg-slate-100 disabled:cursor-not-allowed"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px] text-[#4F46E5]">
-                      explore
-                    </span>
+                  <label className="text-xs font-medium text-slate-700">
                     Longitude (WGS-84) <span className="text-rose-600">*</span>
                   </label>
                   <input
@@ -1417,7 +1389,7 @@ export default function FormKegiatan({
                     value={longitudeStr}
                     onChange={(e) => setLongitudeStr(e.target.value)}
                     disabled={isLocked}
-                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl font-mono text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 disabled:bg-slate-100 disabled:cursor-not-allowed"
+                    className="w-full h-9 px-3 bg-white border border-slate-300 rounded-lg font-mono text-xs font-medium text-slate-900 tabular-nums focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15 disabled:bg-slate-100 disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
@@ -1438,23 +1410,20 @@ export default function FormKegiatan({
           </div>
 
           {/* Row 3: Jadwal Rencana vs Jadwal Aktual (WIB) + Kartu Preview Durasi */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 bg-[#F4F5F7] rounded-2xl border border-slate-200/80">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 p-3.5 bg-slate-50 rounded-xl border border-slate-200">
             {/* Jadwal Rencana Pra-Survei (Opsional) */}
-            <div className="lg:col-span-4 space-y-2.5">
+            <div className="lg:col-span-4 space-y-2">
               <div className="flex items-center justify-between text-slate-700">
-                <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[18px]">
-                    calendar_today
-                  </span>
-                  <span className="text-xs font-bold">
-                    Jadwal Rencana SPT (Opsional)
-                  </span>
-                </div>
-                <span className="text-[10px] font-semibold text-slate-500">
-                  Referensi Pra-Survei
+                <span className="text-xs font-semibold">
+                  Jadwal Rencana SPT (Opsional)
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  {plannedPreview?.isValid && plannedPreview.durationDays
+                    ? `${plannedPreview.durationDays} Hari`
+                    : "Referensi"}
                 </span>
               </div>
-              <div className="p-3 bg-white rounded-xl border border-slate-200/80 space-y-2.5">
+              <div className="p-3 bg-white rounded-lg border border-slate-200 space-y-2.5">
                 <div className="space-y-1">
                   <label className="text-[11px] font-medium text-slate-600 block">
                     Rencana Berangkat (WIB)
@@ -1464,7 +1433,7 @@ export default function FormKegiatan({
                     value={plannedDeparture}
                     onChange={(e) => setPlannedDeparture(e.target.value)}
                     disabled={isLocked}
-                    className="w-full h-9 px-2.5 bg-[#F4F5F7] border border-slate-200 rounded-lg font-mono text-xs text-slate-800 focus:outline-none focus:bg-white disabled:opacity-60"
+                    className="w-full h-8 px-2.5 bg-white border border-slate-300 rounded-lg font-mono text-xs text-slate-800 focus:outline-none focus:border-[#4F46E5] disabled:bg-slate-50 disabled:opacity-60"
                   />
                 </div>
                 <div className="space-y-1">
@@ -1476,41 +1445,28 @@ export default function FormKegiatan({
                     value={plannedReturn}
                     onChange={(e) => setPlannedReturn(e.target.value)}
                     disabled={isLocked}
-                    className="w-full h-9 px-2.5 bg-[#F4F5F7] border border-slate-200 rounded-lg font-mono text-xs text-slate-800 focus:outline-none focus:bg-white disabled:opacity-60"
+                    className="w-full h-8 px-2.5 bg-white border border-slate-300 rounded-lg font-mono text-xs text-slate-800 focus:outline-none focus:border-[#4F46E5] disabled:bg-slate-50 disabled:opacity-60"
                   />
-                </div>
-                <div className="pt-1 flex items-center justify-between text-[11px] text-slate-500 border-t border-slate-100">
-                  <span>Alokasi Rencana:</span>
-                  <span className="font-bold text-[#4F46E5]">
-                    {plannedPreview?.isValid && plannedPreview.durationDays
-                      ? `${plannedPreview.durationDays} Hari`
-                      : "Opsional"}
-                  </span>
                 </div>
               </div>
             </div>
 
             {/* Jadwal Realisasi Aktual (Wajib, WIB) */}
-            <div className="lg:col-span-5 space-y-2.5">
+            <div className="lg:col-span-5 space-y-2">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-slate-900">
-                  <span className="material-symbols-outlined text-[18px] text-[#4F46E5]">
-                    event_available
-                  </span>
-                  <span className="text-xs font-bold">
-                    Jadwal Realisasi Lapangan Aktual (Wajib, WIB){" "}
-                    <span className="text-rose-600">*</span>
-                  </span>
-                </div>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                  UTC+7 WIB
+                <span className="text-xs font-semibold text-slate-900">
+                  Jadwal Realisasi Aktual (WIB){" "}
+                  <span className="text-rose-600">*</span>
+                </span>
+                <span className="text-[11px] font-mono text-slate-500">
+                  UTC+7
                 </span>
               </div>
 
-              <div className="p-3 bg-white rounded-xl border border-slate-200/80 space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-3 bg-white rounded-lg border border-slate-200 space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div className="space-y-1">
-                    <label className="text-[11px] font-semibold text-slate-700 block">
+                    <label className="text-[11px] font-medium text-slate-700 block">
                       Berangkat Aktual (WIB)
                     </label>
                     <input
@@ -1518,14 +1474,14 @@ export default function FormKegiatan({
                       value={actualDeparture}
                       onChange={(e) => setActualDeparture(e.target.value)}
                       disabled={isLocked}
-                      className="w-full h-10 px-2.5 bg-[#F4F5F7] border border-slate-200 rounded-lg font-mono text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 focus:bg-white disabled:opacity-60"
+                      className="w-full h-8 px-2.5 bg-white border border-slate-300 rounded-lg font-mono text-xs text-slate-900 focus:outline-none focus:border-[#4F46E5] disabled:bg-slate-50 disabled:opacity-60"
                     />
                     <span className="block text-[10px] font-mono text-slate-500">
                       {formatWibInputDisplay(actualDeparture)}
                     </span>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-semibold text-slate-700 block">
+                    <label className="text-[11px] font-medium text-slate-700 block">
                       Kembali Aktual (WIB)
                     </label>
                     <input
@@ -1533,7 +1489,7 @@ export default function FormKegiatan({
                       value={actualReturn}
                       onChange={(e) => setActualReturn(e.target.value)}
                       disabled={isLocked}
-                      className="w-full h-10 px-2.5 bg-[#F4F5F7] border border-slate-200 rounded-lg font-mono text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 focus:bg-white disabled:opacity-60"
+                      className="w-full h-8 px-2.5 bg-white border border-slate-300 rounded-lg font-mono text-xs text-slate-900 focus:outline-none focus:border-[#4F46E5] disabled:bg-slate-50 disabled:opacity-60"
                     />
                     <span className="block text-[10px] font-mono text-slate-500">
                       {formatWibInputDisplay(actualReturn)}
@@ -1541,65 +1497,64 @@ export default function FormKegiatan({
                   </div>
                 </div>
 
-                <div className="text-[11px] text-slate-600 flex items-center gap-1.5 pt-1 border-t border-slate-100">
-                  <span className="material-symbols-outlined text-[15px] text-[#4F46E5]">
-                    sync
-                  </span>
-                  <span>
-                    Disimpan dalam <strong>UTC</strong> di MySQL dan dihitung
-                    inklusif oleh server dalam <strong>WIB</strong>.
-                  </span>
+                <div className="text-[11px] text-slate-500 pt-1.5 border-t border-slate-100">
+                  Disimpan dalam UTC di MySQL dan dihitung inklusif dalam WIB.
                 </div>
               </div>
             </div>
 
             {/* Kartu Preview Durasi Pelaksanaan Aktual */}
             <div
-              className={`lg:col-span-3 flex flex-col justify-between p-4 rounded-2xl shadow-md text-white transition-colors ${
-                durationPreview.isValid ? "bg-[#4F46E5]" : "bg-rose-600"
+              className={`lg:col-span-3 flex flex-col justify-between p-3.5 rounded-lg border transition-colors ${
+                durationPreview.isValid
+                  ? "bg-white border-slate-200 text-slate-900"
+                  : "bg-rose-50 border-rose-200 text-rose-900"
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-white/85">
-                  Durasi Pelaksanaan Aktual
+                <span className="text-xs font-medium text-slate-600">
+                  Durasi Aktual
                 </span>
-                <span className="material-symbols-outlined text-[19px] text-white/85">
+                <span className="material-symbols-outlined text-[18px] text-slate-400">
                   timer
                 </span>
               </div>
 
               <div className="my-2">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-4xl font-extrabold leading-none tracking-tight">
+                <div className="flex items-baseline gap-1.5 tabular-nums">
+                  <span
+                    className={`text-3xl font-semibold leading-none ${
+                      durationPreview.isValid
+                        ? "text-[#4F46E5]"
+                        : "text-rose-700"
+                    }`}
+                  >
                     {durationPreview.isValid && durationPreview.durationDays
                       ? durationPreview.durationDays
                       : "—"}
                   </span>
-                  <span className="text-lg font-bold opacity-90">Hari</span>
+                  <span className="text-sm font-medium text-slate-600">
+                    Hari
+                  </span>
                 </div>
-                <p className="text-[11px] text-white/85 leading-snug mt-1.5">
-                  Hari Kalender Inklusif (DATE(Kembali) − DATE(Berangkat) + 1)
+                <p className="text-[11px] text-slate-500 leading-snug mt-1">
+                  Hari kalender inklusif
                 </p>
               </div>
 
-              <div className="pt-2.5 border-t border-white/20 flex items-center justify-between gap-2">
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
                 {durationPreview.isValid ? (
                   <>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/90 text-white text-[10px] font-bold flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[13px]">
-                        check_circle
-                      </span>
-                      Valid (Return &gt;= Dep)
+                    <span className="text-emerald-700 font-medium inline-flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                      Valid
                     </span>
-                    <span className="text-[11px] font-mono text-white/90 font-semibold">
+                    <span className="font-mono text-slate-500 tabular-nums">
                       {durationPreview.hoursDiff ?? 0} Jam
                     </span>
                   </>
                 ) : (
-                  <span className="text-[11px] font-bold text-rose-100 flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px]">
-                      error
-                    </span>
+                  <span className="font-medium text-rose-700">
                     {durationPreview.errorMessage}
                   </span>
                 )}
@@ -1607,19 +1562,16 @@ export default function FormKegiatan({
             </div>
           </div>
 
-          {/* Row 4: Daftar Personel Tim Pelaksana (Tanpa Batas Maksimal 10) & fieldNotes */}
+          {/* Row 4: Daftar Personel Tim Pelaksana & Narasi */}
           <div className="space-y-4">
-            <div className="space-y-2.5 bg-[#F4F5F7] p-4 rounded-2xl border border-slate-200/80">
+            <div className="space-y-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">
-                    groups
-                  </span>
-                  Daftar Personel Tim Lapangan (Internal NIP &amp; Eksternal Instansi){" "}
+                <label className="text-xs font-semibold text-slate-900">
+                  Daftar Personel Tim Lapangan{" "}
                   <span className="text-rose-600">*</span>
                 </label>
-                <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#4F46E5] border border-indigo-200 text-[11px] font-bold">
-                  {teamMemberCount} Personel (Tanpa Batas Jumlah)
+                <span className="px-2 py-0.5 rounded-md bg-white text-slate-600 border border-slate-200 text-[11px] font-medium tabular-nums">
+                  {teamMemberCount} Personel
                 </span>
               </div>
 
@@ -1628,7 +1580,7 @@ export default function FormKegiatan({
                   {personnelList.map((member, idx) => (
                     <div
                       key={`${idx}-${member.name}`}
-                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-slate-200"
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2 rounded-lg border border-slate-200"
                     >
                       <div className="sm:col-span-4">
                         <input
@@ -1639,7 +1591,7 @@ export default function FormKegiatan({
                           }
                           disabled={isLocked}
                           placeholder="Nama Personel"
-                          className="w-full h-9 px-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900 disabled:bg-slate-50"
+                          className="w-full h-8 px-2.5 rounded-md border border-slate-200 text-xs font-medium text-slate-900 disabled:bg-slate-50"
                         />
                       </div>
                       <div className="sm:col-span-3">
@@ -1650,8 +1602,8 @@ export default function FormKegiatan({
                             handleUpdatePersonnelField(idx, "nip", e.target.value)
                           }
                           disabled={isLocked}
-                          placeholder="NIP (Opsional untuk Eksternal)"
-                          className="w-full h-9 px-2.5 rounded-lg border border-slate-200 font-mono text-xs text-slate-800 disabled:bg-slate-50"
+                          placeholder="NIP (opsional)"
+                          className="w-full h-8 px-2.5 rounded-md border border-slate-200 font-mono text-xs text-slate-800 disabled:bg-slate-50"
                         />
                       </div>
                       <div className="sm:col-span-3">
@@ -1666,8 +1618,8 @@ export default function FormKegiatan({
                             )
                           }
                           disabled={isLocked}
-                          placeholder="Instansi (mis. BMKG / BPBD / BRIN)"
-                          className="w-full h-9 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-800 disabled:bg-slate-50"
+                          placeholder="Instansi (BMKG / Eksternal)"
+                          className="w-full h-8 px-2.5 rounded-md border border-slate-200 text-xs text-slate-800 disabled:bg-slate-50"
                         />
                       </div>
                       <div className="sm:col-span-2 flex items-center gap-1.5">
@@ -1683,14 +1635,14 @@ export default function FormKegiatan({
                           }
                           disabled={isLocked}
                           placeholder="Peran"
-                          className="w-full h-9 px-2 rounded-lg border border-slate-200 text-[11px] text-slate-700 disabled:bg-slate-50"
+                          className="w-full h-8 px-2 rounded-md border border-slate-200 text-xs text-slate-700 disabled:bg-slate-50"
                         />
                         {!isLocked && (
                           <button
                             type="button"
                             onClick={() => handleRemovePersonnel(idx)}
                             title="Hapus Personel"
-                            className="w-8 h-9 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center shrink-0"
+                            className="w-8 h-8 rounded-md border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-slate-500 hover:text-rose-600 flex items-center justify-center shrink-0 transition-colors"
                           >
                             <span className="material-symbols-outlined text-[16px]">
                               delete
@@ -1709,27 +1661,27 @@ export default function FormKegiatan({
                     type="text"
                     value={newMemberName}
                     onChange={(e) => setNewMemberName(e.target.value)}
-                    placeholder="Nama personel baru..."
-                    className="sm:col-span-4 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30"
+                    placeholder="Nama personel baru"
+                    className="sm:col-span-4 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-[#4F46E5]"
                   />
                   <input
                     type="text"
                     value={newMemberNip}
                     onChange={(e) => setNewMemberNip(e.target.value)}
                     placeholder="NIP (kosongkan jika eksternal)"
-                    className="sm:col-span-3 h-9 px-3 rounded-lg border border-slate-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30"
+                    className="sm:col-span-3 h-9 px-3 rounded-lg border border-slate-300 bg-white font-mono text-xs text-slate-900 focus:outline-none focus:border-[#4F46E5]"
                   />
                   <input
                     type="text"
                     value={newMemberInstitution}
                     onChange={(e) => setNewMemberInstitution(e.target.value)}
                     placeholder="Instansi (BMKG / Eksternal)"
-                    className="sm:col-span-3 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30"
+                    className="sm:col-span-3 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-[#4F46E5]"
                   />
                   <button
                     type="button"
                     onClick={handleAddPersonnel}
-                    className="sm:col-span-2 h-9 px-3 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1"
+                    className="sm:col-span-2 h-9 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors"
                   >
                     <span className="material-symbols-outlined text-[16px]">
                       person_add
@@ -1740,63 +1692,48 @@ export default function FormKegiatan({
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">
-                    description
-                  </span>
-                  Ringkasan / Narasi Pelaksanaan Kegiatan Lapangan (fieldNotes)
+                <label className="text-xs font-medium text-slate-700">
+                  Ringkasan / Narasi Pelaksanaan Kegiatan Lapangan
                 </label>
-                <span className="text-[11px] font-mono text-slate-500">
-                  {fieldNotes.length} Karakter
+                <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+                  {fieldNotes.length} karakter
                 </span>
               </div>
               <textarea
-                rows={4}
+                rows={3}
                 value={fieldNotes}
                 onChange={(e) => setFieldNotes(e.target.value)}
                 disabled={isLocked}
                 placeholder="Uraikan pelaksanaan survei, interkomparasi instrumen, kondisi cuaca, dan kendala lapangan..."
-                className="w-full p-3.5 bg-white border border-slate-200 rounded-xl text-xs leading-relaxed text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 resize-y disabled:bg-slate-50 disabled:cursor-not-allowed"
+                className="w-full p-3 bg-white border border-slate-300 rounded-lg text-xs leading-relaxed text-slate-900 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15 resize-y disabled:bg-slate-50 disabled:cursor-not-allowed"
               />
             </div>
           </div>
         </section>
 
         {/* 3. BAGIAN B — GALERI MULTI-UPLOAD FOTO DOKUMENTASI LAPANGAN */}
-        <section className="bg-white rounded-[18px] border border-[#E5E7EB] p-6 shadow-sm space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-indigo-50 text-[#4F46E5] flex items-center justify-center">
-                <span className="material-symbols-outlined text-[19px]">
-                  photo_library
-                </span>
-              </div>
-              <div>
-                <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-                  Bagian B — Galeri Multi-Upload Foto Dokumentasi Lapangan
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Maksimal 10 Foto per Survei • Format JPG/PNG/WEBP • Maks 5
-                  MB/foto • Wajib isi caption (maks 300 karakter)
-                </p>
-              </div>
+        <section className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Bagian B — Galeri Foto Dokumentasi Lapangan
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Maksimal 10 foto per survei • JPG, PNG, atau WEBP (maks 5 MB/foto) • Wajib isi keterangan foto
+              </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold border ${
-                  uploadedPhotos.length >= MAX_PHOTOS_PER_SURVEY
-                    ? "bg-amber-50 text-amber-800 border-amber-200"
-                    : "bg-[#F4F5F7] text-slate-800 border-slate-200"
-                }`}
-              >
-                Terunggah:{" "}
-                <span className="text-[#4F46E5]">{uploadedPhotos.length}</span>{" "}
-                / {MAX_PHOTOS_PER_SURVEY} Foto
-              </span>
-            </div>
+            <span
+              className={`px-2.5 py-1 rounded-md text-xs font-medium border tabular-nums self-start sm:self-auto ${
+                uploadedPhotos.length >= MAX_PHOTOS_PER_SURVEY
+                  ? "bg-amber-50 text-amber-800 border-amber-200"
+                  : "bg-slate-50 text-slate-700 border-slate-200"
+              }`}
+            >
+              Terunggah: <strong>{uploadedPhotos.length}</strong> / {MAX_PHOTOS_PER_SURVEY} Foto
+            </span>
           </div>
 
           {/* Drag & Drop Multi-Upload Zone */}
@@ -1813,12 +1750,12 @@ export default function FormKegiatan({
                 handleFilesSelected(e.dataTransfer.files);
               }
             }}
-            className={`relative border-2 border-dashed rounded-2xl p-6 transition-all flex flex-col items-center justify-center text-center ${
+            className={`relative border border-dashed rounded-xl p-5 transition-colors flex flex-col items-center justify-center text-center ${
               isLocked || remainingQuota <= 0
                 ? "border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed"
                 : isDragging
-                ? "border-[#4F46E5] bg-indigo-50/70 cursor-pointer"
-                : "border-slate-300 hover:border-[#4F46E5] bg-[#F4F5F7] hover:bg-indigo-50/30 cursor-pointer"
+                ? "border-indigo-600 bg-indigo-50/60 cursor-pointer"
+                : "border-slate-300 hover:border-indigo-600 bg-slate-50/70 hover:bg-indigo-50/30 cursor-pointer"
             }`}
           >
             <input
@@ -1833,37 +1770,34 @@ export default function FormKegiatan({
               }}
               className="absolute inset-0 opacity-0 cursor-pointer disabled:cursor-not-allowed z-10"
             />
-            <div className="w-12 h-12 rounded-2xl bg-white text-[#4F46E5] flex items-center justify-center shadow-sm mb-3">
-              <span className="material-symbols-outlined text-[26px]">
-                add_a_photo
-              </span>
-            </div>
-            <span className="text-sm font-bold text-slate-900">
-              {isLocked
-                ? "Unggah Foto Dinonaktifkan (Status VERIFIED)"
-                : remainingQuota <= 0
-                ? "Kuota Maksimal 10 Foto Telah Tercapai"
-                : "+ Klik atau Tarik Beberapa Foto Lapangan ke Sini"}
+            <span className="material-symbols-outlined text-[26px] text-slate-500 mb-2">
+              add_a_photo
             </span>
-            <p className="text-xs text-slate-500 max-w-lg mt-1">
-              Mendukung multi-selection JPG, PNG, atau WEBP (maks 5 MB/foto).{" "}
+            <span className="text-xs font-semibold text-slate-900">
+              {isLocked
+                ? "Unggah foto dinonaktifkan (Status VERIFIED)"
+                : remainingQuota <= 0
+                ? "Kuota maksimal 10 foto telah tercapai"
+                : "Klik atau tarik foto lapangan ke area ini"}
+            </span>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              JPG, PNG, atau WEBP maks 5 MB per berkas.{" "}
               {!isLocked && remainingQuota > 0
-                ? `Tersisa ${remainingQuota} slot foto.`
+                ? `Tersisa ${remainingQuota} slot.`
                 : ""}
             </p>
           </div>
 
-          {/* Antrean Staging Foto Baru (Meminta Caption Sebelum Diunggah) */}
+          {/* Antrean Staging Foto Baru */}
           {stagedPhotos.length > 0 && (
-            <div className="rounded-2xl bg-indigo-50/60 border border-indigo-200 p-4 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-xl bg-indigo-50/50 border border-indigo-200 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-xs font-bold text-indigo-950 uppercase tracking-wider">
+                  <h3 className="text-xs font-semibold text-slate-900">
                     Antrean Foto Baru ({stagedPhotos.length} Foto Siap Unggah)
                   </h3>
-                  <p className="text-[11px] text-indigo-800">
-                    Lengkapi keterangan (caption) maksimal 300 karakter untuk
-                    setiap foto sebelum disimpan ke server.
+                  <p className="text-[11px] text-slate-600">
+                    Lengkapi keterangan (maks 300 karakter) sebelum disimpan ke server.
                   </p>
                 </div>
 
@@ -1872,29 +1806,29 @@ export default function FormKegiatan({
                     type="button"
                     disabled={isLocked || isUploadingPhotos}
                     onClick={handleUploadStagedNow}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-semibold transition-colors disabled:opacity-60"
                   >
                     <span className="material-symbols-outlined text-[16px]">
                       cloud_upload
                     </span>
                     {isUploadingPhotos
                       ? "Mengunggah..."
-                      : `Unggah ${stagedPhotos.length} Foto ke Galeri`}
+                      : `Unggah ${stagedPhotos.length} Foto`}
                   </button>
                 ) : (
-                  <span className="text-[11px] font-semibold text-[#4F46E5] bg-white px-3 py-1 rounded-full border border-indigo-200">
-                    Akan diunggah otomatis saat tombol Simpan ditekan
+                  <span className="text-[11px] font-medium text-[#4F46E5] bg-white px-2.5 py-1 rounded-md border border-indigo-200">
+                    Diunggah otomatis saat tombol Simpan ditekan
                   </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
                 {stagedPhotos.map((item, idx) => (
                   <div
                     key={item.tempId}
-                    className="bg-white rounded-xl border border-indigo-200 overflow-hidden shadow-xs flex flex-col"
+                    className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col"
                   >
-                    <div className="relative h-40 bg-slate-100">
+                    <div className="relative h-36 bg-slate-100">
                       <img
                         src={item.previewUrl}
                         alt={item.file.name}
@@ -1907,9 +1841,9 @@ export default function FormKegiatan({
                         type="button"
                         onClick={() => handleRemoveStagedPhoto(item.tempId)}
                         title="Batalkan foto ini"
-                        className="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center shadow hover:bg-rose-700"
+                        className="absolute top-2 right-2 w-6 h-6 rounded-md bg-rose-600 text-white flex items-center justify-center hover:bg-rose-700 transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[16px]">
+                        <span className="material-symbols-outlined text-[15px]">
                           close
                         </span>
                       </button>
@@ -1917,13 +1851,13 @@ export default function FormKegiatan({
                     <div className="p-3 space-y-1.5 flex-1 flex flex-col justify-between">
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-semibold text-slate-800">
+                          <span className="font-medium text-slate-700">
                             Caption Foto <span className="text-rose-600">*</span>
                           </span>
                           <span
-                            className={`font-mono text-[10px] ${
+                            className={`font-mono text-[10px] tabular-nums ${
                               item.caption.trim().length > MAX_CAPTION_LENGTH
-                                ? "text-rose-600 font-bold"
+                                ? "text-rose-600 font-semibold"
                                 : "text-slate-400"
                             }`}
                           >
@@ -1941,7 +1875,7 @@ export default function FormKegiatan({
                             )
                           }
                           placeholder="Tulis keterangan kegiatan pada foto ini..."
-                          className="w-full p-2 bg-[#F4F5F7] border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#4F46E5]/30 resize-none"
+                          className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-[#4F46E5] resize-none"
                         />
                       </div>
                       <span className="text-[10px] text-slate-400 truncate">
@@ -1956,7 +1890,7 @@ export default function FormKegiatan({
 
           {/* Grid Kartu Foto yang Sudah Terunggah */}
           {uploadedPhotos.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 pt-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 pt-1">
               {uploadedPhotos.map((photo, index) => {
                 const draftCaption = editedCaptions[photo.id] ?? photo.caption;
                 const isDirty = draftCaption.trim() !== photo.caption;
@@ -1965,9 +1899,9 @@ export default function FormKegiatan({
                 return (
                   <div
                     key={photo.id}
-                    className="bg-[#F4F5F7] rounded-2xl border border-slate-200 overflow-hidden shadow-xs flex flex-col group transition-all hover:shadow-md"
+                    className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col"
                   >
-                    <div className="relative h-44 w-full overflow-hidden bg-slate-200">
+                    <div className="relative h-36 w-full overflow-hidden bg-slate-100">
                       <img
                         src={photo.photoUrl}
                         alt={photo.caption}
@@ -1980,9 +1914,9 @@ export default function FormKegiatan({
                             index
                           );
                         }}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        className="w-full h-full object-cover"
                       />
-                      <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/80 backdrop-blur-sm text-white text-[10px] font-mono font-semibold">
+                      <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-mono">
                         FOTO-{String(index + 1).padStart(2, "0")} •{" "}
                         {formatFileSize(photo.fileSizeByte)}
                       </div>
@@ -1991,24 +1925,24 @@ export default function FormKegiatan({
                         disabled={isLocked || isBusy}
                         onClick={() => handleDeletePhoto(photo)}
                         title="Hapus Foto"
-                        className="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center opacity-90 hover:opacity-100 transition-opacity shadow disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="absolute top-2 right-2 w-6 h-6 rounded-md bg-rose-600 text-white flex items-center justify-center hover:bg-rose-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                       >
-                        <span className="material-symbols-outlined text-[16px]">
+                        <span className="material-symbols-outlined text-[15px]">
                           delete
                         </span>
                       </button>
                     </div>
 
-                    <div className="p-3.5 flex-1 flex flex-col justify-between space-y-2.5 bg-white">
+                    <div className="p-3 flex-1 flex flex-col justify-between space-y-2">
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-[11px]">
-                          <label className="font-semibold text-slate-900">
+                          <label className="font-medium text-slate-700">
                             Caption Foto
                           </label>
                           <span
-                            className={`font-mono text-[10px] ${
+                            className={`font-mono text-[10px] tabular-nums ${
                               draftCaption.trim().length > MAX_CAPTION_LENGTH
-                                ? "text-rose-600 font-bold"
+                                ? "text-rose-600 font-semibold"
                                 : "text-slate-400"
                             }`}
                           >
@@ -2026,7 +1960,7 @@ export default function FormKegiatan({
                               [photo.id]: e.target.value,
                             }))
                           }
-                          className="w-full p-2 bg-[#F4F5F7] border border-slate-200 text-slate-900 text-xs rounded-lg focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#4F46E5]/30 leading-snug resize-none disabled:opacity-75 disabled:cursor-not-allowed"
+                          className="w-full p-2 bg-slate-50 border border-slate-200 text-slate-900 text-xs rounded-lg focus:outline-none focus:bg-white focus:border-[#4F46E5] leading-snug resize-none disabled:opacity-75 disabled:cursor-not-allowed"
                         />
                       </div>
 
@@ -2036,15 +1970,15 @@ export default function FormKegiatan({
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleSaveSingleCaption(photo)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#4F46E5] text-white font-semibold hover:bg-indigo-700 disabled:opacity-60"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#4F46E5] text-white font-medium hover:bg-indigo-700 disabled:opacity-60 transition-colors"
                           >
                             <span className="material-symbols-outlined text-[13px]">
                               save
                             </span>
-                            {isBusy ? "Menyimpan..." : "Simpan Caption"}
+                            {isBusy ? "Menyimpan..." : "Simpan"}
                           </button>
                         ) : (
-                          <span className="flex items-center gap-1 text-emerald-700 font-semibold">
+                          <span className="flex items-center gap-1 text-emerald-700 font-medium">
                             <span className="material-symbols-outlined text-[14px]">
                               check_circle
                             </span>
@@ -2056,11 +1990,8 @@ export default function FormKegiatan({
                           type="button"
                           disabled={isLocked || isBusy}
                           onClick={() => handleDeletePhoto(photo)}
-                          className="text-rose-600 hover:underline font-semibold inline-flex items-center gap-0.5 disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed"
+                          className="text-rose-600 hover:underline font-medium inline-flex items-center gap-0.5 disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed"
                         >
-                          <span className="material-symbols-outlined text-[14px]">
-                            delete
-                          </span>
                           Hapus
                         </button>
                       </div>
@@ -2070,46 +2001,45 @@ export default function FormKegiatan({
               })}
             </div>
           ) : (
-            <div className="text-center py-8 px-4 rounded-2xl bg-[#F4F5F7] border border-slate-200/70 text-xs text-slate-500">
-              Belum ada foto dokumentasi lapangan yang terunggah untuk survei
-              ini. Minimal 1 foto diperlukan sebelum pengesahan laporan selesai.
+            <div className="text-center py-6 px-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
+              Belum ada foto dokumentasi lapangan yang terunggah. Minimal 1 foto diperlukan sebelum pengesahan laporan selesai.
             </div>
           )}
         </section>
 
-        {/* 4. BARIS TOMBOL BAWAH (STICKY BOTTOM ACTION BAR) */}
-        <div className="sticky bottom-4 z-40 bg-white/95 backdrop-blur-md rounded-2xl border border-[#E5E7EB] p-4 shadow-[0_16px_36px_-8px_rgba(14,15,18,0.12)] flex flex-col sm:flex-row items-center justify-between gap-3">
+        {/* 4. STICKY BOTTOM ACTION BAR */}
+        <div className="sticky bottom-3 z-40 bg-white/95 backdrop-blur-sm rounded-xl border border-slate-200 p-3 shadow-md flex flex-col sm:flex-row items-center justify-between gap-2.5">
           <div className="flex items-center gap-3 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => router.visit("/dashboard")}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-[#F4F5F7] hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all w-full sm:w-auto"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors w-full sm:w-auto"
             >
-              <span className="material-symbols-outlined text-[17px]">
+              <span className="material-symbols-outlined text-[16px]">
                 arrow_back
               </span>
-              <span>Kembali ke Dashboard</span>
+              <span>Dashboard</span>
             </button>
-            <span className="hidden lg:inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+            <span className="hidden lg:inline-flex items-center gap-1.5 text-xs text-slate-500">
               <span
-                className={`w-2 h-2 rounded-full ${
-                  isLocked ? "bg-emerald-500" : "bg-[#4F46E5]"
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isLocked ? "bg-emerald-600" : "bg-[#4F46E5]"
                 }`}
               />
               {isLocked
-                ? "Survei terverifikasi dan terkunci permanen."
-                : "Durasi & validasi tanggal dihitung otomatis oleh server (WIB)."}
+                ? "Survei terverifikasi dan terkunci permanen"
+                : "Durasi dan validasi tanggal dihitung otomatis oleh server (WIB)"}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
             <button
               type="button"
               disabled={isLocked || isSaving}
               onClick={() => handleSaveAll(false)}
-              className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F4F5F7] hover:bg-slate-200 text-slate-900 border border-slate-200 text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <span className="material-symbols-outlined text-[17px]">save</span>
+              <span className="material-symbols-outlined text-[16px]">save</span>
               <span>
                 {isSaving ? "Menyimpan..." : "Simpan Kegiatan & Dokumentasi"}
               </span>
@@ -2119,12 +2049,15 @@ export default function FormKegiatan({
               type="button"
               disabled={isLocked || isSaving}
               onClick={() => handleSaveAll(true)}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-semibold shadow-[0_4px_16px_rgba(79,70,229,0.28)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span>
                 {isSaving
                   ? "Memproses..."
-                  : "Simpan & Lanjut ke Olah Data Python →"}
+                  : "Simpan & Lanjut ke Olah Data Python"}
+              </span>
+              <span className="material-symbols-outlined text-[16px]">
+                arrow_forward
               </span>
             </button>
           </div>

@@ -393,8 +393,8 @@ export default function OlahDataPython({
     >
       {/* Toast Notifikasi */}
       {toastMessage && (
-        <div className="fixed top-20 right-6 z-50 max-w-md bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold border border-slate-700">
-          <span className="material-symbols-outlined text-emerald-400 text-[20px]">
+        <div className="fixed top-16 right-5 z-50 max-w-md bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium border border-slate-700">
+          <span className="material-symbols-outlined text-emerald-400 text-[18px]">
             check_circle
           </span>
           <span>{toastMessage}</span>
@@ -403,69 +403,51 @@ export default function OlahDataPython({
             onClick={() => setToastMessage(null)}
             className="text-slate-400 hover:text-white ml-1"
           >
-            <span className="material-symbols-outlined text-[16px]">close</span>
+            <span className="material-symbols-outlined text-[15px]">close</span>
           </button>
         </div>
       )}
 
-      <div className="px-4 lg:px-7 py-5 max-w-[1600px] mx-auto flex flex-col gap-5 pb-20">
+      <div className="px-4 lg:px-6 py-4 max-w-[1600px] mx-auto flex flex-col gap-4 pb-16">
         {/* 1. HEADER CONTEXT BAR */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-[18px] border border-[#E5E7EB] shadow-sm">
-          <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200">
+          <div className="flex flex-col gap-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#4F46E5] text-[10px] font-bold uppercase tracking-wider border border-indigo-100">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#4F46E5]" />
-                FastAPI Microservice
-              </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold font-mono">
-                <span className="material-symbols-outlined text-[14px]">
-                  tag
-                </span>
-                ID Survei: {currentCode}
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-mono font-medium">
+                {currentCode}
               </span>
               {currentSurvey && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium">
-                  <span className="material-symbols-outlined text-[14px] text-[#4F46E5]">
-                    location_on
-                  </span>
-                  {currentSurvey.locationName} ({currentSurvey.durationDays}{" "}
-                  Hari)
+                <span className="text-xs text-slate-600">
+                  {currentSurvey.locationName} ({currentSurvey.durationDays} Hari)
                 </span>
               )}
               {currentSurvey && (
                 <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                  className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border ${
                     currentSurvey.status === "VERIFIED"
-                      ? "bg-emerald-100 text-emerald-800"
+                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                       : currentSurvey.status === "PROCESSED"
-                      ? "bg-indigo-100 text-[#3323CC]"
+                      ? "bg-indigo-50 text-[#4F46E5] border-indigo-200"
                       : currentSurvey.status === "REVISION"
-                      ? "bg-rose-100 text-rose-800"
-                      : "bg-amber-100 text-amber-800"
+                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                      : "bg-amber-50 text-amber-800 border-amber-200"
                   }`}
                 >
-                  Status: {currentSurvey.status}
+                  {currentSurvey.status}
                 </span>
               )}
             </div>
 
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight mt-0.5">
-              Olah Data &amp; Evaluasi Statistik Interkomparasi (Layanan Python
-              FastAPI)
+            <h1 className="text-lg font-semibold text-slate-900 tracking-tight">
+              Olah Data &amp; Evaluasi Statistik Interkomparasi
             </h1>
-            <p className="text-xs text-slate-600">
-              Komputasi otomatis metrik deskriptif per dataset CSV (Pearson r,
-              MAE, RMSE, Bland-Altman) sesuai satuan dinamis{" "}
-              <code className="font-mono text-slate-800 bg-slate-100 px-1 py-0.5 rounded">
-                ParameterMaster.unit
-              </code>{" "}
-              — Tanpa klaim otomatis Lulus/Tidak Lulus.
+            <p className="text-xs text-slate-500">
+              Komputasi metrik deskriptif (Pearson r, MAE, RMSE, Bland-Altman) via Python FastAPI berdasarkan satuan alat yang dipilih.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            {/* Pemilih Cepat Survei */}
-            <div className="flex flex-wrap items-center gap-1.5 bg-[#F4F5F7] p-1 rounded-full border border-slate-200/80">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
               {surveys.map((s) => (
                 <button
                   key={s.id}
@@ -473,9 +455,9 @@ export default function OlahDataPython({
                   onClick={() =>
                     router.visit(`/surveys/${s.surveyCode}/telemetry`)
                   }
-                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                     currentSurvey?.id === s.id
-                      ? "bg-[#4F46E5] text-white shadow-xs"
+                      ? "bg-[#4F46E5] text-white"
                       : "text-slate-600 hover:text-slate-900 hover:bg-white"
                   }`}
                 >
@@ -483,54 +465,43 @@ export default function OlahDataPython({
                 </button>
               ))}
             </div>
-
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
-              </span>
-              Pandas • NumPy • SciPy Sync
-            </div>
           </div>
         </div>
 
         {/* BANNER PERINGATAN STATUS VERIFIED / REVISION / ERROR */}
         {isLocked && (
-          <div className="bg-emerald-50 border border-emerald-200 rounded-[18px] p-4 flex items-center justify-between gap-3 text-xs text-emerald-900">
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between gap-3 text-xs text-emerald-900">
             <div className="flex items-center gap-2.5">
-              <span className="material-symbols-outlined text-emerald-600 text-[20px]">
+              <span className="material-symbols-outlined text-emerald-700 text-[19px]">
                 lock
               </span>
               <div>
-                <span className="font-bold">
-                  Laporan Telah Diverifikasi &amp; Terkunci Permanen (VERIFIED):
+                <span className="font-semibold">
+                  Laporan Telah Disahkan &amp; Terkunci Permanen (VERIFIED):
                 </span>{" "}
-                Seluruh berkas Raw CSV dan metrik statistik bersifat baca-saja
-                (read-only). Anda tetap dapat mengunduh berkas CSV asli beserta
-                verifikasi SHA-256.
+                Berkas Raw CSV dan metrik statistik bersifat baca-saja. Anda tetap dapat mengunduh berkas asli beserta checksum SHA-256.
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] uppercase shrink-0">
+            <span className="px-2 py-0.5 rounded-md bg-white text-emerald-800 border border-emerald-200 font-medium text-[11px] shrink-0">
               Read-Only
             </span>
           </div>
         )}
 
         {currentSurvey?.status === "REVISION" && currentSurvey.revisionNote && (
-          <div className="bg-rose-50 border border-rose-200 rounded-[18px] p-4 flex items-start gap-3 text-xs text-rose-900">
-            <span className="material-symbols-outlined text-rose-600 text-[20px] shrink-0 mt-0.5">
+          <div className="bg-rose-50 border border-rose-200 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-rose-900">
+            <span className="material-symbols-outlined text-rose-600 text-[19px] shrink-0 mt-0.5">
               rate_review
             </span>
             <div>
-              <div className="font-bold text-rose-900">
-                Catatan Perbaikan Laporan:
+              <div className="font-semibold text-rose-900">
+                Catatan Perbaikan Laporan
               </div>
               <p className="mt-0.5 text-rose-800">
                 {currentSurvey.revisionNote}
               </p>
-              <p className="mt-1 text-[11px] text-rose-700 font-medium">
-                Mengunggah dataset baru, menghitung ulang, atau menghapus
-                dataset akan mengembalikan status survei ke DRAFT.
+              <p className="mt-1 text-[11px] text-rose-700">
+                Mengunggah, menghitung ulang, atau menghapus dataset akan mengembalikan status survei ke DRAFT.
               </p>
             </div>
           </div>
@@ -539,10 +510,10 @@ export default function OlahDataPython({
         {errorMessage && (
           <div
             role="alert"
-            className="bg-rose-50 border border-rose-200 rounded-[18px] p-4 flex items-center justify-between gap-3 text-xs text-rose-800 font-medium"
+            className="bg-rose-50 border border-rose-200 rounded-xl p-3.5 flex items-center justify-between gap-3 text-xs text-rose-800 font-medium"
           >
-            <div className="flex items-center gap-2.5">
-              <span className="material-symbols-outlined text-rose-600 text-[20px]">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-rose-600 text-[18px]">
                 error
               </span>
               <span>{errorMessage}</span>
@@ -550,7 +521,7 @@ export default function OlahDataPython({
             <button
               type="button"
               onClick={() => setErrorMessage(null)}
-              className="text-rose-500 hover:text-rose-800 font-bold px-2 py-0.5"
+              className="text-rose-600 hover:text-rose-900 font-semibold px-2 py-0.5"
             >
               Tutup
             </button>
@@ -558,8 +529,8 @@ export default function OlahDataPython({
         )}
 
         {/* 2. PEMILIH MULTI-DATASET (TAB HORIZONTAL) & TOMBOL TAMBAH DATASET */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#EDEFF2] rounded-2xl border border-slate-200/80">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
             {datasets.length > 0 ? (
               datasets.map((ds, idx) => {
                 const isActive = activeDataset?.id === ds.id && !showUploadPanel;
@@ -571,37 +542,34 @@ export default function OlahDataPython({
                       setSelectedDatasetId(ds.id);
                       setShowUploadPanel(false);
                     }}
-                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                       isActive
-                        ? "bg-[#4F46E5] text-white shadow-sm"
-                        : "text-slate-700 hover:text-slate-900 hover:bg-white/70"
+                        ? "bg-[#4F46E5] text-white"
+                        : "text-slate-700 hover:text-slate-900 hover:bg-white"
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[16px]">
+                    <span className="material-symbols-outlined text-[15px]">
                       {getParameterIcon(ds.parameterCode)}
                     </span>
                     <span>
-                      Dataset #{idx + 1}: {ds.parameterName} ({ds.unit})
+                      #{idx + 1} {ds.parameterName} ({ds.unit})
                       {ds.equipmentCode ? ` — ${ds.equipmentCode}` : ""}
-                      {ds.instrumentName
-                        ? ` (${ds.instrumentName.split("•")[0].trim()})`
-                        : ""}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums ${
                         isActive
                           ? "bg-white/20 text-white"
-                          : "bg-slate-200/80 text-slate-700"
+                          : "bg-slate-200 text-slate-700"
                       }`}
                     >
-                      {ds.rowCount.toLocaleString("id-ID")} Baris
+                      {ds.rowCount.toLocaleString("id-ID")}
                     </span>
                   </button>
                 );
               })
             ) : (
-              <span className="px-3 py-1.5 text-xs font-medium text-slate-500">
-                Belum ada dataset CSV terunggah pada survei ini
+              <span className="px-3 py-1.5 text-xs text-slate-500">
+                Belum ada dataset terunggah pada survei ini
               </span>
             )}
           </div>
@@ -610,16 +578,16 @@ export default function OlahDataPython({
             <button
               type="button"
               onClick={() => setShowUploadPanel((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold transition-all shadow-sm border ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors border ${
                 showUploadPanel
                   ? "bg-slate-900 text-white border-slate-900"
                   : "bg-white text-[#4F46E5] border-indigo-200 hover:bg-indigo-50"
               }`}
             >
-              <span className="material-symbols-outlined text-[18px]">
-                {showUploadPanel ? "expand_less" : "add_circle"}
+              <span className="material-symbols-outlined text-[16px]">
+                {showUploadPanel ? "expand_less" : "add"}
               </span>
-              <span>+ Tambah / Unggah Dataset (.CSV / .TXT)</span>
+              <span>Tambah Dataset (.CSV / .TXT)</span>
             </button>
           )}
         </div>
@@ -628,46 +596,38 @@ export default function OlahDataPython({
         {showUploadPanel && !isLocked && (
           <form
             onSubmit={handleUploadCsvDataset}
-            className="bg-white rounded-[18px] p-6 border-2 border-indigo-100 shadow-sm space-y-5"
+            className="bg-white rounded-xl p-4 sm:p-5 border border-indigo-200 space-y-4"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-indigo-50 text-[#4F46E5] flex items-center justify-center">
-                  <span className="material-symbols-outlined text-[20px]">
-                    upload_file
-                  </span>
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900">
-                    Panel Unggah Raw Data (.CSV / .TXT) &amp; Pemilihan Alat Utama
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Pilih <strong>Nama Alat / Sistem Sensor Utama</strong> (mis. AWS, ADCP, Radiosonde) dan unggah log pengamatan berformat <code className="font-mono">.csv</code> atau <code className="font-mono">.txt</code>.
-                  </p>
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Unggah Raw Data (.CSV / .TXT) &amp; Identitas Alat
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Pilih sistem sensor utama (AWS, ADCP, Radiosonde, dll.) dan unggah berkas pengamatan berformat <code className="font-mono">.csv</code> atau <code className="font-mono">.txt</code>.
+                </p>
               </div>
               {datasets.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setShowUploadPanel(false)}
-                  className="text-xs text-slate-500 hover:text-slate-800 font-semibold px-3 py-1 rounded-full bg-slate-100"
+                  className="text-xs text-slate-600 hover:text-slate-900 font-medium px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors"
                 >
-                  Tutup Panel Unggah
+                  Tutup
                 </button>
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Pilih Alat / Sistem Sensor Utama */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-slate-700">
-                  Nama Alat / Sistem Sensor Utama{" "}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-medium text-slate-700">
+                  Alat / Sistem Sensor Utama{" "}
                   <span className="text-rose-600">*</span>
                 </label>
                 <select
                   value={parameterId}
                   onChange={(e) => setParameterId(Number(e.target.value))}
-                  className="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                  className="h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15"
                 >
                   {parameters.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -676,65 +636,60 @@ export default function OlahDataPython({
                   ))}
                 </select>
                 {selectedParameterObj && (
-                  <span className="text-[11px] text-indigo-700 font-semibold">
+                  <span className="text-[11px] text-slate-500">
                     {selectedParameterObj.description || `Satuan metrik: ${selectedParameterObj.unit}`}
                   </span>
                 )}
               </div>
 
-              {/* Kode Alat Uji (equipmentCode) */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-slate-700">
-                  Kode Alat / Sensor Uji (equipmentCode)
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-medium text-slate-700">
+                  Kode Alat / Sensor Uji
                 </label>
                 <input
                   type="text"
                   value={equipmentCode}
                   onChange={(e) => setEquipmentCode(e.target.value)}
-                  placeholder="Contoh: CAL-TH-01 atau BAR-02-DIG"
-                  className="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                  placeholder="Contoh: CAL-TH-01"
+                  className="h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15"
                 />
-                <span className="text-[11px] text-slate-500">
-                  Identitas label peralatan di lapangan (opsional)
-                </span>
+                <span className="text-[11px] text-slate-400">Opsional</span>
               </div>
 
-              {/* Nama & SN Instrumen Sensor Uji (instrumentName) */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-slate-700">
-                  Nama &amp; SN Instrumen Sensor (instrumentName)
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-medium text-slate-700">
+                  Nama &amp; SN Instrumen Sensor
                 </label>
                 <input
                   type="text"
                   value={instrumentName}
                   onChange={(e) => setInstrumentName(e.target.value)}
                   placeholder="Contoh: Vaisala HMP155 • SN: 2021-99812"
-                  className="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                  className="h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15"
                 />
-                <span className="text-[11px] text-slate-500">
-                  Ditampilkan pada sub-bab grafik &amp; laporan PDF
+                <span className="text-[11px] text-slate-400">
+                  Tampil pada laporan PDF
                 </span>
               </div>
 
-              {/* Nama Standar Acuan (standardName) */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-slate-700">
-                  Instrumen Standar Referensi (standardName)
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-medium text-slate-700">
+                  Instrumen Standar Referensi
                 </label>
                 <input
                   type="text"
                   value={standardName}
                   onChange={(e) => setStandardName(e.target.value)}
                   placeholder="Contoh: Standar Acuan BMKG AWS Utama"
-                  className="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                  className="h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15"
                 />
-                <span className="text-[11px] text-slate-500">
-                  Sumber kolom <code className="font-mono">standard_value</code>
+                <span className="text-[11px] text-slate-400">
+                  Kolom <code className="font-mono">standard_value</code>
                 </span>
               </div>
             </div>
 
-            {/* Area Dropzone CSV & Informasi Kontrak Kolom Wajib */}
+            {/* Area Dropzone CSV */}
             <div
               onDragOver={(e) => {
                 e.preventDefault();
@@ -747,12 +702,12 @@ export default function OlahDataPython({
                 handleSelectCsvFile(e.dataTransfer.files);
               }}
               onClick={() => csvInputRef.current?.click()}
-              className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${
+              className={`border border-dashed rounded-xl p-5 text-center cursor-pointer transition-colors ${
                 isDraggingCsv
-                  ? "border-[#4F46E5] bg-indigo-50/70"
+                  ? "border-indigo-600 bg-indigo-50/60"
                   : selectedCsvFile
                   ? "border-emerald-400 bg-emerald-50/40"
-                  : "border-slate-300 bg-[#F8F9FB] hover:border-[#4F46E5]"
+                  : "border-slate-300 bg-slate-50 hover:border-indigo-600"
               }`}
             >
               <input
@@ -762,47 +717,37 @@ export default function OlahDataPython({
                 className="hidden"
                 onChange={(e) => handleSelectCsvFile(e.target.files)}
               />
-              <div className="flex flex-col items-center gap-2">
-                <span className="material-symbols-outlined text-[32px] text-[#4F46E5]">
+              <div className="flex flex-col items-center gap-1.5">
+                <span className="material-symbols-outlined text-[28px] text-slate-500">
                   {selectedCsvFile ? "task" : "cloud_upload"}
                 </span>
                 {selectedCsvFile ? (
-                  <div className="space-y-1">
-                    <p className="text-sm font-bold text-emerald-800">
+                  <div>
+                    <p className="text-xs font-semibold text-emerald-800">
                       Berkas Terpilih: {selectedCsvFile.name} (
                       {formatFileSize(selectedCsvFile.size)})
                     </p>
-                    <p className="text-xs text-slate-600">
-                      Klik tombol{" "}
-                      <strong>Unggah &amp; Olah Statistik Python</strong> di
-                      bawah untuk menghitung SHA-256 &amp; metrik interkomparasi.
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Klik tombol Unggah &amp; Olah Statistik Python di bawah untuk memproses.
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-1">
-                    <p className="text-xs font-bold text-slate-800">
-                      Klik untuk memilih berkas{" "}
-                      <code className="font-mono">.csv</code> atau{" "}
-                      <code className="font-mono">.txt</code> atau tarik &amp;
-                      lepas ke area ini (Maksimal 20 MB)
+                  <div>
+                    <p className="text-xs font-semibold text-slate-800">
+                      Klik untuk memilih berkas .csv atau .txt, atau tarik ke area ini (Maks 20 MB)
                     </p>
-                    <p className="text-[11px] text-slate-600">
-                      Kontrak Kolom Wajib (.CSV/.TXT pemisah{" "}
-                      <code className="font-mono">,</code>,{" "}
-                      <code className="font-mono">;</code>, atau{" "}
-                      <code className="font-mono">Tab</code>):{" "}
-                      <code className="px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-900 font-mono font-semibold">
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Kolom wajib (pemisah koma, titik koma, atau tab):{" "}
+                      <code className="px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-800 font-mono">
                         timestamp, standard_value, sensor_value
-                      </code>{" "}
-                      (minimal 3 baris valid; baris kosong/NaN dibersihkan
-                      otomatis oleh Pandas).
+                      </code>
                     </p>
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3">
+            <div className="flex items-center justify-end gap-2">
               {selectedCsvFile && (
                 <button
                   type="button"
@@ -810,7 +755,7 @@ export default function OlahDataPython({
                     setSelectedCsvFile(null);
                     if (csvInputRef.current) csvInputRef.current.value = "";
                   }}
-                  className="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
+                  className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors"
                 >
                   Batal Pilih File
                 </button>
@@ -818,9 +763,9 @@ export default function OlahDataPython({
               <button
                 type="submit"
                 disabled={isUploading || !selectedCsvFile}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#4F46E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold shadow-sm transition-all"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px]">
+                <span className="material-symbols-outlined text-[16px]">
                   {isUploading ? "sync" : "analytics"}
                 </span>
                 <span>
@@ -833,100 +778,66 @@ export default function OlahDataPython({
           </form>
         )}
 
-        {/* JIKA DATASET TERSEDIA, TAMPILKAN REPOSITORI, 4 KARTU METRIK, 2 GRAFIK, & TABEL TOP 5 */}
+        {/* JIKA DATASET TERSEDIA */}
         {activeDataset ? (
           <>
             {/* 4. BAR INTEGRITAS REPOSITORI RAW DATA */}
-            <div className="bg-white rounded-[18px] p-5 border border-[#E5E7EB] shadow-sm">
+            <div className="bg-white rounded-xl p-4 border border-slate-200">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-                <div className="lg:col-span-8 flex flex-col gap-1.5">
+                <div className="lg:col-span-8 flex flex-col gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[#4F46E5] text-sm font-bold">
-                      <span className="material-symbols-outlined text-[20px]">
+                    <span className="inline-flex items-center gap-1.5 text-slate-900 text-sm font-semibold">
+                      <span className="material-symbols-outlined text-[18px] text-[#4F46E5]">
                         csv
                       </span>
                       {activeDataset.originalFileName}
                     </span>
-                    <span className="text-xs text-slate-500 font-medium">
+                    <span className="text-xs text-slate-500">
                       • {formatFileSize(activeDataset.fileSizeByte)}
                     </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
-                      <span className="material-symbols-outlined text-[13px]">
-                        check_circle
-                      </span>
-                      {activeDataset.rowCount.toLocaleString("id-ID")} baris
-                      valid ({activeDataset.droppedRowCount} baris dibuang)
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-medium tabular-nums">
+                      {activeDataset.rowCount.toLocaleString("id-ID")} baris valid ({activeDataset.droppedRowCount} dibuang)
                     </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">
-                      Alat: {activeDataset.parameterName} ({activeDataset.unit})
+                    <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium">
+                      {activeDataset.parameterName} ({activeDataset.unit})
                     </span>
                   </div>
 
-                  {/* Metadata Instrumen & Standar */}
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
                     <span>
-                      Kode Alat:{" "}
-                      <strong className="text-slate-900">
-                        {activeDataset.equipmentCode || "-"}
-                      </strong>
+                      Kode Alat: <strong className="text-slate-900">{activeDataset.equipmentCode || "-"}</strong>
                     </span>
                     <span>
-                      Instrumen Sensor:{" "}
-                      <strong className="text-slate-900">
-                        {activeDataset.instrumentName || "Sensor Uji Lapangan"}
-                      </strong>
+                      Sensor: <strong className="text-slate-900">{activeDataset.instrumentName || "Sensor Uji Lapangan"}</strong>
                     </span>
                     <span>
-                      Standar Referensi:{" "}
-                      <strong className="text-slate-900">
-                        {activeDataset.standardName || "Standar Acuan BMKG"}
-                      </strong>
+                      Standar: <strong className="text-slate-900">{activeDataset.standardName || "Standar Acuan BMKG"}</strong>
                     </span>
                     <span>
-                      Diolah pada:{" "}
-                      <strong className="font-mono text-slate-800">
-                        {activeDataset.processedAtWib}
-                      </strong>
+                      Diolah: <strong className="font-mono text-slate-800">{activeDataset.processedAtWib}</strong>
                     </span>
                   </div>
 
-                  {/* SHA-256 Badge & Info Kontrak */}
-                  <div className="flex flex-col gap-1.5 mt-1">
-                    <div className="flex items-center gap-2 text-[11px] font-mono bg-[#F2F4F6] p-2.5 rounded-xl border border-slate-200/80 break-all">
-                      <span className="font-sans font-bold text-slate-900 shrink-0 inline-flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[14px] text-emerald-600">
-                          verified_user
-                        </span>
-                        SHA-256:
-                      </span>
-                      <span
-                        data-testid="dataset-sha256"
-                        className="text-slate-700 select-all"
-                      >
-                        {activeDataset.sha256Checksum}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[15px] text-[#4F46E5]">
-                        info
-                      </span>
-                      Kontrak CSV: Kolom wajib{" "}
-                      <code className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono">
-                        &apos;timestamp, standard_value, sensor_value&apos;
-                      </code>{" "}
-                      • Berkas mentah disimpan utuh di{" "}
-                      <code className="font-mono">storage/raw-csv/</code>.
-                    </p>
+                  <div className="flex items-center gap-2 text-[11px] font-mono bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 break-all">
+                    <span className="font-sans font-semibold text-slate-700 shrink-0">
+                      SHA-256:
+                    </span>
+                    <span
+                      data-testid="dataset-sha256"
+                      className="text-slate-600 select-all"
+                    >
+                      {activeDataset.sha256Checksum}
+                    </span>
                   </div>
                 </div>
 
-                {/* Tombol Aksi Repositori: Unduh Raw CSV, Hitung Ulang Python, Hapus Dataset */}
+                {/* Tombol Aksi Repositori */}
                 <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col items-stretch lg:items-end justify-center gap-2">
                   <a
                     href={`/api/datasets/${activeDataset.id}/download`}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-all"
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-semibold transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[17px]">
+                    <span className="material-symbols-outlined text-[16px]">
                       download
                     </span>
                     <span>Unduh Raw Data Asli (.csv / .txt)</span>
@@ -937,15 +848,13 @@ export default function OlahDataPython({
                       type="button"
                       disabled={isLocked || isRecomputing}
                       onClick={handleRecomputeActiveDataset}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-800 text-xs font-semibold transition-all"
+                      className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-medium transition-colors"
                     >
-                      <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">
+                      <span className="material-symbols-outlined text-[15px] text-[#4F46E5]">
                         refresh
                       </span>
                       <span>
-                        {isRecomputing
-                          ? "Menghitung..."
-                          : "Hitung Ulang Python"}
+                        {isRecomputing ? "Menghitung..." : "Hitung Ulang"}
                       </span>
                     </button>
 
@@ -953,13 +862,13 @@ export default function OlahDataPython({
                       type="button"
                       disabled={isLocked || isDeleting}
                       onClick={handleDeleteActiveDataset}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-rose-50 hover:bg-rose-100 disabled:opacity-50 text-rose-700 text-xs font-semibold transition-all border border-rose-200"
+                      className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 disabled:opacity-50 text-rose-700 text-xs font-medium transition-colors border border-rose-200"
                     >
-                      <span className="material-symbols-outlined text-[16px]">
+                      <span className="material-symbols-outlined text-[15px]">
                         delete
                       </span>
                       <span>
-                        {isDeleting ? "Menghapus..." : "Hapus Dataset"}
+                        {isDeleting ? "Menghapus..." : "Hapus"}
                       </span>
                     </button>
                   </div>
@@ -967,175 +876,113 @@ export default function OlahDataPython({
               </div>
             </div>
 
-            {/* 5. EMPAT KARTU METRIK STATISTIK DESKRIPTIF (TANPA KLAIM LULUS/GAGAL) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Kartu 1: Pearson r */}
-              <div className="bg-white rounded-[18px] p-5 border border-[#E5E7EB] shadow-sm flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-600">
-                    Koefisien Korelasi Pearson (r)
-                  </span>
-                  <span className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center text-[#4F46E5]">
-                    <span className="material-symbols-outlined text-[18px]">
-                      trending_up
-                    </span>
-                  </span>
-                </div>
-                <div className="my-3.5 flex flex-col">
-                  <span className="text-3xl font-bold text-slate-900 tracking-tight">
+            {/* 5. EMPAT KARTU METRIK STATISTIK DESKRIPTIF */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              {/* Pearson r */}
+              <div className="bg-white rounded-xl p-4 border border-slate-200 flex flex-col justify-between gap-2">
+                <span className="text-xs font-medium text-slate-600">
+                  Korelasi Pearson (r)
+                </span>
+                <div>
+                  <span className="text-2xl font-semibold text-slate-900 tabular-nums">
                     {activeDataset.isConstantSeries ||
                     activeDataset.pearsonR === null
                       ? "N/A (SD = 0)"
                       : activeDataset.pearsonR.toFixed(4)}
                   </span>
-                  <span className="text-xs text-slate-500 mt-1 leading-snug">
+                  <p className="text-[11px] text-slate-500 mt-1 leading-snug">
                     {activeDataset.isConstantSeries ||
                     activeDataset.pearsonR === null
-                      ? "Deret data konstan (standar deviasi = 0), korelasi linier tidak didefinisikan."
-                      : "Derajat hubungan linier antara instrumen standar acuan dan sensor lapangan."}
-                  </span>
-                </div>
-                <div className="pt-2.5 border-t border-slate-100 text-[11px] font-mono text-slate-500">
-                  {activeDataset.isConstantSeries
-                    ? "isConstantSeries = true (Aman tanpa NaN)"
-                    : "Varians normal (SD_std > 0, SD_sensor > 0)"}
+                      ? "Deret data konstan, korelasi linier tidak didefinisikan."
+                      : "Hubungan linier antara standar acuan dan sensor uji."}
+                  </p>
                 </div>
               </div>
 
-              {/* Kartu 2: MAE */}
-              <div className="bg-white rounded-[18px] p-5 border border-[#E5E7EB] shadow-sm flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-600">
-                    Mean Absolute Error (MAE)
-                  </span>
-                  <span className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center text-[#4F46E5]">
-                    <span className="material-symbols-outlined text-[18px]">
-                      straighten
-                    </span>
-                  </span>
-                </div>
-                <div className="my-3.5 flex flex-col">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-3xl font-bold text-slate-900 tracking-tight">
+              {/* MAE */}
+              <div className="bg-white rounded-xl p-4 border border-slate-200 flex flex-col justify-between gap-2">
+                <span className="text-xs font-medium text-slate-600">
+                  Mean Absolute Error (MAE)
+                </span>
+                <div>
+                  <div className="flex items-baseline gap-1 tabular-nums">
+                    <span className="text-2xl font-semibold text-slate-900">
                       {formatNumber(activeDataset.maeValue, 2)}
                     </span>
-                    <span className="text-base font-bold text-slate-600">
+                    <span className="text-xs font-medium text-slate-500">
                       {activeDataset.unit}
                     </span>
                   </div>
-                  <span className="text-xs text-slate-500 mt-1 leading-snug">
-                    Rata-rata selisih mutlak nilai sensor terhadap standar
-                    referensi ({activeDataset.unit}).
-                  </span>
-                </div>
-                <div className="pt-2.5 border-t border-slate-100 text-[11px] font-mono text-slate-500">
-                  Formula: Σ|y_sensor - y_std| / n
+                  <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                    Rata-rata selisih mutlak sensor terhadap standar.
+                  </p>
                 </div>
               </div>
 
-              {/* Kartu 3: RMSE */}
-              <div className="bg-white rounded-[18px] p-5 border border-[#E5E7EB] shadow-sm flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-600">
-                    Root Mean Square Error (RMSE)
-                  </span>
-                  <span className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center text-[#4F46E5]">
-                    <span className="material-symbols-outlined text-[18px]">
-                      square_foot
-                    </span>
-                  </span>
-                </div>
-                <div className="my-3.5 flex flex-col">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-3xl font-bold text-slate-900 tracking-tight">
+              {/* RMSE */}
+              <div className="bg-white rounded-xl p-4 border border-slate-200 flex flex-col justify-between gap-2">
+                <span className="text-xs font-medium text-slate-600">
+                  Root Mean Square Error (RMSE)
+                </span>
+                <div>
+                  <div className="flex items-baseline gap-1 tabular-nums">
+                    <span className="text-2xl font-semibold text-slate-900">
                       {formatNumber(activeDataset.rmseValue, 2)}
                     </span>
-                    <span className="text-base font-bold text-slate-600">
+                    <span className="text-xs font-medium text-slate-500">
                       {activeDataset.unit}
                     </span>
                   </div>
-                  <span className="text-xs text-slate-500 mt-1 leading-snug">
-                    Akar kuadrat rata-rata simpangan pengukuran lapangan (
-                    {activeDataset.unit}).
-                  </span>
-                </div>
-                <div className="pt-2.5 border-t border-slate-100 text-[11px] font-mono text-slate-500">
-                  Formula: √[ Σ(y_sensor - y_std)² / n ]
+                  <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                    Akar kuadrat rata-rata simpangan pengukuran.
+                  </p>
                 </div>
               </div>
 
-              {/* Kartu 4: Bland-Altman Bias & LoA */}
-              <div className="bg-white rounded-[18px] p-5 border border-[#E5E7EB] shadow-sm flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-600">
-                    Bland-Altman Bias &amp; LoA (95% CI)
-                  </span>
-                  <span className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center text-[#4F46E5]">
-                    <span className="material-symbols-outlined text-[18px]">
-                      stacked_line_chart
-                    </span>
-                  </span>
-                </div>
-                <div className="my-3.5 flex flex-col">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-3xl font-bold text-slate-900 tracking-tight">
+              {/* Bland-Altman Bias & LoA */}
+              <div className="bg-white rounded-xl p-4 border border-slate-200 flex flex-col justify-between gap-2">
+                <span className="text-xs font-medium text-slate-600">
+                  Bland-Altman Bias &amp; LoA (95%)
+                </span>
+                <div>
+                  <div className="flex items-baseline gap-1 tabular-nums">
+                    <span className="text-2xl font-semibold text-slate-900">
                       {formatSignedNumber(activeDataset.baMeanBias, 2)}
                     </span>
-                    <span className="text-base font-bold text-slate-600">
+                    <span className="text-xs font-medium text-slate-500">
                       {activeDataset.unit}
                     </span>
                   </div>
-                  <div className="text-xs font-bold text-slate-800 mt-1">
-                    LoA: {formatSignedNumber(activeDataset.baLowerLoa, 2)}{" "}
-                    {activeDataset.unit} s/d{" "}
-                    {formatSignedNumber(activeDataset.baUpperLoa, 2)}{" "}
+                  <p className="text-[11px] text-slate-600 font-mono mt-1 tabular-nums">
+                    LoA: [{formatSignedNumber(activeDataset.baLowerLoa, 2)} s/d{" "}
+                    {formatSignedNumber(activeDataset.baUpperLoa, 2)}]{" "}
                     {activeDataset.unit}
-                  </div>
-                  <span className="text-xs text-slate-500 mt-0.5 leading-snug">
-                    Rentang kesepakatan 95% selisih (SD_diff ={" "}
-                    {formatNumber(activeDataset.baSdDiff, 3)}{" "}
-                    {activeDataset.unit})
-                  </span>
-                </div>
-                <div className="pt-2.5 border-t border-slate-100 text-[11px] font-mono text-slate-500">
-                  Mean Bias ± 1.96 × SD_diff
+                  </p>
                 </div>
               </div>
             </div>
 
-            {/* 6. TEPAT SATU PASANG GRAFIK ILMIAH BERDAMPINGAN (2 KOLOM) */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              {/* Kiri: Grafik 1 — Deret Waktu Komparasi (Nilai Standar vs Nilai Sensor) */}
-              <div className="bg-white rounded-[18px] p-5 border border-[#E5E7EB] shadow-sm flex flex-col">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            {/* 6. GRAFIK ILMIAH BERDAMPINGAN */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Grafik 1 — Deret Waktu */}
+              <div className="bg-white rounded-xl p-4 border border-slate-200 flex flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
-                    <h2 className="text-sm font-bold text-slate-900">
-                      Grafik 1 — Deret Waktu Komparasi (Nilai Standar vs Nilai
-                      Sensor)
+                    <h2 className="text-sm font-semibold text-slate-900">
+                      Grafik 1 — Deret Waktu Komparasi
                     </h2>
-                    <p className="text-xs text-slate-500">
-                      Perbandingan kurva waktu pengamatan ({activeDataset.unit})
-                      • Downsampled {timeSeriesData.length} titik dari{" "}
+                    <p className="text-xs text-slate-500 tabular-nums">
+                      Standar vs Sensor ({activeDataset.unit}) • {timeSeriesData.length} titik dari{" "}
                       {activeDataset.rowCount.toLocaleString("id-ID")} baris
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 text-xs font-semibold">
-                    <span className="inline-flex items-center gap-1.5 text-slate-800">
-                      <span className="w-3 h-1 rounded-full bg-[#4F46E5]" />
-                      Nilai Standar ({activeDataset.unit})
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 text-slate-800">
-                      <span className="w-3 h-1 rounded-full bg-[#06B6D4]" />
-                      Nilai Sensor ({activeDataset.unit})
-                    </span>
-                  </div>
                 </div>
 
-                <div className="w-full h-72 bg-[#F8F9FB] rounded-2xl p-3 border border-slate-100">
+                <div className="w-full h-64 bg-slate-50 rounded-lg p-2.5 border border-slate-100">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart
                       data={timeSeriesData}
-                      margin={{ top: 10, right: 18, left: 0, bottom: 5 }}
+                      margin={{ top: 8, right: 16, left: 0, bottom: 4 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                       <XAxis
@@ -1147,11 +994,11 @@ export default function OlahDataPython({
                         domain={["auto", "auto"]}
                         tick={{ fontSize: 10, fill: "#64748B" }}
                         unit={` ${activeDataset.unit}`}
-                        width={68}
+                        width={64}
                       />
                       <Tooltip
                         contentStyle={{
-                          borderRadius: "12px",
+                          borderRadius: "8px",
                           fontSize: "12px",
                           borderColor: "#E2E8F0",
                         }}
@@ -1164,7 +1011,7 @@ export default function OlahDataPython({
                       <Line
                         type="monotone"
                         dataKey="standardValue"
-                        name={`Nilai Standar (${activeDataset.unit})`}
+                        name={`Standar (${activeDataset.unit})`}
                         stroke="#4F46E5"
                         strokeWidth={2}
                         dot={false}
@@ -1173,8 +1020,8 @@ export default function OlahDataPython({
                       <Line
                         type="monotone"
                         dataKey="sensorValue"
-                        name={`Nilai Sensor (${activeDataset.unit})`}
-                        stroke="#06B6D4"
+                        name={`Sensor (${activeDataset.unit})`}
+                        stroke="#059669"
                         strokeWidth={1.8}
                         dot={false}
                         isAnimationActive={false}
@@ -1183,51 +1030,37 @@ export default function OlahDataPython({
                   </ResponsiveContainer>
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
-                  <span>Zona Waktu Sumbu X: WIB (Asia/Jakarta, UTC+7)</span>
-                  <span className="font-mono">
-                    Total n = {activeDataset.rowCount.toLocaleString("id-ID")}{" "}
-                    titik pengamatan
+                <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+                  <span>Zona Waktu: WIB (UTC+7)</span>
+                  <span className="font-mono tabular-nums">
+                    n = {activeDataset.rowCount.toLocaleString("id-ID")}
                   </span>
                 </div>
               </div>
 
-              {/* Kanan: Grafik 2 — Bland-Altman Difference Scatter Plot */}
-              <div className="bg-white rounded-[18px] p-5 border border-[#E5E7EB] shadow-sm flex flex-col">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              {/* Grafik 2 — Bland-Altman */}
+              <div className="bg-white rounded-xl p-4 border border-slate-200 flex flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
-                    <h2 className="text-sm font-bold text-slate-900">
-                      Grafik 2 — Bland-Altman Difference Scatter Plot
+                    <h2 className="text-sm font-semibold text-slate-900">
+                      Grafik 2 — Bland-Altman Difference Plot
                     </h2>
                     <p className="text-xs text-slate-500">
-                      Sebaran selisih (Sensor - Standar) terhadap rata-rata
-                      pasangan pengukuran ({activeDataset.unit})
+                      Selisih (Sensor − Standar) terhadap rata-rata ({activeDataset.unit})
                     </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold">
-                    <span className="inline-flex items-center gap-1 text-[#4F46E5]">
-                      <span className="w-2.5 h-0.5 bg-[#4F46E5]" />
-                      Mean Bias (
-                      {formatSignedNumber(activeDataset.baMeanBias, 2)}{" "}
-                      {activeDataset.unit})
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-amber-600">
-                      <span className="w-2.5 h-0.5 bg-amber-600" />
-                      ±1.96 SD LoA
-                    </span>
                   </div>
                 </div>
 
-                <div className="w-full h-72 bg-[#F8F9FB] rounded-2xl p-3 border border-slate-100">
+                <div className="w-full h-64 bg-slate-50 rounded-lg p-2.5 border border-slate-100">
                   <ResponsiveContainer width="100%" height="100%">
                     <ScatterChart
-                      margin={{ top: 14, right: 24, left: 0, bottom: 8 }}
+                      margin={{ top: 12, right: 20, left: 0, bottom: 6 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                       <XAxis
                         type="number"
                         dataKey="mean"
-                        name="Rata-rata Pasangan"
+                        name="Rata-rata"
                         domain={["auto", "auto"]}
                         tick={{ fontSize: 10, fill: "#64748B" }}
                         unit={` ${activeDataset.unit}`}
@@ -1235,7 +1068,7 @@ export default function OlahDataPython({
                       <YAxis
                         type="number"
                         dataKey="diff"
-                        name="Selisih (Sensor - Standar)"
+                        name="Selisih"
                         domain={[
                           Math.min(
                             activeDataset.baLowerLoa -
@@ -1250,12 +1083,12 @@ export default function OlahDataPython({
                         ]}
                         tick={{ fontSize: 10, fill: "#64748B" }}
                         tickFormatter={(v) => Number(v).toFixed(2)}
-                        width={58}
+                        width={54}
                       />
                       <Tooltip
                         cursor={{ strokeDasharray: "3 3" }}
                         contentStyle={{
-                          borderRadius: "12px",
+                          borderRadius: "8px",
                           fontSize: "12px",
                           borderColor: "#E2E8F0",
                         }}
@@ -1264,55 +1097,51 @@ export default function OlahDataPython({
                           name,
                         ]}
                       />
-                      {/* Garis Referensi 0.00 */}
                       <ReferenceLine
                         y={0}
                         stroke="#94A3B8"
                         strokeWidth={1}
                         strokeDasharray="2 2"
                       />
-                      {/* Upper LoA (+1.96 SD) */}
                       <ReferenceLine
                         y={activeDataset.baUpperLoa}
                         stroke="#D97706"
-                        strokeWidth={1.6}
+                        strokeWidth={1.5}
                         strokeDasharray="5 4"
                         label={{
                           value: `Upper LoA ${formatSignedNumber(
                             activeDataset.baUpperLoa,
                             2
-                          )} ${activeDataset.unit}`,
+                          )}`,
                           position: "insideTopRight",
                           fill: "#B45309",
                           fontSize: 10,
                         }}
                       />
-                      {/* Mean Bias */}
                       <ReferenceLine
                         y={activeDataset.baMeanBias}
                         stroke="#4F46E5"
-                        strokeWidth={2}
+                        strokeWidth={1.8}
                         label={{
-                          value: `Mean Bias ${formatSignedNumber(
+                          value: `Bias ${formatSignedNumber(
                             activeDataset.baMeanBias,
                             2
-                          )} ${activeDataset.unit}`,
+                          )}`,
                           position: "insideBottomRight",
-                          fill: "#4F46E5",
+                          fill: "#1D4ED8",
                           fontSize: 10,
                         }}
                       />
-                      {/* Lower LoA (-1.96 SD) */}
                       <ReferenceLine
                         y={activeDataset.baLowerLoa}
                         stroke="#D97706"
-                        strokeWidth={1.6}
+                        strokeWidth={1.5}
                         strokeDasharray="5 4"
                         label={{
                           value: `Lower LoA ${formatSignedNumber(
                             activeDataset.baLowerLoa,
                             2
-                          )} ${activeDataset.unit}`,
+                          )}`,
                           position: "insideBottomLeft",
                           fill: "#B45309",
                           fontSize: 10,
@@ -1329,60 +1158,52 @@ export default function OlahDataPython({
                   </ResponsiveContainer>
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
+                <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
                   <span>
-                    Upper LoA:{" "}
-                    {formatSignedNumber(activeDataset.baUpperLoa, 2)}{" "}
-                    {activeDataset.unit} • Lower LoA:{" "}
-                    {formatSignedNumber(activeDataset.baLowerLoa, 2)}{" "}
-                    {activeDataset.unit}
+                    LoA: {formatSignedNumber(activeDataset.baLowerLoa, 2)} s/d{" "}
+                    {formatSignedNumber(activeDataset.baUpperLoa, 2)} {activeDataset.unit}
                   </span>
                   <span className="font-mono">
-                    SD Diff = {formatNumber(activeDataset.baSdDiff, 3)}{" "}
-                    {activeDataset.unit}
+                    SD = {formatNumber(activeDataset.baSdDiff, 3)} {activeDataset.unit}
                   </span>
                 </div>
               </div>
             </div>
 
             {/* 7. TABEL PRATINJAU TOP 5 SAMPEL DATA MENTAH */}
-            <div className="bg-white rounded-[18px] p-5 border border-[#E5E7EB] shadow-sm space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">
-                    Pratinjau Pasangan Data Mentah (Top 5 Sampel dari{" "}
-                    {activeDataset.rowCount.toLocaleString("id-ID")} Baris)
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    Sampel 5 Baris Pertama Data Mentah
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Sampel 5 baris pertama disinkronkan langsung dari Pandas
-                    DataFrame untuk tabel pratinjau UI &amp; dokumen Laporan
-                    PDF.
+                    Disinkronkan dari Pandas DataFrame untuk pratinjau UI dan lampiran PDF
                   </p>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold self-start sm:self-center">
-                  HEAD(5) / TOTAL(
-                  {activeDataset.rowCount.toLocaleString("id-ID")})
+                <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 font-mono text-[11px] tabular-nums self-start sm:self-center">
+                  5 dari {activeDataset.rowCount.toLocaleString("id-ID")} baris
                 </span>
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#F2F4F6] text-slate-700 text-xs font-bold">
-                      <th className="py-3 px-4 rounded-l-xl w-14">No</th>
-                      <th className="py-3 px-4">Timestamp (WIB)</th>
-                      <th className="py-3 px-4">
+                    <tr className="bg-slate-50 text-slate-600 text-xs font-medium border-b border-slate-200">
+                      <th className="py-2.5 px-4 w-12">No</th>
+                      <th className="py-2.5 px-4">Timestamp (WIB)</th>
+                      <th className="py-2.5 px-4 text-right">
                         Nilai Standar ({activeDataset.unit})
                       </th>
-                      <th className="py-3 px-4">
+                      <th className="py-2.5 px-4 text-right">
                         Nilai Sensor ({activeDataset.unit})
                       </th>
-                      <th className="py-3 px-4 rounded-r-xl">
-                        Selisih / Deviasi ({activeDataset.unit})
+                      <th className="py-2.5 px-4 text-right">
+                        Selisih ({activeDataset.unit})
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="text-xs text-slate-800 divide-y divide-slate-100">
+                  <tbody className="text-xs text-slate-800 divide-y divide-slate-100 tabular-nums">
                     {topSamplesData.length > 0 ? (
                       topSamplesData.map((row, index) => {
                         const stdVal = Number(
@@ -1399,21 +1220,20 @@ export default function OlahDataPython({
                             key={`${row.no || index}-${row.timestamp}`}
                             className="hover:bg-slate-50/80 transition-colors"
                           >
-                            <td className="py-3 px-4 font-mono text-slate-500">
+                            <td className="py-2.5 px-4 font-mono text-slate-500">
                               {row.no || index + 1}
                             </td>
-                            <td className="py-3 px-4 font-mono font-medium text-slate-900">
+                            <td className="py-2.5 px-4 font-mono text-slate-900">
                               {row.timestamp}
                             </td>
-                            <td className="py-3 px-4 font-semibold text-slate-900">
+                            <td className="py-2.5 px-4 font-mono text-right text-slate-900">
                               {stdVal.toFixed(2)} {activeDataset.unit}
                             </td>
-                            <td className="py-3 px-4 font-semibold text-[#4F46E5]">
+                            <td className="py-2.5 px-4 font-mono text-right font-medium text-[#4F46E5]">
                               {senVal.toFixed(2)} {activeDataset.unit}
                             </td>
-                            <td className="py-3 px-4 font-mono font-semibold text-emerald-700">
-                              {formatSignedNumber(diffVal, 2)}{" "}
-                              {activeDataset.unit}
+                            <td className="py-2.5 px-4 font-mono text-right font-medium text-emerald-700">
+                              {formatSignedNumber(diffVal, 2)} {activeDataset.unit}
                             </td>
                           </tr>
                         );
@@ -1424,8 +1244,7 @@ export default function OlahDataPython({
                           colSpan={5}
                           className="py-6 text-center text-slate-500"
                         >
-                          Data sampel belum tersedia. Klik &quot;Hitung Ulang
-                          Python&quot; untuk menyegarkan sampel.
+                          Data sampel belum tersedia. Klik Hitung Ulang untuk menyegarkan sampel.
                         </td>
                       </tr>
                     )}
@@ -1435,46 +1254,44 @@ export default function OlahDataPython({
             </div>
           </>
         ) : (
-          <div className="bg-white rounded-[18px] p-8 border border-[#E5E7EB] text-center space-y-2">
-            <span className="material-symbols-outlined text-[36px] text-slate-400">
+          <div className="bg-white rounded-xl p-8 border border-slate-200 text-center space-y-1.5">
+            <span className="material-symbols-outlined text-[32px] text-slate-400">
               dataset
             </span>
-            <h3 className="text-sm font-bold text-slate-800">
+            <h3 className="text-sm font-semibold text-slate-900">
               Belum Ada Dataset Raw CSV pada Survei {currentCode}
             </h3>
-            <p className="text-xs text-slate-500 max-w-lg mx-auto">
-              Gunakan panel unggah di atas untuk mengunggah berkas CSV hasil
-              akuisisi datalogger dan menghitung metrik Pearson r, MAE, RMSE,
-              serta Bland-Altman secara otomatis.
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              Unggah berkas CSV/TXT melalui panel di atas untuk menghitung metrik Pearson r, MAE, RMSE, dan Bland-Altman.
             </p>
           </div>
         )}
 
         {/* 8. BOTTOM ACTION BAR */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-2">
           <button
             type="button"
             onClick={() => router.visit(`/surveys/${currentCode}/edit`)}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-all shadow-xs"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium transition-colors"
           >
-            <span className="material-symbols-outlined text-[18px]">
+            <span className="material-symbols-outlined text-[16px]">
               arrow_back
             </span>
             <span>Kembali ke Input Kegiatan &amp; Foto</span>
           </button>
 
-          <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
             {activeDataset && !isLocked && (
               <button
                 type="button"
                 disabled={isRecomputing}
                 onClick={handleRecomputeActiveDataset}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 text-xs font-bold transition-all shadow-xs"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 text-xs font-medium transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px] text-[#4F46E5]">
+                <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">
                   refresh
                 </span>
-                <span>Proses Ulang Dataset Ini via Python</span>
+                <span>Hitung Ulang Dataset</span>
               </button>
             )}
 
@@ -1482,16 +1299,16 @@ export default function OlahDataPython({
               type="button"
               disabled={isProceeding}
               onClick={handleSaveProcessedAndProceed}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#4F46E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition-all shadow-[0_4px_14px_rgba(79,70,229,0.3)]"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold transition-colors"
             >
               <span>
                 {isLocked
                   ? "Pratinjau Laporan PDF & Pengesahan"
                   : isProceeding
                   ? "Menyimpan..."
-                  : "Lanjut ke Pratinjau Laporan PDF & Pengesahan"}
+                  : "Lanjut ke Pratinjau PDF & Pengesahan"}
               </span>
-              <span className="material-symbols-outlined text-[18px]">
+              <span className="material-symbols-outlined text-[16px]">
                 arrow_forward
               </span>
             </button>

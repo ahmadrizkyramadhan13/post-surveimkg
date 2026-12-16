@@ -55,23 +55,23 @@ function getStatusBadgeMeta(status: SurveyStatus): {
   switch (status) {
     case "VERIFIED":
       return {
-        label: "VERIFIED • ARSIP TERPUBLIKASI",
-        classes: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        label: "Arsip Terpublikasi (VERIFIED)",
+        classes: "bg-emerald-50 text-emerald-800 border-emerald-200",
       };
     case "PROCESSED":
       return {
-        label: "PROCESSED • SIAP DISAHKAN",
-        classes: "bg-indigo-50 text-indigo-700 border-indigo-200",
+        label: "Siap Disahkan (PROCESSED)",
+        classes: "bg-indigo-50 text-[#4F46E5] border-indigo-200",
       };
     case "REVISION":
       return {
-        label: "REVISION • DRAF PERBAIKAN",
+        label: "Perlu Perbaikan (REVISION)",
         classes: "bg-rose-50 text-rose-700 border-rose-200",
       };
     default:
       return {
-        label: "DRAFT • DRAF LAPORAN",
-        classes: "bg-amber-50 text-amber-700 border-amber-200",
+        label: "Draf Laporan (DRAFT)",
+        classes: "bg-amber-50 text-amber-800 border-amber-200",
       };
   }
 }
@@ -306,7 +306,7 @@ function DatasetReportSection({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-bold uppercase tracking-wider">
+            <span className="inline-flex items-center px-2 py-0.5 rounded bg-[#4F46E5] text-white text-[10px] font-semibold">
               Dataset #{index + 1}
             </span>
             <h4 className="text-sm font-bold text-slate-900">
@@ -996,55 +996,47 @@ export default function LaporanVerifikasi({
             : "Pratinjau Laporan PDF & Pengesahan — BMKG Post-Survey"
         }
       />
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+      <div className="max-w-[1600px] mx-auto w-full px-4 lg:px-6 py-4 space-y-4">
         {/* Header Konteks Survei & Pemilih Survei Aktif */}
-        <div className="bg-white border border-[#E5E7EB] rounded-[18px] p-4 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <span>Evaluasi & Laporan</span>
-              <span className="material-symbols-outlined text-[14px]">
-                chevron_right
-              </span>
-              <span className="font-mono font-bold text-slate-700">
+              <span>Evaluasi &amp; Laporan</span>
+              <span className="text-slate-300">/</span>
+              <span className="font-mono font-semibold text-slate-800">
                 {survey ? survey.surveyCode : "Belum ada survei"}
               </span>
               {survey && (
                 <span
-                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${statusMeta.classes}`}
+                  className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border ${statusMeta.classes}`}
                 >
                   {statusMeta.label}
                 </span>
               )}
             </div>
-            <h1 className="text-lg font-extrabold text-slate-900 truncate">
+            <h1 className="text-lg font-semibold text-slate-900 truncate">
               {survey
                 ? survey.title
                 : "Pilih Survei untuk Pratinjau Laporan PDF A4 & Pengesahan"}
             </h1>
             {survey && (
-              <p className="text-xs text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 tabular-nums">
                 <span>
-                  Lokasi:{" "}
-                  <strong className="text-slate-700">{survey.locationName}</strong>
+                  Lokasi: <strong className="text-slate-700 font-medium">{survey.locationName}</strong>
                 </span>
-                <span>•</span>
+                <span className="text-slate-300">•</span>
                 <span>
-                  Durasi:{" "}
-                  <strong className="text-slate-700">
-                    {survey.durationDays} Hari
-                  </strong>{" "}
-                  ({survey.actualDepartureDateWib} s/d {survey.actualReturnDateWib})
+                  Durasi: <strong className="text-slate-700 font-medium">{survey.durationDays} Hari</strong> ({survey.actualDepartureDateWib} s/d {survey.actualReturnDateWib})
                 </span>
-                <span>•</span>
+                <span className="text-slate-300">•</span>
                 <span>
-                  Dataset: <strong>{survey.datasets.length}</strong> • Foto:{" "}
-                  <strong>{survey.photos.length}</strong>
+                  {survey.datasets.length} Dataset • {survey.photos.length} Foto
                 </span>
               </p>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <select
               aria-label="Pilih survei untuk pratinjau laporan"
               value={survey?.surveyCode ?? ""}
@@ -1053,10 +1045,10 @@ export default function LaporanVerifikasi({
                   router.visit(`/surveys/${e.target.value}/report`);
                 }
               }}
-              className="h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:border-[#4F46E5]"
             >
               <option value="" disabled>
-                -- Pilih Kode Survei --
+                Pilih Kode Survei
               </option>
               {surveys.map((item) => (
                 <option key={item.id} value={item.surveyCode}>
@@ -1069,12 +1061,12 @@ export default function LaporanVerifikasi({
               <button
                 type="button"
                 onClick={() => router.visit(`/surveys/${survey.surveyCode}/edit`)}
-                className="h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 transition"
+                className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 transition-colors"
               >
-                <span className="material-symbols-outlined text-[15px]">
+                <span className="material-symbols-outlined text-[15px] text-slate-500">
                   edit_document
                 </span>
-                Info & Foto Lapangan
+                <span>Info &amp; Foto</span>
               </button>
             )}
           </div>
@@ -1084,14 +1076,14 @@ export default function LaporanVerifikasi({
         {banner && (
           <div
             role="status"
-            className={`rounded-xl border px-4 py-3 text-sm flex items-start justify-between gap-3 ${
+            className={`rounded-xl border px-4 py-3 text-xs flex items-start justify-between gap-3 ${
               banner.type === "success"
                 ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                 : "bg-rose-50 border-rose-200 text-rose-800"
             }`}
           >
-            <div className="flex items-start gap-2.5">
-              <span className="material-symbols-outlined text-[19px] shrink-0 mt-0.5">
+            <div className="flex items-start gap-2">
+              <span className="material-symbols-outlined text-[18px] shrink-0">
                 {banner.type === "success" ? "check_circle" : "error"}
               </span>
               <span className="font-medium">{banner.text}</span>
@@ -1099,7 +1091,7 @@ export default function LaporanVerifikasi({
             <button
               type="button"
               onClick={() => setBanner(null)}
-              className="text-xs font-bold opacity-70 hover:opacity-100"
+              className="text-xs font-semibold opacity-75 hover:opacity-100"
             >
               Tutup
             </button>
@@ -1107,36 +1099,36 @@ export default function LaporanVerifikasi({
         )}
 
         {!survey ? (
-          <div className="bg-white border border-[#E5E7EB] rounded-[18px] p-12 text-center space-y-3">
-            <span className="material-symbols-outlined text-4xl text-slate-400">
+          <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-2.5">
+            <span className="material-symbols-outlined text-3xl text-slate-400">
               description
             </span>
-            <h2 className="text-base font-bold text-slate-800">
+            <h2 className="text-sm font-semibold text-slate-900">
               Belum Ada Survei Dipilih
             </h2>
-            <p className="text-sm text-slate-500 max-w-md mx-auto">
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
               Buat laporan survei baru terlebih dahulu atau pilih survei dari daftar di atas untuk meninjau pratinjau dokumen PDF A4.
             </p>
             <div>
               <button
                 type="button"
                 onClick={() => router.visit("/surveys/new")}
-                className="px-4 py-2 rounded-lg bg-[#4F46E5] text-white text-xs font-bold hover:bg-indigo-700 transition"
+                className="px-4 py-2 rounded-lg bg-[#4F46E5] text-white text-xs font-semibold hover:bg-indigo-700 transition-colors"
               >
-                + Buat Laporan Survei Baru
+                Buat Laporan Survei Baru
               </button>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* KOLOM KIRI (8 KOLOM): Kanvas Pratinjau Lembar A4 Standar ISO 216 */}
-            <div className="lg:col-span-8 bg-[#E5E7EB]/60 border border-[#E5E7EB] rounded-[18px] p-4 sm:p-6 overflow-x-auto space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[15px] text-indigo-600">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            {/* KOLOM KIRI (8 KOLOM): Kanvas Pratinjau Lembar A4 */}
+            <div className="lg:col-span-8 bg-slate-200/60 border border-slate-200 rounded-xl p-4 sm:p-5 overflow-x-auto space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <span className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-slate-500">
                     article
                   </span>
-                  Kanvas Pratinjau Lembar A4 Standar ISO 216 (210mm × 297mm)
+                  Pratinjau Lembar A4 (210mm × 297mm)
                 </span>
                 <span className="text-[11px] font-mono text-slate-500">
                   {survey.pdfGeneratedAtWib
@@ -1145,36 +1137,36 @@ export default function LaporanVerifikasi({
                 </span>
               </div>
 
-              {/* Mode Pratinjau Laporan (Pelaksanaan vs Teknis vs Lengkap) */}
-              <div className="flex flex-wrap items-center gap-1.5 bg-white/90 p-1.5 rounded-xl border border-slate-200 max-w-[820px] mx-auto">
+              {/* Mode Pratinjau Laporan */}
+              <div className="flex flex-wrap items-center gap-1 bg-white p-1 rounded-lg border border-slate-200 max-w-[820px] mx-auto">
                 <button
                   type="button"
                   onClick={() => setPreviewMode("pelaksanaan")}
-                  className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                  className={`flex-1 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
                     previewMode === "pelaksanaan"
-                      ? "bg-[#4F46E5] text-white shadow-xs"
+                      ? "bg-[#4F46E5] text-white font-semibold"
                       : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
                 >
-                  1. Pratinjau Laporan Pelaksanaan
+                  1. Laporan Pelaksanaan
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewMode("teknis")}
-                  className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                  className={`flex-1 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
                     previewMode === "teknis"
-                      ? "bg-[#4F46E5] text-white shadow-xs"
+                      ? "bg-[#4F46E5] text-white font-semibold"
                       : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
                 >
-                  2. Pratinjau Laporan Teknis &amp; Analisis
+                  2. Laporan Teknis &amp; Analisis
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewMode("lengkap")}
-                  className={`px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
                     previewMode === "lengkap"
-                      ? "bg-slate-900 text-white shadow-xs"
+                      ? "bg-slate-900 text-white font-semibold"
                       : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
                 >
@@ -1182,40 +1174,21 @@ export default function LaporanVerifikasi({
                 </button>
               </div>
 
-              {/* Kertas A4 Bersih (Tanpa Top Navigation Bar di Dalam Kertas) */}
-              <article className="bg-white border border-slate-200 shadow-[0_10px_30px_rgba(15,23,42,0.08)] mx-auto max-w-[820px] p-6 sm:p-10 text-slate-900 rounded-sm space-y-7">
+              {/* Kertas A4 Bersih */}
+              <article className="bg-white border border-slate-200 shadow-sm mx-auto max-w-[820px] p-6 sm:p-8 text-slate-900 rounded-sm space-y-6">
                 {/* Kop Resmi BMKG */}
                 <header className="border-b-2 border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center shrink-0">
-                      <svg
-                        viewBox="0 0 40 40"
-                        className="w-8 h-8"
-                        aria-hidden="true"
-                      >
-                        <circle
-                          cx="20"
-                          cy="20"
-                          r="16"
-                          fill="#EEF2FF"
-                          stroke="#4F46E5"
-                          strokeWidth="2"
-                        />
-                        <path
-                          d="M8 21h5l3-7 5 13 4-9 3 3h4"
-                          fill="none"
-                          stroke="#4F46E5"
-                          strokeWidth="2.2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </div>
+                    <img
+                      src="/images/logo-bmkg.png"
+                      alt="Logo Resmi BMKG"
+                      className="h-12 w-auto object-contain shrink-0"
+                    />
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-indigo-700">
+                      <p className="text-[11px] font-semibold text-indigo-800">
                         Badan Meteorologi, Klimatologi, dan Geofisika
                       </p>
-                      <h2 className="text-sm sm:text-base font-extrabold text-slate-900 uppercase tracking-tight">
+                      <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
                         {previewMode === "pelaksanaan"
                           ? "Laporan Pelaksanaan Survei Lapangan & Dokumentasi"
                           : previewMode === "teknis"
@@ -1223,16 +1196,16 @@ export default function LaporanVerifikasi({
                           : "Laporan Pelaksanaan & Evaluasi Telemetri Pasca-Survei"}
                       </h2>
                       <p className="text-[11px] text-slate-500">
-                        BMKG Post-Survey Telemetry &amp; Reporting System • Zona Waktu Indonesia Barat (WIB)
+                        BMKG Post-Survey Telemetry &amp; Reporting System • Waktu Indonesia Barat (WIB)
                       </p>
                     </div>
                   </div>
                   <div className="sm:text-right shrink-0">
-                    <span className="inline-block font-mono text-xs font-extrabold text-slate-900 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded">
+                    <span className="inline-block font-mono text-xs font-semibold text-slate-900 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded">
                       {survey.surveyCode}
                     </span>
-                    <p className="text-[10px] text-slate-500 mt-1">
-                      Status: <strong>{survey.status}</strong>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Status: <strong className="text-slate-800">{survey.status}</strong>
                     </p>
                   </div>
                 </header>
@@ -1569,7 +1542,7 @@ export default function LaporanVerifikasi({
                           Disahkan: {survey.verifiedAtWib}
                         </p>
                         {survey.verificationNote && (
-                          <p className="text-[11px] text-slate-700 mt-1 italic">
+                          <p className="text-[11px] text-slate-700 mt-1">
                             “{survey.verificationNote}”
                           </p>
                         )}
@@ -1585,78 +1558,78 @@ export default function LaporanVerifikasi({
             </div>
 
             {/* KOLOM KANAN (4 KOLOM): Panel Unduhan 2 Jenis PDF & Pengesahan 1 Pintu */}
-            <aside className="lg:col-span-4 lg:sticky lg:top-6 space-y-4">
+            <aside className="lg:col-span-4 lg:sticky lg:top-16 space-y-4">
               {/* Kartu 1 — Unduhan 2 Jenis Laporan PDF & Raw Data */}
-              <section className="bg-white border border-[#E5E7EB] rounded-[18px] p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-3">
+              <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
                 <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[20px] text-[#4F46E5]">
+                  <span className="material-symbols-outlined text-[18px] text-[#4F46E5]">
                     download_for_offline
                   </span>
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Unduhan 2 Jenis Laporan PDF &amp; Raw Data
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Unduhan Laporan PDF &amp; Raw Data
                   </h3>
                 </div>
                 <p className="text-xs text-slate-500">
                   {survey.pdfGeneratedAtWib
-                    ? `Berkas PDF terakhir di-render pada ${survey.pdfGeneratedAtWib}.`
-                    : "Sistem men-render PDF A4 otomatis saat tombol unduh ditekan."}
+                    ? `PDF terakhir di-render pada ${survey.pdfGeneratedAtWib}.`
+                    : "PDF A4 di-render otomatis saat tombol unduh ditekan."}
                 </p>
 
-                <div className="space-y-2 pt-1">
+                <div className="space-y-2 pt-0.5">
                   <a
                     href={`/api/surveys/${survey.surveyCode}/download-pdf?type=pelaksanaan`}
-                    className="w-full h-10 px-4 rounded-xl bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition shadow-sm"
+                    className="w-full h-9 px-3.5 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[17px]">
+                    <span className="material-symbols-outlined text-[16px]">
                       picture_as_pdf
                     </span>
-                    Laporan Pelaksanaan (.PDF)
+                    <span>Laporan Pelaksanaan (.PDF)</span>
                   </a>
 
                   <a
                     href={`/api/surveys/${survey.surveyCode}/download-pdf?type=teknis`}
-                    className="w-full h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition shadow-sm"
+                    className="w-full h-9 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[17px]">
+                    <span className="material-symbols-outlined text-[16px]">
                       analytics
                     </span>
-                    Laporan Teknis &amp; Analisis (.PDF)
+                    <span>Laporan Teknis &amp; Analisis (.PDF)</span>
                   </a>
 
                   {survey.datasets.length <= 1 ? (
                     <a
                       href={`/api/surveys/${survey.surveyCode}/download-raw`}
-                      className={`w-full h-9 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center justify-center gap-2 transition ${
+                      className={`w-full h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
                         !hasDatasets ? "pointer-events-none opacity-50" : ""
                       }`}
                     >
                       <span className="material-symbols-outlined text-[16px]">
                         csv
                       </span>
-                      Unduh Raw Data Asli (.csv/.txt)
+                      <span>Unduh Raw Data Asli (.csv/.txt)</span>
                     </a>
                   ) : (
                     <div>
                       <button
                         type="button"
                         onClick={() => setShowRawSelector((prev) => !prev)}
-                        className="w-full h-9 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center justify-center gap-2 transition"
+                        className="w-full h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <span className="material-symbols-outlined text-[16px]">
                           folder_zip
                         </span>
-                        Unduh Raw Data Asli ({survey.datasets.length} Dataset)
+                        <span>Unduh Raw Data Asli ({survey.datasets.length} Dataset)</span>
                       </button>
                       {showRawSelector && (
-                        <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-1.5">
+                        <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2 space-y-1.5">
                           {survey.datasets.map((ds, idx) => (
                             <a
                               key={ds.id}
                               href={`/api/datasets/${ds.id}/download`}
-                              className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-xs"
+                              className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-white border border-slate-200 hover:border-indigo-300 text-xs transition-colors"
                             >
                               <div className="min-w-0">
-                                <p className="font-bold text-slate-800 truncate">
+                                <p className="font-medium text-slate-800 truncate">
                                   #{idx + 1} {ds.parameterName} ({ds.unit})
                                 </p>
                                 <p className="text-[10px] font-mono text-slate-500 truncate">
@@ -1664,7 +1637,7 @@ export default function LaporanVerifikasi({
                                   {ds.sha256Checksum.slice(0, 10)}...
                                 </p>
                               </div>
-                              <span className="material-symbols-outlined text-[16px] text-indigo-600 shrink-0">
+                              <span className="material-symbols-outlined text-[16px] text-[#4F46E5] shrink-0">
                                 download
                               </span>
                             </a>
@@ -1677,26 +1650,24 @@ export default function LaporanVerifikasi({
               </section>
 
               {/* Kartu 2 — Pengesahan Mandiri 1 Aktor Pelaksana (Self-Publish) */}
-              <section className="bg-white border border-[#E5E7EB] rounded-[18px] p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[20px] text-emerald-600">
-                      verified_user
-                    </span>
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Pengesahan Laporan Selesai (1 Pintu)
-                    </h3>
-                  </div>
+              <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[18px] text-emerald-700">
+                    verified_user
+                  </span>
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Pengesahan Laporan Selesai (1 Pintu)
+                  </h3>
                 </div>
 
                 {/* Ceklis Prasyarat Pengesahan */}
-                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-xs">
+                <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-xs tabular-nums">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-600">
-                      Dataset Alat (.CSV / .TXT) Terolah (min. 1)
+                      Dataset Alat (.CSV / .TXT) (min. 1)
                     </span>
                     <span
-                      className={`font-bold ${
+                      className={`font-semibold ${
                         hasDatasets ? "text-emerald-700" : "text-rose-600"
                       }`}
                     >
@@ -1705,10 +1676,10 @@ export default function LaporanVerifikasi({
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-600">
-                      Foto Dokumentasi Lapangan (min. 1)
+                      Foto Dokumentasi (min. 1)
                     </span>
                     <span
-                      className={`font-bold ${
+                      className={`font-semibold ${
                         hasPhotos ? "text-emerald-700" : "text-rose-600"
                       }`}
                     >
@@ -1718,14 +1689,13 @@ export default function LaporanVerifikasi({
                 </div>
 
                 {isVerified ? (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800 flex items-start gap-2">
-                    <span className="material-symbols-outlined text-[18px] shrink-0">
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 flex items-start gap-2">
+                    <span className="material-symbols-outlined text-[17px] shrink-0">
                       lock
                     </span>
                     <span>
-                      Laporan telah disahkan oleh <strong>{survey.verifiedBy?.name}</strong> pada{" "}
-                      <strong>{survey.verifiedAtWib}</strong> dan{" "}
-                      <strong>terkunci permanen (VERIFIED)</strong>.
+                      Disahkan oleh <strong>{survey.verifiedBy?.name}</strong> pada{" "}
+                      <strong>{survey.verifiedAtWib}</strong> dan terkunci permanen (VERIFIED).
                     </span>
                   </div>
                 ) : (
@@ -1733,17 +1703,17 @@ export default function LaporanVerifikasi({
                     <div>
                       <label
                         htmlFor="admin-decision-note"
-                        className="block text-xs font-semibold text-slate-700 mb-1"
+                        className="block text-xs font-medium text-slate-700 mb-1"
                       >
-                        Catatan Pengesahan / Ringkasan Penutup (Opsional)
+                        Catatan Pengesahan (Opsional)
                       </label>
                       <textarea
                         id="admin-decision-note"
                         rows={2}
                         value={noteInput}
                         onChange={(e) => setNoteInput(e.target.value)}
-                        placeholder="Contoh: Seluruh data survei & dokumentasi telah lengkap..."
-                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        placeholder="Ringkasan penutup pengesahan laporan..."
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15"
                       />
                     </div>
 
@@ -1751,25 +1721,25 @@ export default function LaporanVerifikasi({
                       type="button"
                       disabled={actionBusy || !canVerifyAndPublish}
                       onClick={() => void handleVerifySurvey()}
-                      className="w-full h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="w-full h-10 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                      <span className="material-symbols-outlined text-[17px]">
+                      <span className="material-symbols-outlined text-[16px]">
                         verified
                       </span>
-                      Simpan &amp; Sahkan Laporan Selesai
+                      <span>Simpan &amp; Sahkan Laporan Selesai</span>
                     </button>
 
-                    <div className="grid grid-cols-1 gap-2 pt-1">
+                    <div className="grid grid-cols-1 gap-2 pt-0.5">
                       <button
                         type="button"
                         disabled={actionBusy}
                         onClick={() => void handleGeneratePdf()}
-                        className="w-full h-9 px-4 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                        className="w-full h-9 px-3.5 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-[#4F46E5] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                       >
-                        <span className="material-symbols-outlined text-[16px]">
+                        <span className="material-symbols-outlined text-[15px]">
                           refresh
                         </span>
-                        Perbarui / Render Ulang PDF Pratinjau
+                        <span>Render Ulang PDF Pratinjau</span>
                       </button>
 
                       {(survey.status === "DRAFT" || survey.status === "REVISION") && (
@@ -1777,12 +1747,12 @@ export default function LaporanVerifikasi({
                           type="button"
                           disabled={actionBusy || !hasDatasets}
                           onClick={() => void handleMarkProcessed()}
-                          className="w-full h-9 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-40"
+                          className="w-full h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40"
                         >
                           <span className="material-symbols-outlined text-[15px]">
                             save
                           </span>
-                          Simpan sebagai PROCESSED (Belum Kunci)
+                          <span>Simpan sebagai PROCESSED</span>
                         </button>
                       )}
                     </div>
@@ -1790,30 +1760,30 @@ export default function LaporanVerifikasi({
                 )}
               </section>
 
-              {/* Kartu 4 — Akses Cepat Master Data & Log Audit (Khusus ADMIN) */}
+              {/* Kartu 3 — Akses Cepat Master Data & Log Audit (Khusus ADMIN) */}
               {isAdmin && (
-                <section className="bg-white border border-[#E5E7EB] rounded-[18px] p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-3">
+                <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[20px] text-slate-700">
+                    <span className="material-symbols-outlined text-[18px] text-slate-600">
                       database
                     </span>
-                    <h3 className="text-sm font-bold text-slate-900">
+                    <h3 className="text-sm font-semibold text-slate-900">
                       Master Data &amp; Jejak Audit
                     </h3>
                   </div>
                   <p className="text-xs text-slate-500">
-                    Kelola data referensi stasiun BMKG, parameter telemetri, dan tinjau AuditLog aktivitas sistem.
+                    Kelola referensi stasiun lama, parameter alat, dan tinjau log aktivitas sistem.
                   </p>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5 pt-0.5">
                     <button
                       type="button"
                       onClick={() => openModal("stations")}
-                      className="w-full h-9 px-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center justify-between transition"
+                      className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 flex items-center justify-between transition-colors"
                     >
                       <span className="truncate">
-                        Referensi Stasiun Lama (Legacy) ({stationList.length})
+                        Referensi Stasiun Lama ({stationList.length})
                       </span>
-                      <span className="material-symbols-outlined text-[16px] shrink-0">
+                      <span className="material-symbols-outlined text-[16px] text-slate-500 shrink-0">
                         location_city
                       </span>
                     </button>
@@ -1821,10 +1791,10 @@ export default function LaporanVerifikasi({
                     <button
                       type="button"
                       onClick={() => openModal("parameters")}
-                      className="w-full h-9 px-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center justify-between transition"
+                      className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 flex items-center justify-between transition-colors"
                     >
-                      <span>Kelola Parameter Telemetri ({parameterList.length})</span>
-                      <span className="material-symbols-outlined text-[16px]">
+                      <span>Kelola Parameter Alat ({parameterList.length})</span>
+                      <span className="material-symbols-outlined text-[16px] text-slate-500">
                         tune
                       </span>
                     </button>
@@ -1832,9 +1802,9 @@ export default function LaporanVerifikasi({
                     <button
                       type="button"
                       onClick={() => openModal("auditLogs")}
-                      className="w-full h-9 px-3.5 rounded-xl border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100 text-xs font-bold text-indigo-700 flex items-center justify-between transition"
+                      className="w-full h-9 px-3 rounded-lg border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100 text-xs font-medium text-[#4F46E5] flex items-center justify-between transition-colors"
                     >
-                      <span>Lihat Audit Log Aktivitas Sistem</span>
+                      <span>Lihat Audit Log Sistem</span>
                       <span className="material-symbols-outlined text-[16px]">
                         history
                       </span>
@@ -2002,7 +1972,7 @@ export default function LaporanVerifikasi({
                     <button
                       type="submit"
                       disabled={masterBusy}
-                      className="h-8 px-4 rounded-lg bg-[#4F46E5] text-white text-xs font-bold hover:bg-indigo-700 disabled:opacity-50"
+                      className="h-8 px-4 rounded-lg bg-[#4F46E5] text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50"
                     >
                       {stationForm.id !== null
                         ? "Simpan Perubahan Stasiun"
@@ -2226,7 +2196,7 @@ export default function LaporanVerifikasi({
                     <button
                       type="submit"
                       disabled={masterBusy}
-                      className="h-8 px-4 rounded-lg bg-[#4F46E5] text-white text-xs font-bold hover:bg-indigo-700 disabled:opacity-50"
+                      className="h-8 px-4 rounded-lg bg-[#4F46E5] text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50"
                     >
                       {paramForm.id !== null
                         ? "Simpan Perubahan Parameter"

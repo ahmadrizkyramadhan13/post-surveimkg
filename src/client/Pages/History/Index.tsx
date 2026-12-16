@@ -25,16 +25,12 @@ interface HistoryProps {
   };
 }
 
-/**
- * Menghasilkan data URI SVG ilustrasi ilmiah BMKG yang bersih sebagai sampul/thumbnail
- * apabila file gambar lokal di `/storage/photos/` belum berupa gambar JPEG fisik.
- */
 function createStationSvgCover(title: string, code: string, index = 0): string {
   const palettes = [
-    ["#1e1b4b", "#4f46e5", "#818cf8"],
-    ["#064e3b", "#059669", "#34d399"],
-    ["#0f172a", "#2563eb", "#60a5fa"],
-    ["#312e81", "#6366f1", "#a5b4fc"],
+    ["#0f172a", "#1e3a8a", "#3b82f6"],
+    ["#064e3b", "#047857", "#10b981"],
+    ["#1e293b", "#334155", "#64748b"],
+    ["#172554", "#1d4ed8", "#60a5fa"],
   ];
   const [c1, c2, c3] = palettes[index % palettes.length];
   const safeTitle = title.replace(/[<>&"']/g, "").slice(0, 48);
@@ -122,187 +118,159 @@ export default function HistoryIndex({
 
   return (
     <AppLayout activeTab="history">
-      <div className="px-4 lg:px-7 py-6 flex flex-col gap-6 max-w-[1720px] mx-auto w-full pb-16">
-        {/* Header / Editorial Masthead Row */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-2">
-          <div className="flex flex-col max-w-3xl">
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#E2DFFF] text-[#3323CC] text-[10px] uppercase tracking-wider font-bold">
-                Resmi db_survei
-              </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-              <span className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">
-                Repository WMO &amp; BMKG Standard
-              </span>
-            </div>
-            <h1 className="text-2xl lg:text-[28px] text-slate-900 font-bold tracking-tight">
-              Portal Histori &amp; Galeri Arsip Pasca-Survei BMKG
+      <div className="px-4 lg:px-6 py-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full pb-14">
+        {/* Header Row */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
+              Portal Histori &amp; Arsip Pasca-Survei
             </h1>
-            <p className="text-sm text-slate-600 mt-1">
-              Repositori publik dan dokumentasi resmi kegiatan survei lapangan
-              beserta hasil olahan statistik deskriptif Python di{" "}
-              <code className="font-mono">db_survei</code>.
+            <p className="text-xs text-slate-500 mt-0.5">
+              Repositori dokumentasi survei lapangan, foto, dan hasil olahan statistik Python di{" "}
+              <code className="font-mono text-slate-700">db_survei</code>
             </p>
           </div>
 
-          {/* Stat Pills Strip */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-white border border-[#E5E7EB] shadow-xs">
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse" />
-              <div className="flex flex-col leading-none">
-                <span className="text-xs font-bold text-slate-900">
-                  {archiveStats.verifiedCount} Terverifikasi ({archiveStats.totalSurveys} Total)
-                </span>
-                <span className="text-[10px] text-slate-500 mt-0.5">
-                  Arsip &amp; Kegiatan Tercatat
-                </span>
-              </div>
+          {/* Ringkasan Statistik Arsip */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0 tabular-nums">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs">
+              <span className="w-2 h-2 rounded-full bg-emerald-600" />
+              <span className="font-semibold text-slate-900">
+                {archiveStats.verifiedCount} Terverifikasi
+              </span>
+              <span className="text-slate-400">/ {archiveStats.totalSurveys} Total</span>
             </div>
-            <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-white border border-[#E5E7EB] shadow-xs">
-              <span className="material-symbols-outlined text-[18px] text-[#4F46E5]">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs">
+              <span className="material-symbols-outlined text-[16px] text-slate-500">
                 database
               </span>
-              <div className="flex flex-col leading-none">
-                <span className="text-xs font-bold text-slate-900">
-                  {archiveStats.totalDatasets} Dataset Raw CSV
-                </span>
-                <span className="text-[10px] text-slate-500 mt-0.5">
-                  SHA-256 Validated
-                </span>
-              </div>
+              <span className="font-semibold text-slate-900">
+                {archiveStats.totalDatasets} Dataset CSV
+              </span>
             </div>
-            <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-white border border-[#E5E7EB] shadow-xs">
-              <span className="material-symbols-outlined text-[18px] text-slate-600">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs">
+              <span className="material-symbols-outlined text-[16px] text-slate-500">
                 photo_library
               </span>
-              <div className="flex flex-col leading-none">
-                <span className="text-xs font-bold text-slate-900">
-                  {archiveStats.totalPhotos} Foto Dokumentasi
-                </span>
-                <span className="text-[10px] text-slate-500 mt-0.5">
-                  Geotagged &amp; Timestamped
-                </span>
-              </div>
+              <span className="font-semibold text-slate-900">
+                {archiveStats.totalPhotos} Foto
+              </span>
             </div>
           </div>
         </div>
 
         {/* Search, Filters & View Toggle Bar */}
-        <div className="bg-white rounded-[18px] p-4 border border-[#E5E7EB] shadow-sm flex flex-col gap-3">
-          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-            {/* Keyword Input */}
-            <div className="relative flex-1 min-w-[260px]">
-              <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">
-                search
+        <div className="bg-white rounded-xl p-3.5 border border-slate-200 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
+          <div className="relative flex-1 min-w-[240px]">
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">
+              search
+            </span>
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Cari judul survei, kode, lokasi, atau tim"
+              className="w-full h-9 pl-9 pr-3 rounded-lg bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none border border-slate-300 focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-600/15 transition-colors"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Filter Provinsi */}
+            <div className="relative">
+              <select
+                aria-label="Filter Provinsi"
+                value={provinceFilter}
+                onChange={(e) => setProvinceFilter(e.target.value)}
+                className="appearance-none h-9 pl-3 pr-8 rounded-lg bg-white hover:border-slate-400 text-slate-800 text-xs font-medium border border-slate-300 outline-none cursor-pointer transition-colors"
+              >
+                <option value="ALL">Semua Provinsi</option>
+                {INDONESIA_PROVINCES.map((prov) => (
+                  <option key={prov} value={prov}>
+                    {prov}
+                  </option>
+                ))}
+              </select>
+              <span className="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 text-[16px] pointer-events-none">
+                expand_more
               </span>
-              <input
-                type="text"
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                placeholder="Cari judul survei, kode, lokasi, atau personel tim..."
-                className="w-full pl-11 pr-4 py-2.5 rounded-full bg-[#F4F5F7] text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white border border-slate-200 focus:border-[#4F46E5] transition-all"
-              />
             </div>
 
-            {/* Filter Controls */}
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Filter Provinsi */}
-              <div className="relative">
-                <select
-                  aria-label="Filter Provinsi"
-                  value={provinceFilter}
-                  onChange={(e) => setProvinceFilter(e.target.value)}
-                  className="appearance-none pl-3.5 pr-8 py-2 rounded-full bg-[#F4F5F7] hover:bg-slate-200/60 text-slate-800 text-xs font-semibold border border-slate-200 outline-none cursor-pointer"
-                >
-                  <option value="ALL">Semua Provinsi</option>
-                  {INDONESIA_PROVINCES.map((prov) => (
-                    <option key={prov} value={prov}>
-                      {prov}
-                    </option>
-                  ))}
-                </select>
-                <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[16px] pointer-events-none">
-                  expand_more
-                </span>
-              </div>
+            {/* Filter Alat / Sistem Sensor */}
+            <div className="relative">
+              <select
+                aria-label="Filter Alat / Sensor"
+                value={parameterFilter}
+                onChange={(e) => setParameterFilter(e.target.value)}
+                className="appearance-none h-9 pl-3 pr-8 rounded-lg bg-white hover:border-slate-400 text-slate-800 text-xs font-medium border border-slate-300 outline-none cursor-pointer transition-colors"
+              >
+                <option value="ALL">Semua Alat / Sensor</option>
+                {parameters.map((p) => (
+                  <option key={p.id} value={p.parameterCode}>
+                    {p.parameterName} ({p.unit})
+                  </option>
+                ))}
+              </select>
+              <span className="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 text-[16px] pointer-events-none">
+                expand_more
+              </span>
+            </div>
 
-              {/* Filter Alat / Sistem Sensor */}
-              <div className="relative">
-                <select
-                  aria-label="Filter Alat / Sensor"
-                  value={parameterFilter}
-                  onChange={(e) => setParameterFilter(e.target.value)}
-                  className="appearance-none pl-3.5 pr-8 py-2 rounded-full bg-[#F4F5F7] hover:bg-slate-200/60 text-slate-800 text-xs font-semibold border border-slate-200 outline-none cursor-pointer"
-                >
-                  <option value="ALL">Semua Alat / Sensor</option>
-                  {parameters.map((p) => (
-                    <option key={p.id} value={p.parameterCode}>
-                      {p.parameterName} ({p.unit})
-                    </option>
-                  ))}
-                </select>
-                <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[16px] pointer-events-none">
-                  expand_more
-                </span>
-              </div>
+            {/* Toggle Status */}
+            <button
+              type="button"
+              onClick={() => setVerifiedOnly((prev) => !prev)}
+              className={`h-9 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium transition-colors border ${
+                verifiedOnly
+                  ? "bg-emerald-700 text-white border-emerald-700"
+                  : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[15px]">
+                verified
+              </span>
+              <span>{verifiedOnly ? "Hanya Terverifikasi" : "Semua Status"}</span>
+            </button>
 
-              {/* Status Toggle Pill */}
+            <div className="hidden xl:block w-px h-5 bg-slate-200 mx-0.5" />
+
+            {/* View Switcher */}
+            <div className="flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200">
               <button
                 type="button"
-                onClick={() => setVerifiedOnly((prev) => !prev)}
-                className={`px-3.5 py-2 rounded-full flex items-center gap-1.5 text-[11px] font-bold transition-all ${
-                  verifiedOnly
-                    ? "bg-emerald-600 text-white shadow-xs"
-                    : "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
+                onClick={() => setViewMode("grid")}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1 transition-colors ${
+                  viewMode === "grid"
+                    ? "bg-white text-[#4F46E5] shadow-xs font-semibold"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 <span className="material-symbols-outlined text-[15px]">
-                  verified
+                  grid_view
                 </span>
-                <span>{verifiedOnly ? "VERIFIED ONLY" : "SEMUA STATUS"}</span>
+                <span>Kartu</span>
               </button>
-
-              <div className="hidden xl:block w-px h-6 bg-slate-200 mx-1" />
-
-              {/* View Switcher */}
-              <div className="flex items-center p-0.5 rounded-full bg-[#F4F5F7] border border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("grid")}
-                  className={`px-3.5 py-1.5 rounded-full text-[11px] font-semibold flex items-center gap-1 transition-all ${
-                    viewMode === "grid"
-                      ? "bg-[#4F46E5] text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[15px]">
-                    grid_view
-                  </span>
-                  <span>Grid Artikel</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("table")}
-                  className={`px-3.5 py-1.5 rounded-full text-[11px] font-semibold flex items-center gap-1 transition-all ${
-                    viewMode === "table"
-                      ? "bg-[#4F46E5] text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[15px]">
-                    table_rows
-                  </span>
-                  <span>Tabel Ringkas</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1 transition-colors ${
+                  viewMode === "table"
+                    ? "bg-white text-[#4F46E5] shadow-xs font-semibold"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[15px]">
+                  table_rows
+                </span>
+                <span>Tabel</span>
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Konten Utama: Grid Artikel Berita vs Tabel Ringkas */}
+        {/* Konten Utama: Grid Kartu vs Tabel Ringkas */}
         {filteredSurveys.length === 0 ? (
-          <div className="bg-white rounded-[18px] p-12 text-center border border-[#E5E7EB]">
-            <span className="material-symbols-outlined text-4xl text-slate-300">
+          <div className="bg-white rounded-xl p-10 text-center border border-slate-200">
+            <span className="material-symbols-outlined text-3xl text-slate-300">
               folder_off
             </span>
             <p className="text-sm font-semibold text-slate-700 mt-2">
@@ -316,13 +284,13 @@ export default function HistoryIndex({
                 setParameterFilter("ALL");
                 setVerifiedOnly(false);
               }}
-              className="mt-3 px-4 py-2 rounded-full bg-[#4F46E5] text-white text-xs font-semibold"
+              className="mt-3 px-3.5 py-1.5 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-medium transition-colors"
             >
               Reset Filter
             </button>
           </div>
         ) : viewMode === "grid" ? (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
             {filteredSurveys.map((survey, idx) => {
               const coverFallback = createStationSvgCover(
                 survey.locationName,
@@ -334,10 +302,10 @@ export default function HistoryIndex({
               return (
                 <article
                   key={survey.id}
-                  className="flex flex-col bg-white rounded-3xl overflow-hidden border border-[#E5E7EB] shadow-sm hover:shadow-md transition-shadow"
+                  className="flex flex-col bg-white rounded-xl overflow-hidden border border-slate-200 hover:border-slate-300 transition-colors"
                 >
                   {/* Cover Banner Image */}
-                  <div className="relative w-full h-60 overflow-hidden bg-slate-900">
+                  <div className="relative w-full h-48 overflow-hidden bg-slate-900">
                     <img
                       src={firstPhoto ? firstPhoto.photoUrl : coverFallback}
                       alt={firstPhoto ? firstPhoto.caption : survey.title}
@@ -345,163 +313,155 @@ export default function HistoryIndex({
                         (e.currentTarget as HTMLImageElement).src =
                           coverFallback;
                       }}
-                      className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                      className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/25 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent" />
 
-                    {/* Top Floating Badges */}
-                    <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+                    {/* Top Badges */}
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {survey.status === "VERIFIED" ? (
-                          <span className="px-2.5 py-1 rounded-full bg-emerald-700 text-white text-[10px] font-bold flex items-center gap-1 shadow-xs">
-                            <span className="material-symbols-outlined text-[13px]">
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10px] font-semibold inline-flex items-center gap-1">
+                            <span className="material-symbols-outlined text-[12px]">
                               lock
                             </span>
-                            VERIFIED &amp; TERKUNCI
+                            Verified
                           </span>
                         ) : (
-                          <span className="px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center gap-1 shadow-xs">
-                            <span className="material-symbols-outlined text-[13px]">
-                              pending_actions
-                            </span>
-                            STATUS: {survey.status}
+                          <span className="px-2 py-0.5 rounded-md bg-slate-900/80 text-white text-[10px] font-semibold">
+                            {survey.status}
                           </span>
                         )}
-                        <span className="px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-md text-slate-800 text-[10px] font-semibold">
-                          Lat {survey.latitude.toFixed(4)}, Lon{" "}
-                          {survey.longitude.toFixed(4)}
+                        <span className="px-2 py-0.5 rounded-md bg-white/95 text-slate-800 text-[10px] font-mono font-medium tabular-nums">
+                          {survey.latitude.toFixed(4)}, {survey.longitude.toFixed(4)}
                         </span>
                       </div>
                       {survey.province && (
-                        <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#4F46E5] text-[10px] font-bold tracking-wider">
+                        <span className="px-2 py-0.5 rounded-md bg-white/95 text-slate-800 text-[10px] font-semibold">
                           {survey.province}
                         </span>
                       )}
                     </div>
 
                     {/* Bottom Image Metadata */}
-                    <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-white">
-                      <span className="text-[11px] font-semibold bg-slate-900/70 backdrop-blur-md px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[14px]">
+                    <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-[11px]">
+                      <span className="bg-slate-900/75 px-2 py-0.5 rounded-md inline-flex items-center gap-1">
+                        <span className="material-symbols-outlined text-[13px]">
                           photo_camera
                         </span>
-                        {survey.photos.length} Foto Dokumentasi
+                        {survey.photos.length} Foto
                       </span>
-                      <span className="text-[11px] font-bold tracking-widest text-indigo-200 bg-slate-900/70 backdrop-blur-md px-2.5 py-0.5 rounded-full">
-                        CODE: {survey.surveyCode}
+                      <span className="font-mono font-semibold bg-slate-900/75 px-2 py-0.5 rounded-md">
+                        {survey.surveyCode}
                       </span>
                     </div>
                   </div>
 
-                  {/* Article Content Body */}
-                  <div className="p-6 flex flex-col flex-1">
+                  {/* Article Body */}
+                  <div className="p-4 flex flex-col flex-1">
                     <h2
                       onClick={() =>
                         router.visit(`/surveys/${survey.surveyCode}/telemetry`)
                       }
-                      className="text-lg font-bold text-slate-900 leading-snug tracking-tight hover:text-[#4F46E5] transition-colors cursor-pointer"
+                      className="text-base font-semibold text-slate-900 leading-snug hover:text-[#4F46E5] transition-colors cursor-pointer"
                     >
                       {survey.title}
                     </h2>
 
-                    {/* Metadata Subheader */}
-                    <div className="flex flex-col gap-1 mt-3 pb-3 border-b border-slate-100 text-xs text-slate-600">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">
+                    {/* Metadata */}
+                    <div className="flex flex-col gap-1 mt-2.5 pb-2.5 border-b border-slate-100 text-xs text-slate-600">
+                      <div className="flex items-center gap-1.5 flex-wrap tabular-nums">
+                        <span className="material-symbols-outlined text-[15px] text-slate-400">
                           event_available
                         </span>
-                        <span className="font-semibold text-slate-900">
+                        <span className="font-medium text-slate-900">
                           {survey.actualDepartureWib} – {survey.actualReturnWib}
                         </span>
-                        <span className="text-slate-500 font-medium">
-                          (Durasi: {survey.durationDays} Hari)
+                        <span className="text-slate-500">
+                          ({survey.durationDays} Hari)
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[16px] text-slate-500">
+                        <span className="material-symbols-outlined text-[15px] text-slate-400">
                           group
                         </span>
-                        <span className="truncate">
-                          Tim: {survey.teamSummary}
-                        </span>
+                        <span className="truncate">Tim: {survey.teamSummary}</span>
                       </div>
                       {survey.verifiedBy ? (
-                        <div className="flex items-center gap-1.5 text-emerald-700 font-semibold text-[11px] mt-0.5">
-                          <span className="material-symbols-outlined text-[15px]">
+                        <div className="flex items-center gap-1.5 text-emerald-700 font-medium text-[11px]">
+                          <span className="material-symbols-outlined text-[14px]">
                             check_circle
                           </span>
                           <span>
-                            Diverifikasi: {survey.verifiedAtWib} oleh{" "}
+                            Disahkan {survey.verifiedAtWib} oleh{" "}
                             {survey.verifiedBy.name}
                           </span>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1.5 text-indigo-700 font-semibold text-[11px] mt-0.5">
-                          <span className="material-symbols-outlined text-[15px]">
+                        <div className="flex items-center gap-1.5 text-slate-500 text-[11px]">
+                          <span className="material-symbols-outlined text-[14px]">
                             info
                           </span>
                           <span>
-                            Pembuat Laporan: {survey.createdBy.name} • Status:{" "}
-                            {survey.status}
+                            Pembuat: {survey.createdBy.name} • Status: {survey.status}
                           </span>
                         </div>
                       )}
                     </div>
 
-                    {/* Narrative Excerpt */}
-                    <p className="text-xs text-slate-600 mt-3 leading-relaxed">
+                    {/* Excerpt */}
+                    <p className="text-xs text-slate-600 mt-2.5 leading-relaxed line-clamp-3">
                       {survey.fieldNotes ||
                         "Tidak ada catatan lapangan tambahan."}
                     </p>
 
-                    {/* Statistical Highlight Box (Statistik Deskriptif Python - TANPA Klaim Lulus/Gagal) */}
-                    <div className="mt-4 p-4 rounded-2xl bg-[#F4F5F7] border border-slate-200/70 flex flex-col gap-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] uppercase tracking-wider font-bold text-[#4F46E5]">
-                          Metrik Kalibrasi Python (Statistik Deskriptif)
+                    {/* Statistical Highlight Box */}
+                    <div className="mt-3 p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-col gap-2">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-slate-700">
+                          Metrik Statistik Deskriptif
                         </span>
-                        <span className="text-[10px] text-slate-500 font-semibold">
-                          Satuan ParameterMaster
+                        <span className="text-slate-500">
+                          {survey.datasets.length} Dataset
                         </span>
                       </div>
 
                       {survey.datasets.length === 0 ? (
-                        <div className="bg-white p-3 rounded-xl text-xs text-slate-500">
-                          Arsip ringkasan terverifikasi (unduh laporan PDF untuk
-                          dokumen lengkap).
+                        <div className="bg-white p-2.5 rounded-md border border-slate-200 text-xs text-slate-500">
+                          Arsip ringkasan terverifikasi (unduh laporan PDF untuk dokumen lengkap).
                         </div>
                       ) : (
                         survey.datasets.map((ds: DatasetItem) => (
                           <div
                             key={ds.id}
-                            className="bg-white p-3 rounded-xl border border-slate-200/70 flex flex-col gap-1"
+                            className="bg-white p-2.5 rounded-md border border-slate-200 flex flex-col gap-1"
                           >
                             <div className="flex items-center justify-between text-slate-900">
-                              <span className="text-xs font-bold">
+                              <span className="text-xs font-semibold">
                                 {ds.parameterName} ({ds.equipmentCode || "-"})
                               </span>
-                              <span className="text-xs font-bold text-[#4F46E5]">
+                              <span className="text-xs font-mono font-semibold text-[#4F46E5] tabular-nums">
                                 {ds.isConstantSeries || ds.pearsonR === null
-                                  ? "r = N/A (Deret Konstan)"
+                                  ? "r = N/A"
                                   : `r = ${ds.pearsonR.toFixed(4)}`}
                               </span>
                             </div>
-                            <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-600 pt-1.5 border-t border-slate-100">
+                            <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-600 pt-1 border-t border-slate-100 tabular-nums">
                               <div>
                                 MAE:{" "}
-                                <span className="font-semibold text-slate-900">
+                                <span className="font-medium text-slate-900">
                                   {ds.maeValue} {ds.unit}
                                 </span>
                               </div>
                               <div>
                                 RMSE:{" "}
-                                <span className="font-semibold text-slate-900">
+                                <span className="font-medium text-slate-900">
                                   {ds.rmseValue} {ds.unit}
                                 </span>
                               </div>
                               <div>
-                                Mean Bias:{" "}
-                                <span className="font-semibold text-slate-900">
+                                Bias:{" "}
+                                <span className="font-medium text-slate-900">
                                   {ds.baMeanBias > 0
                                     ? `+${ds.baMeanBias}`
                                     : ds.baMeanBias}{" "}
@@ -514,12 +474,11 @@ export default function HistoryIndex({
                       )}
                     </div>
 
-                    {/* Mini Photo Gallery Strip (4 Thumbnails) */}
+                    {/* Mini Photo Gallery Strip */}
                     {survey.photos.length > 0 && (
-                      <div className="mt-4 flex flex-col gap-1.5">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                          Dokumentasi Lapangan Terlampir ({survey.photos.length}{" "}
-                          Foto)
+                      <div className="mt-3 flex flex-col gap-1.5">
+                        <span className="text-[11px] font-medium text-slate-500">
+                          Dokumentasi Lapangan ({survey.photos.length} Foto)
                         </span>
                         <div className="grid grid-cols-4 gap-2">
                           {survey.photos.slice(0, 4).map((photo, pIdx) => {
@@ -540,7 +499,7 @@ export default function HistoryIndex({
                                   })
                                 }
                                 title={photo.caption}
-                                className="h-16 rounded-xl overflow-hidden relative group cursor-pointer bg-slate-200 border border-slate-200 focus:outline-none"
+                                className="h-14 rounded-lg overflow-hidden relative cursor-pointer bg-slate-200 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-600/30"
                               >
                                 <img
                                   src={photo.photoUrl}
@@ -550,7 +509,7 @@ export default function HistoryIndex({
                                       e.currentTarget as HTMLImageElement
                                     ).src = thumbFallback;
                                   }}
-                                  className="w-full h-full object-cover group-hover:scale-110 transition-transform"
+                                  className="w-full h-full object-cover"
                                 />
                               </button>
                             );
@@ -560,39 +519,39 @@ export default function HistoryIndex({
                     )}
 
                     {/* Card Footer Action Buttons */}
-                    <div className="mt-auto pt-5 flex flex-col gap-2">
+                    <div className="mt-auto pt-4 flex flex-col gap-2">
                       <div className="flex flex-col sm:flex-row items-stretch gap-2">
                         <button
                           type="button"
                           onClick={() => handleDownloadPdf(survey, "pelaksanaan")}
-                          className="flex-1 py-2.5 px-3.5 rounded-full bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-[0_4px_12px_rgba(79,70,229,0.25)] transition-all"
+                          className="flex-1 py-2 px-3 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
                         >
-                          <span className="material-symbols-outlined text-[16px]">
+                          <span className="material-symbols-outlined text-[15px]">
                             picture_as_pdf
                           </span>
-                          <span>Laporan Pelaksanaan (.PDF)</span>
+                          <span>PDF Pelaksanaan</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDownloadPdf(survey, "teknis")}
-                          className="flex-1 py-2.5 px-3.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+                          className="flex-1 py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
                         >
-                          <span className="material-symbols-outlined text-[16px]">
+                          <span className="material-symbols-outlined text-[15px]">
                             analytics
                           </span>
-                          <span>Laporan Teknis (.PDF)</span>
+                          <span>PDF Teknis</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadRaw(survey)}
+                          className="py-2 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <span className="material-symbols-outlined text-[15px] text-slate-500">
+                            table_view
+                          </span>
+                          <span>Raw Data</span>
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadRaw(survey)}
-                        className="w-full py-2 px-4 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
-                      >
-                        <span className="material-symbols-outlined text-[16px] text-slate-600">
-                          table_view
-                        </span>
-                        <span>Unduh Raw Data (.CSV/.TXT • SHA-256)</span>
-                      </button>
                     </div>
                   </div>
                 </article>
@@ -601,150 +560,145 @@ export default function HistoryIndex({
           </div>
         ) : (
           /* Mode Tabel Ringkas */
-          <div className="bg-white rounded-[18px] border border-[#E5E7EB] shadow-sm overflow-hidden">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#F4F5F7] text-slate-500 text-[10px] font-bold uppercase tracking-wider">
-                  <th className="py-3.5 px-5">Kode &amp; Judul</th>
-                  <th className="py-3.5 px-4">Wilayah &amp; Rincian Lokasi</th>
-                  <th className="py-3.5 px-4">Jadwal Aktual (WIB)</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-5 text-right">Unduhan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
-                {filteredSurveys.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50">
-                    <td className="py-3.5 px-5">
-                      <div className="font-bold text-[#4F46E5]">
-                        {s.surveyCode}
-                      </div>
-                      <div className="font-semibold text-slate-900">
-                        {s.title}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-900">
-                        {s.locationName}
-                      </div>
-                      <div className="text-[11px] text-slate-500">
-                        {[s.city, s.province].filter(Boolean).join(", ") || "-"}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div>
-                        {s.actualDepartureWib} s/d {s.actualReturnWib}
-                      </div>
-                      <div className="font-bold text-slate-800">
-                        {s.durationDays} Hari
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold">
-                        {s.status}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-5 text-right">
-                      <div className="inline-flex flex-wrap justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadRaw(s)}
-                          className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold"
-                        >
-                          Raw Data
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadPdf(s, "pelaksanaan")}
-                          className="px-3 py-1.5 rounded-full bg-[#4F46E5] text-white text-[11px] font-semibold"
-                        >
-                          PDF Pelaksanaan
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadPdf(s, "teknis")}
-                          className="px-3 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-semibold"
-                        >
-                          PDF Teknis
-                        </button>
-                      </div>
-                    </td>
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 text-slate-600 text-xs font-medium border-b border-slate-200">
+                    <th className="py-2.5 px-4">Kode &amp; Judul</th>
+                    <th className="py-2.5 px-4">Wilayah &amp; Lokasi</th>
+                    <th className="py-2.5 px-4">Jadwal Aktual (WIB)</th>
+                    <th className="py-2.5 px-4">Status</th>
+                    <th className="py-2.5 px-4 text-right">Unduhan</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {filteredSurveys.map((s) => (
+                    <tr key={s.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3 px-4">
+                        <div className="font-mono font-semibold text-[#4F46E5]">
+                          {s.surveyCode}
+                        </div>
+                        <div className="font-medium text-slate-900 mt-0.5">
+                          {s.title}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-slate-900">
+                          {s.locationName}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {[s.city, s.province].filter(Boolean).join(", ") || "-"}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap tabular-nums">
+                        <div className="text-slate-900">
+                          {s.actualDepartureWib} s/d {s.actualReturnWib}
+                        </div>
+                        <div className="text-[11px] font-medium text-slate-600">
+                          {s.durationDays} Hari
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-medium">
+                          {s.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex flex-wrap justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadRaw(s)}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-medium transition-colors"
+                          >
+                            Raw Data
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadPdf(s, "pelaksanaan")}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white text-[11px] font-medium transition-colors"
+                          >
+                            PDF Pelaksanaan
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadPdf(s, "teknis")}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-medium transition-colors"
+                          >
+                            PDF Teknis
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
         {/* Footer Info Arsip */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 py-4 px-5 rounded-2xl bg-white border border-[#E5E7EB] shadow-xs text-xs text-slate-600">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px] text-[#4F46E5]">
-              folder_managed
-            </span>
-            <span>
-              Menampilkan{" "}
-              <strong className="text-slate-900 font-semibold">
-                {filteredSurveys.length}
-              </strong>{" "}
-              dari{" "}
-              <strong className="text-slate-900 font-semibold">
-                {surveys.length}
-              </strong>{" "}
-              kegiatan survei di repositori{" "}
-              <code className="font-mono">db_survei</code>
-            </span>
-          </div>
-          <div className="text-[11px] text-slate-500">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 py-3 px-4 rounded-xl bg-white border border-slate-200 text-xs text-slate-500">
+          <span className="tabular-nums">
+            Menampilkan{" "}
+            <strong className="text-slate-900 font-semibold">
+              {filteredSurveys.length}
+            </strong>{" "}
+            dari{" "}
+            <strong className="text-slate-900 font-semibold">
+              {surveys.length}
+            </strong>{" "}
+            kegiatan survei di <code className="font-mono">db_survei</code>
+          </span>
+          <span className="text-[11px]">
             Seluruh berkas CSV divalidasi dengan hash SHA-256
-          </div>
+          </span>
         </div>
       </div>
 
       {/* Modal Pilih Dataset CSV */}
       {csvModalSurvey && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-slate-200 shadow-xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-lg w-full p-5 border border-slate-200 shadow-lg">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div>
-                <h4 className="font-bold text-sm text-slate-900">
+                <h4 className="font-semibold text-sm text-slate-900">
                   Pilih Dataset Raw CSV — {csvModalSurvey.surveyCode}
                 </h4>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Survei ini memiliki {csvModalSurvey.datasets.length} berkas
-                  Raw CSV dengan checksum SHA-256
+                  {csvModalSurvey.datasets.length} berkas Raw CSV dengan checksum SHA-256
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCsvModalSurvey(null)}
-                className="p-1 rounded-full hover:bg-slate-100 text-slate-500"
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px]">
                   close
                 </span>
               </button>
             </div>
-            <div className="my-4 space-y-2.5">
+            <div className="my-4 space-y-2">
               {csvModalSurvey.datasets.map((ds) => (
                 <div
                   key={ds.id}
-                  className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3"
+                  className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="font-bold text-xs text-slate-900">
+                    <div className="font-semibold text-xs text-slate-900">
                       {ds.parameterName} ({ds.unit}) • {ds.equipmentCode || "-"}
                     </div>
                     <div className="text-[11px] text-slate-600 truncate">
                       {ds.originalFileName} ({ds.rowCount} baris)
                     </div>
-                    <div className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
+                    <div className="text-[10px] font-mono text-slate-500 truncate mt-0.5">
                       SHA-256: {ds.sha256Checksum}
                     </div>
                   </div>
                   <a
                     href={`/api/datasets/${ds.id}/download`}
-                    className="px-3 py-1.5 rounded-full bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white text-xs font-medium shrink-0 inline-flex items-center gap-1 transition-colors"
                   >
                     <span className="material-symbols-outlined text-[15px]">
                       download
@@ -758,7 +712,7 @@ export default function HistoryIndex({
               <button
                 type="button"
                 onClick={() => setCsvModalSurvey(null)}
-                className="px-4 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
+                className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors"
               >
                 Tutup
               </button>
@@ -771,11 +725,11 @@ export default function HistoryIndex({
       {lightboxPhoto && (
         <div
           onClick={() => setLightboxPhoto(null)}
-          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl max-w-2xl w-full overflow-hidden border border-slate-200 shadow-2xl"
+            className="bg-white rounded-xl max-w-2xl w-full overflow-hidden border border-slate-200 shadow-xl"
           >
             <div className="relative h-80 bg-slate-900">
               <img
@@ -788,9 +742,9 @@ export default function HistoryIndex({
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="p-5 flex items-start justify-between gap-4">
+            <div className="p-4 flex items-start justify-between gap-4">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#4F46E5]">
+                <span className="text-xs font-mono font-medium text-[#4F46E5]">
                   {lightboxPhoto.survey.surveyCode} •{" "}
                   {lightboxPhoto.survey.locationName}
                 </span>
@@ -801,7 +755,7 @@ export default function HistoryIndex({
               <button
                 type="button"
                 onClick={() => setLightboxPhoto(null)}
-                className="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 shrink-0"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium shrink-0 transition-colors"
               >
                 Tutup
               </button>

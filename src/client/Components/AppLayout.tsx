@@ -61,162 +61,161 @@ export default function AppLayout({
 
   const surveyRef = activeSurveyId || "SRV-2026-001";
 
+  const navItems: { key: TopbarTabKey; label: string; url: string }[] = [
+    { key: "dashboard", label: "Dashboard", url: "/dashboard" },
+    { key: "input", label: "Input Survei", url: `/surveys/${surveyRef}/edit` },
+    {
+      key: "evaluasi",
+      label: "Evaluasi & PDF",
+      url: `/surveys/${surveyRef}/telemetry`,
+    },
+    { key: "history", label: "Arsip Histori", url: "/history" },
+  ];
+
   return (
     <div className="min-h-screen bg-[#F4F5F7] text-slate-900 flex flex-col">
-      {/* Top Navigation Bar 1 Baris Lurus (whitespace-nowrap) */}
-      <header className="fixed top-0 left-0 w-full z-50 bg-white/95 backdrop-blur-xl border-b border-[#E5E7EB] shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-        <div className="h-16 w-full px-4 lg:px-7 flex items-center justify-between gap-3 whitespace-nowrap overflow-x-auto">
-          {/* Brand Kiri */}
-          <div
+      {/* Top Navigation Bar Ramping (h-14) */}
+      <header className="fixed top-0 left-0 w-full z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-[0_1px_4px_rgba(15,23,42,0.03)]">
+        <div className="h-14 w-full max-w-[1600px] mx-auto px-4 lg:px-6 flex items-center justify-between gap-4 whitespace-nowrap overflow-x-auto">
+          {/* Kiri: Brand Resmi BMKG */}
+          <button
+            type="button"
             onClick={() => navigateTo("/dashboard")}
-            className="flex items-center gap-2.5 shrink-0 cursor-pointer"
+            className="flex items-center gap-2.5 shrink-0 text-left focus:outline-none"
           >
-            <div className="w-9 h-9 rounded-full bg-[#4F46E5] flex items-center justify-center text-white shadow-[0_4px_12px_rgba(79,70,229,0.25)] shrink-0">
-              <span className="material-symbols-outlined text-[19px]">radar</span>
-            </div>
+            <img
+              src="/images/logo-bmkg.png"
+              alt="Logo BMKG"
+              className="h-8 w-auto object-contain shrink-0"
+            />
             <div className="flex flex-col min-w-0">
-              <span className="font-bold text-sm text-slate-900 tracking-tight leading-none">
-                BMKG PASCA-SURVEI
+              <span className="font-semibold text-[13px] text-slate-900 tracking-tight leading-tight">
+                BMKG Pasca-Survei
               </span>
-              <span className="text-[11px] text-slate-500 font-medium leading-tight mt-0.5">
-                db_survei v5.1
+              <span className="text-[11px] text-slate-500 leading-tight">
+                Telemetri &amp; Pelaporan
               </span>
             </div>
-          </div>
+          </button>
 
-          {/* 4 Tab Navigasi Utama */}
-          <nav className="flex items-center space-x-1 bg-[#F2F4F6] p-1 rounded-full whitespace-nowrap shrink-0">
-            <button
-              type="button"
-              onClick={() => navigateTo("/dashboard")}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                activeTab === "dashboard"
-                  ? "bg-[#4F46E5] text-white shadow-[0_2px_8px_rgba(79,70,229,0.25)]"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
-              }`}
-            >
-              Dashboard
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateTo(`/surveys/${surveyRef}/edit`)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                activeTab === "input"
-                  ? "bg-[#4F46E5] text-white shadow-[0_2px_8px_rgba(79,70,229,0.25)]"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
-              }`}
-            >
-              Input Survei
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateTo(`/surveys/${surveyRef}/telemetry`)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                activeTab === "evaluasi"
-                  ? "bg-[#4F46E5] text-white shadow-[0_2px_8px_rgba(79,70,229,0.25)]"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
-              }`}
-            >
-              Evaluasi &amp; PDF
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateTo("/history")}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                activeTab === "history"
-                  ? "bg-[#4F46E5] text-white shadow-[0_2px_8px_rgba(79,70,229,0.25)]"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
-              }`}
-            >
-              Arsip Histori
-            </button>
+          {/* Tengah: 4 Navigasi Utama (Segmented Pill Container) */}
+          <nav
+            aria-label="Navigasi Utama"
+            className="flex items-center gap-1 rounded-full bg-slate-100/90 p-1 border border-slate-200/80 shrink-0"
+          >
+            {navItems.map((item) => {
+              const isActive = activeTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => navigateTo(item.url)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs transition-colors ${
+                    isActive
+                      ? "bg-[#4F46E5] text-white font-semibold shadow-sm"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-white/70 font-medium"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </nav>
 
-          {/* Sisi Kanan: Link Pra-Survei, Status Python, Profil User, & Logout */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <a
-              href={preSurveyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Buka Web Pra-Survei BMKG (Tab Baru)"
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-[#4F46E5] border border-indigo-200 text-xs font-bold transition-all"
-            >
-              <span>↗ Buka Web Pra-Survei</span>
-            </a>
+          {/* Kanan: Integrasi Pra-Survei, Status Python, & Akun */}
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2">
+              <a
+                href={preSurveyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Buka Web Pra-Survei BMKG (Tab Baru)"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 text-xs font-medium transition-colors"
+              >
+                <span>Pra-Survei</span>
+                <span className="material-symbols-outlined text-[14px] text-slate-400">
+                  open_in_new
+                </span>
+              </a>
 
-            {/* Indikator Python Analytics */}
-            <div
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
-                pythonOnline
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-amber-50 text-amber-800 border-amber-200"
-              }`}
-              title="Status Microservice Python FastAPI (Port 8001)"
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  pythonOnline ? "bg-emerald-500 animate-pulse" : "bg-amber-500"
+              <div
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border ${
+                  pythonOnline
+                    ? "bg-slate-50 text-slate-700 border-slate-200"
+                    : "bg-amber-50 text-amber-800 border-amber-200"
                 }`}
-              />
-              <span>{pythonOnline ? "Python Online" : "Python Offline"}</span>
+                title="Status Microservice Python FastAPI (Port 8001)"
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    pythonOnline ? "bg-emerald-600" : "bg-amber-500"
+                  }`}
+                />
+                <span>{pythonOnline ? "Python Online" : "Python Offline"}</span>
+              </div>
             </div>
 
-            {/* Info Pengguna Aktif & Badge Role dari DB */}
             {user && (
-              <div className="flex items-center gap-2 pl-1">
-                <div className="hidden sm:flex flex-col text-right">
-                  <span className="text-xs font-semibold text-slate-900 leading-tight">
-                    {user.name}
-                  </span>
-                  <span className="text-[10px] text-[#4F46E5] font-bold tracking-wider uppercase leading-tight">
-                    Role: {user.role}
-                  </span>
+              <>
+                <div className="h-5 w-px bg-slate-200" />
+                <div className="flex items-center gap-2.5">
+                  <div className="hidden md:flex flex-col text-right leading-tight">
+                    <span className="text-xs font-semibold text-slate-900">
+                      {user.name}
+                    </span>
+                    <span className="text-[11px] text-slate-500 font-medium">
+                      {user.role === "ADMIN" ? "Administrator" : "Pelaksana"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    title="Keluar dari Sistem"
+                    className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-slate-600 hover:text-rose-700 transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[17px]">
+                      logout
+                    </span>
+                  </button>
                 </div>
-                <div className="w-8 h-8 rounded-full bg-[#4F46E5] flex items-center justify-center shrink-0 text-white shadow-xs">
-                  <span className="material-symbols-outlined text-[18px]">person</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  title="Keluar dari Sistem"
-                  className="p-1.5 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[17px]">logout</span>
-                </button>
-              </div>
+              </>
             )}
           </div>
         </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="w-full pt-16 flex-1">
-        {/* Sub-header Segmented Switcher saat berada di Tab Evaluasi & PDF */}
+      <main className="w-full pt-14 flex-1">
+        {/* Sub-tab Switcher untuk Evaluasi & PDF */}
         {activeTab === "evaluasi" && (
-          <div className="w-full px-4 lg:px-7 pt-5 pb-1 max-w-[1600px] mx-auto">
-            <div className="flex items-center bg-[#EDEFF2] p-1.5 rounded-xl max-w-xl mx-auto w-full shadow-inner gap-1">
+          <div className="w-full border-b border-slate-200 bg-white">
+            <div className="max-w-[1600px] mx-auto px-4 lg:px-6 py-2 flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => navigateTo(`/surveys/${surveyRef}/telemetry`)}
-                className={`px-4 py-2 rounded-lg text-xs flex-1 text-center transition-all inline-flex items-center justify-center gap-1.5 ${
+                className={`px-3.5 py-1.5 rounded-full text-xs inline-flex items-center gap-1.5 transition-colors ${
                   activeSubTab === "telemetry"
-                    ? "bg-white text-[#4F46E5] font-semibold shadow-sm"
-                    : "text-slate-600 hover:text-slate-900 font-medium"
+                    ? "bg-indigo-50 text-[#4F46E5] font-semibold border border-indigo-200/80"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium"
                 }`}
               >
-                <span>📊</span>
-                <span>1. Olah Data Python &amp; Raw Data (.CSV/.TXT)</span>
+                <span className="material-symbols-outlined text-[16px]">
+                  analytics
+                </span>
+                <span>1. Olah Data Python &amp; Raw Data</span>
               </button>
               <button
                 type="button"
                 onClick={() => navigateTo(`/surveys/${surveyRef}/report`)}
-                className={`px-4 py-2 rounded-lg text-xs flex-1 text-center transition-all inline-flex items-center justify-center gap-1.5 ${
+                className={`px-3.5 py-1.5 rounded-full text-xs inline-flex items-center gap-1.5 transition-colors ${
                   activeSubTab === "report"
-                    ? "bg-white text-[#4F46E5] font-semibold shadow-sm"
-                    : "text-slate-600 hover:text-slate-900 font-medium"
+                    ? "bg-indigo-50 text-[#4F46E5] font-semibold border border-indigo-200/80"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium"
                 }`}
               >
-                <span>📄</span>
+                <span className="material-symbols-outlined text-[16px]">
+                  description
+                </span>
                 <span>2. Pratinjau Laporan PDF &amp; Pengesahan</span>
               </button>
             </div>

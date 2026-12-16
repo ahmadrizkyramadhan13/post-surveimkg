@@ -25,10 +25,10 @@ function createSensorPinIcon() {
   return L.divIcon({
     className: "bmkg-picker-pin",
     html: `
-      <div style="position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:34px;transform:translate(-50%,-50%);">
-        <span style="position:absolute;width:34px;height:34px;border-radius:9999px;background:rgba(79,70,229,0.22);border:1.5px solid rgba(79,70,229,0.45);"></span>
-        <div style="width:26px;height:26px;border-radius:9999px;background:#4F46E5;color:#ffffff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(79,70,229,0.45);border:2.5px solid #ffffff;">
-          <span class="material-symbols-outlined" style="font-size:15px;">sensors</span>
+      <div style="position:relative;display:flex;align-items:center;justify-content:center;width:32px;height:32px;transform:translate(-50%,-50%);">
+        <span style="position:absolute;width:32px;height:32px;border-radius:9999px;background:rgba(79,70,229,0.20);border:1.5px solid rgba(79,70,229,0.45);"></span>
+        <div style="width:24px;height:24px;border-radius:9999px;background:#4F46E5;color:#ffffff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(15,23,42,0.28);border:2px solid #ffffff;">
+          <span class="material-symbols-outlined" style="font-size:14px;">sensors</span>
         </div>
       </div>
     `,
@@ -143,40 +143,40 @@ export default function MiniMapPicker({
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
-          <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">
+        <span className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+          <span className="material-symbols-outlined text-[16px] text-slate-500">
             map
           </span>
-          <span>Mini-Map Picker Lokasi Survei (WGS-84)</span>
+          <span>Pilih Titik Lokasi (WGS-84)</span>
         </span>
         {readOnly ? (
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
-            <span className="material-symbols-outlined text-[12px]">lock</span>
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
+            <span className="material-symbols-outlined text-[13px]">lock</span>
             Read-Only
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Klik Peta / Geser Pin
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+            Klik peta atau geser pin
           </span>
         )}
       </div>
 
-      <div className="relative flex-1 min-h-[220px] rounded-2xl overflow-hidden border border-[#E5E7EB] shadow-sm bg-slate-100">
+      <div className="relative flex-1 min-h-[210px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
         <div
           ref={containerRef}
-          className={`w-full h-full min-h-[220px] ${
+          className={`w-full h-full min-h-[210px] ${
             readOnly ? "cursor-default" : "cursor-crosshair"
           }`}
         />
 
         {/* Overlay Badge Koordinat Aktif */}
-        <div className="pointer-events-none absolute top-2.5 right-2.5 z-[400] px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-sm border border-slate-200/80 shadow-xs text-[10px] font-semibold text-slate-800">
+        <div className="pointer-events-none absolute top-2 right-2 z-[400] px-2 py-1 rounded-md bg-white/95 border border-slate-200 text-[10px] font-medium text-slate-700">
           {regionLabel ? `${regionLabel} • WGS-84` : "Koordinat WGS-84"}
         </div>
 
-        <div className="pointer-events-none absolute bottom-7 left-2.5 z-[400] max-w-[85%] px-2.5 py-1.5 rounded-xl bg-slate-900/80 backdrop-blur-sm text-white shadow-md">
-          <div className="flex items-center gap-1 text-[11px] font-mono font-bold text-emerald-300">
+        <div className="pointer-events-none absolute bottom-6 left-2 z-[400] max-w-[85%] px-2.5 py-1.5 rounded-lg bg-slate-900/85 text-white">
+          <div className="flex items-center gap-1 text-[11px] font-mono font-medium text-emerald-300 tabular-nums">
             <span className="material-symbols-outlined text-[14px]">
               location_on
             </span>
@@ -195,10 +195,10 @@ export default function MiniMapPicker({
       <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
         <span>
           {readOnly
-            ? "Pin koordinat terkunci permanen."
-            : "Klik titik pada peta untuk memperbarui Latitude & Longitude otomatis."}
+            ? "Pin koordinat terkunci permanen"
+            : "Klik peta untuk memperbarui koordinat otomatis"}
         </span>
-        <span className="text-[10px] text-slate-500 font-medium">
+        <span className="text-[10px] text-slate-500">
           © OpenStreetMap contributors
         </span>
       </div>
